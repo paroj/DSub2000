@@ -221,6 +221,23 @@ public class DLNARouteProvider extends MediaRouteProvider {
 		return new DLNARouteController(device);
 	}
 
+	// Sonos and some other players announce a root device (e.g. ZonePlayer)
+	// with the MediaRenderer as an embedded device.
+	private static boolean isMediaRenderer(Device device) {
+		if ("MediaRenderer".equals(device.getType().getType())) {
+			return true;
+		}
+		Device[] embedded = device.getEmbeddedDevices();
+		if (embedded != null) {
+			for (Device child : embedded) {
+				if (isMediaRenderer(child)) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
 	private void deviceAdded(final Device device) {
 		final org.jupnp.model.meta.Service renderingControl = device.findService(new ServiceType("schemas-upnp-org", "RenderingControl"));
 		if(renderingControl == null) {
@@ -241,7 +258,7 @@ public class DLNARouteProvider extends MediaRouteProvider {
 			adding.add(id);
 		}
 
-		if(device.getType().getType().equals("MediaRenderer") && device instanceof RemoteDevice) {
+		if(isMediaRenderer(device) && device instanceof RemoteDevice) {
 			try {
 				dlnaService.getControlPoint().execute(new GetVolume(renderingControl) {
 					@Override
@@ -298,7 +315,7 @@ public class DLNARouteProvider extends MediaRouteProvider {
 		}
 	}
 	private void deviceRemoved(Device device) {
-		if(device.getType().getType().equals("MediaRenderer") && device instanceof RemoteDevice) {
+		if(isMediaRenderer(device) && device instanceof RemoteDevice) {
 			final String id = device.getIdentity().getUdn().toString();
 			removing.add(id);
 
