@@ -184,7 +184,16 @@ public final class ChromeCastController extends RemoteController {
     @Override public void setPlaybackSpeed(float value) { onMain(() -> player.setPlaybackSpeed(value)); }
 
     @Override public void changePosition(int seconds) {
-        onMain(() -> { position = seconds; player.seekTo(seconds * 1000L); });
+        onMain(() -> {
+            position = seconds;
+            // CastPlayer drops seeks when the receiver did not report a stream duration, so
+            // send those through the receiver directly instead.
+            if (!player.isCurrentMediaItemSeekable() && client != null) {
+                client.seek(seconds * 1000L);
+            } else {
+                player.seekTo(seconds * 1000L);
+            }
+        });
     }
     @Override public void changeTrack(int index, DownloadFile file) {
         prepareTrack(index, file, true, 0);
@@ -302,7 +311,7 @@ public final class ChromeCastController extends RemoteController {
             position = (int) Math.min(Integer.MAX_VALUE, player.getCurrentPosition() / 1000);
             long length = player.getDuration();
             duration = length == C.TIME_UNSET ? 0 : (int) Math.min(Integer.MAX_VALUE, length / 1000);
-            seekable = player.isCurrentMediaItemSeekable();
+            seekable = isSeekable(player.isCurrentMediaItemSeekable(), requested);
             speedSupported = player.isCommandAvailable(Player.COMMAND_SET_SPEED_AND_PITCH);
             speed = player.getPlaybackParameters().speed;
             CastSession session = castContext.getSessionManager().getCurrentCastSession();
@@ -365,6 +374,22 @@ public final class ChromeCastController extends RemoteController {
         return !loading
                 && status.getPlayerState() == MediaStatus.PLAYER_STATE_IDLE
                 && status.getIdleReason() == MediaStatus.IDLE_REASON_FINISHED;
+    }
+
+    /**
+     * Whether the current item can be seeked. Media3 only considers an item seekable when the
+     * receiver reports its stream duration, which some receivers omit even though they honour
+     * seek requests. Fall back to the duration we already know from the song.
+     */
+    static boolean isSeekable(boolean receiverSeekable, DownloadFile file) {
+        if (receiverSeekable) {
+            return true;
+        }
+        if (file == null || file.isStream()) {
+            return false;
+        }
+        Integer duration = file.getSong().getDuration();
+        return duration != null && duration > 0;
     }
 
     static final class RadioItemConverter implements MediaItemConverter {
