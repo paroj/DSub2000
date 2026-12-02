@@ -1,5 +1,6 @@
 package github.paroj.dsub2000.service;
 
+import android.content.Context;
 import android.net.Uri;
 
 import androidx.annotation.OptIn;
@@ -16,6 +17,8 @@ import com.google.android.gms.cast.framework.CastOptions;
 import org.json.JSONObject;
 import org.junit.Test;
 
+import github.paroj.dsub2000.domain.InternetRadioStation;
+import github.paroj.dsub2000.domain.MusicDirectory;
 import github.paroj.dsub2000.util.compat.DSubCastOptionsProvider;
 import github.paroj.dsub2000.util.compat.GoogleCompat;
 
@@ -66,6 +69,32 @@ public class CastMediaItemTest {
         assertFalse(ChromeCastController.isTrackFinished(finished, true));
         assertFalse(ChromeCastController.isTrackFinished(status("IDLE", "ERROR"), false));
         assertFalse(ChromeCastController.isTrackFinished(status("PLAYING", null), false));
+    }
+
+    @Test
+    public void knownSongDurationMakesUpForMissingReceiverDuration() {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        MusicDirectory.Entry song = new MusicDirectory.Entry();
+        song.setId("song-id");
+        song.setDuration(180);
+        DownloadFile file = new DownloadFile(context, song, false);
+
+        assertTrue(ChromeCastController.isSeekable(false, file));
+        assertTrue(ChromeCastController.isSeekable(true, file));
+        assertFalse(ChromeCastController.isSeekable(false, null));
+    }
+
+    @Test
+    public void radioAndSongsWithoutDurationStayUnseekableWithoutReceiverDuration() {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        InternetRadioStation radio = new InternetRadioStation();
+        radio.setId("radio-id");
+        radio.setDuration(0);
+        assertFalse(ChromeCastController.isSeekable(false, new DownloadFile(context, radio, false)));
+
+        MusicDirectory.Entry song = new MusicDirectory.Entry();
+        song.setId("unknown-duration");
+        assertFalse(ChromeCastController.isSeekable(false, new DownloadFile(context, song, false)));
     }
 
     private static MediaStatus status(String playerState, String idleReason) throws Exception {
