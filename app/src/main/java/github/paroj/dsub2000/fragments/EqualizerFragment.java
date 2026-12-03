@@ -53,6 +53,9 @@ public class EqualizerFragment extends SubsonicFragment {
 
 	private static final int MENU_GROUP_PRESET = 100;
 
+	private static final int ATTACH_RETRY_COUNT = 20;
+	private static final int ATTACH_RETRY_DELAY = 100;
+
 	private final Map<Short, Slider> bars = new HashMap<Short, Slider>();
 	private Slider bassBar;
 	private Slider loudnessBar;
@@ -61,24 +64,18 @@ public class EqualizerFragment extends SubsonicFragment {
 	private BassBoost bass;
 	private LoudnessEnhancerController loudnessEnhancer;
 	private short masterLevel = 0;
+	private boolean initialized = false;
+	private int attachRetriesLeft;
+	private final Runnable attachRetry = new Runnable() {
+		@Override
+		public void run() {
+			attachEqualizer();
+		}
+	};
 
 	@Override
 	public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle bundle) {
 		rootView = inflater.inflate(R.layout.equalizer, container, false);
-
-		try {
-			DownloadService service = DownloadService.getInstance();
-			equalizerController = service.getEqualizerController();
-			equalizer = equalizerController.getEqualizer();
-			bass = equalizerController.getBassBoost();
-			loudnessEnhancer = equalizerController.getLoudnessEnhancerController();
-
-			initEqualizer();
-		} catch(Exception e) {
-			Log.e(TAG, "Failed to initialize EQ", e);
-			Util.toast(context, "Failed to initialize EQ");
-			context.onBackPressed();
-		}
 
 		final View presetButton = rootView.findViewById(R.id.equalizer_preset);
 		registerForContextMenu(presetButton);
@@ -89,6 +86,88 @@ public class EqualizerFragment extends SubsonicFragment {
 			}
 		});
 
+		setTitle(R.string.equalizer_label);
+		setSubtitle(null);
+
+		return rootView;
+	}
+
+	@Override
+	public void onStart() {
+		super.onStart();
+
+		// The playback service may have been stopped while this fragment was hidden, and
+		// after an activity restart it is only scheduled to be created again. Wait for it
+		// instead of dereferencing a missing service.
+		startAttach();
+	}
+
+	@Override
+	public void setPrimaryFragment(boolean primary) {
+		super.setPrimaryFragment(primary);
+
+		// A hidden fragment is not started again when it is shown, so retry here if the
+		// controls could not be initialized after the last start.
+		if (primary && !initialized) {
+			startAttach();
+		}
+	}
+
+	private void startAttach() {
+		if (rootView == null) {
+			return;
+		}
+
+		rootView.removeCallbacks(attachRetry);
+		attachRetriesLeft = ATTACH_RETRY_COUNT;
+		attachEqualizer();
+	}
+
+	private void attachEqualizer() {
+		if (!isAdded() || rootView == null) {
+			return;
+		}
+
+		DownloadService service = DownloadService.getInstance();
+		EqualizerController controller = service == null ? null : service.getEqualizerController();
+		Equalizer newEqualizer = controller == null ? null : controller.getEqualizer();
+		if (newEqualizer != null) {
+			attachRetriesLeft = 0;
+			equalizerController = controller;
+			equalizer = newEqualizer;
+			bass = controller.getBassBoost();
+			loudnessEnhancer = controller.getLoudnessEnhancerController();
+
+			if (!initialized) {
+				try {
+					initControls();
+					initialized = true;
+				} catch (Exception e) {
+					Log.e(TAG, "Failed to initialize EQ", e);
+					fail();
+				}
+			}
+			return;
+		}
+
+		if (attachRetriesLeft > 0) {
+			attachRetriesLeft--;
+			rootView.postDelayed(attachRetry, ATTACH_RETRY_DELAY);
+		} else {
+			Log.e(TAG, "Failed to attach equalizer");
+			fail();
+		}
+	}
+
+	private void cancelAttachRetry() {
+		attachRetriesLeft = 0;
+
+		if (rootView != null) {
+			rootView.removeCallbacks(attachRetry);
+		}
+	}
+
+	private void initControls() {
 		MaterialSwitch enabledCheckBox = (MaterialSwitch) rootView.findViewById(R.id.equalizer_enabled);
 		enabledCheckBox.setChecked(equalizer.getEnabled());
 		enabledCheckBox.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
@@ -104,15 +183,25 @@ public class EqualizerFragment extends SubsonicFragment {
 			}
 		});
 
-		setTitle(R.string.equalizer_label);
-		setSubtitle(null);
+		initEqualizer();
+	}
 
-		return rootView;
+	private void fail() {
+		if (primaryFragment) {
+			Util.toast(context, "Failed to initialize EQ");
+			context.onBackPressed();
+		}
 	}
 
 	@Override
 	public void onStop() {
 		super.onStop();
+
+		cancelAttachRetry();
+
+		if (equalizerController == null) {
+			return;
+		}
 
 		try {
 			equalizerController.saveSettings();
@@ -126,17 +215,20 @@ public class EqualizerFragment extends SubsonicFragment {
 	}
 
 	@Override
-	public void onStart() {
-		super.onStart();
-		equalizerController = DownloadService.getInstance().getEqualizerController();
-		equalizer = equalizerController.getEqualizer();
-		bass = equalizerController.getBassBoost();
+	public void onDestroyView() {
+		cancelAttachRetry();
+		initialized = false;
+		bars.clear();
+		bassBar = null;
+		loudnessBar = null;
+
+		super.onDestroyView();
 	}
 
 	@Override
 	public void onCreateContextMenu(ContextMenu menu, View view, ContextMenu.ContextMenuInfo menuInfo) {
 		super.onCreateContextMenu(menu, view, menuInfo);
-		if(!primaryFragment) {
+		if(!primaryFragment || equalizer == null) {
 			return;
 		}
 
@@ -158,6 +250,10 @@ public class EqualizerFragment extends SubsonicFragment {
 
 	@Override
 	public boolean onContextItemSelected(MenuItem menuItem) {
+		if (equalizer == null) {
+			return false;
+		}
+
 		short preset = (short) menuItem.getItemId();
 		for(int i = 0; i < 10; i++) {
 			try {
