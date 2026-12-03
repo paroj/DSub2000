@@ -1249,19 +1249,14 @@ public class SubsonicActivity extends AppCompatActivity implements OnItemSelecte
 			return null;
 		}
 
-		// If service is not available, request it to start and wait for it.
-		for (int i = 0; i < 5; i++) {
-			DownloadService downloadService = DownloadService.getInstance();
-			if (downloadService != null) {
-				break;
-			}
+		final DownloadService downloadService = DownloadService.getInstance();
+		if(downloadService == null) {
+			// Starting a service only schedules its onCreate() on the main thread, so waiting
+			// for it here would block the same thread that has to create it. Callers that need
+			// the service use runWhenServiceAvailable() instead.
 			Log.w(TAG, "DownloadService not running. Attempting to start it.");
 			DownloadService.startService(this);
-			Util.sleepQuietly(50L);
-		}
-
-		final DownloadService downloadService = DownloadService.getInstance();
-		if(downloadService != null && afterServiceAvailable.size() > 0) {
+		} else if(afterServiceAvailable.size() > 0) {
 			for(Runnable runnable: afterServiceAvailable) {
 				handler.post(runnable);
 			}
