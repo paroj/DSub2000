@@ -254,9 +254,45 @@ public class RESTMusicService implements MusicService {
     	}
     @Override
     public void ping(Context context, ProgressListener progressListener) throws Exception {
+        int instance = getInstance(context);
+        boolean usedToken = ServerInfo.canUseToken(context, instance);
+        boolean tokenUseBlocked = Util.getBlockTokenUse(context, instance);
+        try {
+            pingOnce(context, progressListener, instance);
+        } catch (SubsonicRESTException e) {
+            // The first request to a server whose version is not known yet uses
+            // the plain password. Some servers reject that even though they
+            // support token authentication. The error response has now told us
+            // the server version, so retry with a token.
+            if (e.getCode() == 40 && !usedToken && ServerInfo.canUseToken(context, instance)) {
+                try {
+                    pingOnce(context, progressListener, instance);
+                } catch (IOException retryError) {
+                    // Token authentication was rejected after all; prefer the
+                    // original authentication error over a network error.
+                    if (Util.getBlockTokenUse(context, instance)) {
+                        throw e;
+                    }
+                    throw retryError;
+                }
+            } else {
+                throw e;
+            }
+        } catch (IOException e) {
+            // The server rejected token authentication for this user (error 41).
+            // The parser has disabled tokens, so retry with the plain password.
+            if (usedToken && !tokenUseBlocked && Util.getBlockTokenUse(context, instance)) {
+                pingOnce(context, progressListener, instance);
+            } else {
+                throw e;
+            }
+        }
+    }
+
+    private void pingOnce(Context context, ProgressListener progressListener, int instance) throws Exception {
         Reader reader = getReader(context, progressListener, "ping");
         try {
-            new ErrorParser(context, getInstance(context)).parse(reader);
+            new ErrorParser(context, instance).parse(reader);
         } finally {
             Util.close(reader);
         }
