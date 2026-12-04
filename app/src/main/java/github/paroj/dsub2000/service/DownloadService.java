@@ -45,6 +45,7 @@ import github.paroj.dsub2000.provider.DSubWidgetProvider;
 import github.paroj.dsub2000.receiver.AudioNoisyReceiver;
 import github.paroj.dsub2000.util.ArtistRadioBuffer;
 import github.paroj.dsub2000.util.FileUtil;
+import github.paroj.dsub2000.util.SharedMusic;
 import github.paroj.dsub2000.util.ImageLoader;
 import github.paroj.dsub2000.util.Notifications;
 import github.paroj.dsub2000.util.SilentBackgroundTask;
@@ -299,6 +300,12 @@ public class DownloadService extends MediaLibraryService {
 			lifecycleSupport.onCreate(playbackWorker);
 			instance = this;
 		}
+		SharedMusic.initialize(this).thenRun(() -> playbackWorker.post(() -> {
+			if (getInstance() == this) {
+				checkDownloads();
+				UpdateView.triggerUpdate();
+			}
+		}));
 	}
 
 	@Override
@@ -2263,6 +2270,9 @@ public class DownloadService extends MediaLibraryService {
 	}
 
 	public synchronized void checkDownloads() {
+		if (!SharedMusic.initialize(this).isDone()) {
+			return;
+		}
 		boolean runnable = checkDownloadQueues();
 		updateBackgroundService(runnable || (currentDownloading != null
 				&& currentDownloading.isDownloading() && !currentDownloading.isFailed()

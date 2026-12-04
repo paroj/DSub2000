@@ -137,6 +137,17 @@ public class SongDBHandler extends SQLiteOpenHelper {
 		db.insertWithOnConflict(TABLE_SONGS, null, values, SQLiteDatabase.CONFLICT_IGNORE);
 	}
 
+	public synchronized void updateSharedPath(int serverKey, String id, File file) {
+		try (SQLiteDatabase db = getWritableDatabase()) {
+			String path = file.getAbsolutePath();
+			addSongImpl(db, serverKey, id, path);
+			ContentValues values = new ContentValues();
+			values.put(SONGS_COMPLETE_PATH, path);
+			db.update(TABLE_SONGS, values, SONGS_SERVER_KEY + " = ? AND " + SONGS_SERVER_ID + " = ?",
+					new String[]{Integer.toString(serverKey), id});
+		}
+	}
+
 	public synchronized void addSongs(int instance, List<MusicDirectory.Entry> entries) {
 		SQLiteDatabase db = this.getWritableDatabase();
 
