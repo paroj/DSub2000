@@ -159,7 +159,7 @@ public class SubsonicSyncAdapter extends AbstractThreadedSyncAdapter {
 				}
 
 				if(paths != null && file.isCompleteFileAvailable()) {
-					paths.add(file.getCompleteFile().getPath());
+					paths.add((file.getSharedUri() == null ? file.getCompleteFile() : file.getSaveFile()).getPath());
 				}
 			}
 		}

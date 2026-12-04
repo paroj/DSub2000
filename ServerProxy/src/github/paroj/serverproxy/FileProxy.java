@@ -19,18 +19,35 @@ import java.io.BufferedOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.Socket;
 import java.net.SocketException;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 import android.content.Context;
+import android.net.Uri;
 import android.util.Log;
 
 public class FileProxy extends ServerProxy {
 	private static final String TAG = FileProxy.class.getSimpleName();
 
+	private record Media(Uri uri, String name, long size) {}
+
+	private final Context context;
+	private final ConcurrentHashMap<String, Media> mediaByToken = new ConcurrentHashMap<>();
+	private final ConcurrentHashMap<Uri, String> tokenByUri = new ConcurrentHashMap<>();
+
 	public FileProxy(Context context) {
 		super(context);
+		this.context = context;
+	}
+
+	public String getPublicMediaAddress(Uri uri, String name, long size) {
+		String key = tokenByUri.computeIfAbsent(uri, ignored -> "shared-media-" + UUID.randomUUID());
+		mediaByToken.put(key, new Media(uri, name, size));
+		return getPublicAddress(key);
 	}
 
 	protected ProxyTask getTask(Socket client) {
@@ -39,6 +56,7 @@ public class FileProxy extends ServerProxy {
 
 	protected class StreamFileTask extends ProxyTask {
 		File file;
+		private Media media;
 
 		public StreamFileTask(Socket client) {
 			super(client);
@@ -51,15 +69,16 @@ public class FileProxy extends ServerProxy {
 			}
 
 			Log.i(TAG, "Processing request for file " + path);
-			file = getFile(path);
-			if (file == null || !file.exists()) {
+			media = mediaByToken.get(path);
+			file = media == null ? getFile(path) : null;
+			if (media == null && (file == null || !file.exists())) {
 				Log.e(TAG, "File " + path + " does not exist");
 				return false;
 			}
 
 			Long contentLength = getContentLength();
 			if(cbSkip != 0 && ((contentLength != null && cbSkip >= contentLength)
-					|| (cbSkip >= file.length() && isWorkDone()))) {
+					|| (cbSkip >= (media == null ? file.length() : media.size()) && isWorkDone()))) {
 				Log.w(TAG, "Requested position is beyond the completed stream");
 				return false;
 			}
@@ -72,10 +91,10 @@ public class FileProxy extends ServerProxy {
 		}
 
 		Long getContentLength() {
-			return file.length();
+			return media == null ? file.length() : media.size();
 		}
 		long getFileSize() {
-			return file.length();
+			return media == null ? file.length() : media.size();
 		}
 
 		@Override
@@ -99,7 +118,7 @@ public class FileProxy extends ServerProxy {
 				Log.i(TAG, "Streaming starts from: " + cbSkip);
 			}
 
-			String name = file.getPath();
+			String name = media == null ? file.getPath() : media.name();
 			int index = name.lastIndexOf('.');
 			String ext = "";
 			if(index != -1) {
@@ -129,7 +148,7 @@ public class FileProxy extends ServerProxy {
 			headers += "\r\n";
 
 			long cbToSend = fileSize - cbSkip;
-			FileInputStream input = null;
+			InputStream input = null;
 			OutputStream output = null;
 			byte[] buff = new byte[64 * 1024];
 			try {
@@ -145,8 +164,12 @@ public class FileProxy extends ServerProxy {
 
 					// See if there's more to send
 					int cbSentThisBatch = 0;
-					if (file.exists()) {
-						input = new FileInputStream(file);
+					if (media != null || file.exists()) {
+						input = media == null ? new FileInputStream(file)
+								: context.getContentResolver().openInputStream(media.uri());
+						if (input == null) {
+							break;
+						}
 						input.skip(cbSkip);
 						int cbToSendThisBatch = input.available();
 						while (cbToSendThisBatch > 0) {
@@ -218,7 +241,7 @@ public class FileProxy extends ServerProxy {
 
 		}
 		public boolean isWorkDone() {
-			return cbSkip >= file.length();
+			return cbSkip >= getFileSize();
 		}
 	}
 }
