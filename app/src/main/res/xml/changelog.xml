@@ -1,5 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <changelog>
+	<release version="5.8.2" versioncode="223" releasedate="04/12/2026">
+		<change>Show artist images in artist lists</change>
+		<change>Show each song's own embedded cover art on servers that provide per-song art</change>
+		<change>Explain OpenSubsonic authentication errors and link to the server's help page for API keys</change>
+		<change>Allow testing a server connection while offline</change>
+		<change>Show artists added on the server in Android Auto without restarting the app</change>
+		<change>Fix the Cast queue not advancing and seeking not working on receivers that report no stream duration</change>
+		<change>Fix DLNA renderers such as Sonos missing from the cast dialog and show which Jukebox or DLNA route is connected</change>
+		<change>Fix Jukebox playback leaving the car silent when Android Auto connects</change>
+		<change>Fix offline playlists not picking up edits made in the app</change>
+		<change>Fix some internet radio streams, such as SharpStream, failing to play</change>
+		<change>Fix playback starting on its own when a Bluetooth device connects; a play press now restarts a paused queue</change>
+		<change>Fix the Now Playing screen freezing when it is restored</change>
+		<change>Fix crashes when opening the equalizer after an activity restart and when confirming a menu action</change>
+		<change>Fix the first connection test failing on servers that only accept token authentication</change>
+		<change>Fix freezes on slow storage by keeping file checks off the UI thread, including during cache cleanup</change>
+	</release>
 	<release version="5.8.1" versioncode="222" releasedate="20/11/2026">
 		<change>Fix APKs failing to install</change>
 		<change>New overview screen with a tile grid, an Albums/Songs switch and a folder picker; Videos moved to the side menu</change>
