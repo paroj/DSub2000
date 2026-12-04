@@ -24,7 +24,6 @@ import java.io.File;
 
 import github.paroj.dsub2000.R;
 import github.paroj.dsub2000.domain.ServerInfo;
-import github.paroj.dsub2000.service.DownloadFile;
 import github.paroj.dsub2000.view.AlbumView;
 import github.paroj.dsub2000.view.ArtistEntryView;
 import github.paroj.dsub2000.view.ArtistView;
@@ -79,28 +78,22 @@ public final class MenuUtil {
 		}
 
 		if(!Util.isOffline(context)) {
-			// If we are looking at a standard song view, get downloadFile to cache what options to show
+			// If we are looking at a standard song view, use the state cached by the background refresh
+			// instead of stat-ing the files here on the UI thread
 			if(updateView instanceof SongView) {
 				SongView songView = (SongView) updateView;
-				DownloadFile downloadFile = songView.getDownloadFile();
 
-				try {
-					if(downloadFile != null) {
-						if(downloadFile.isWorkDone()) {
-							// Remove permanent cache menu if already perma cached
-							if(downloadFile.isSaved()) {
-								menu.setGroupVisible(R.id.hide_pin, false);
-							}
-
-							// Remove cache option no matter what if already downloaded
-							menu.setGroupVisible(R.id.hide_download, false);
-						} else {
-							// Remove delete option if nothing to delete
-							menu.setGroupVisible(R.id.hide_delete, false);
-						}
+				if(songView.isWorkDone()) {
+					// Remove permanent cache menu if already perma cached
+					if(songView.isSaved()) {
+						menu.setGroupVisible(R.id.hide_pin, false);
 					}
-				} catch(Exception e) {
-					Log.w(TAG, "Failed to lookup downloadFile info", e);
+
+					// Remove cache option no matter what if already downloaded
+					menu.setGroupVisible(R.id.hide_download, false);
+				} else {
+					// Remove delete option if nothing to delete
+					menu.setGroupVisible(R.id.hide_delete, false);
 				}
 			}
 			// Apply similar logic to album views
