@@ -213,6 +213,17 @@ public class SongView extends UpdateView2<MusicDirectory.Entry, Boolean> {
 		return downloadFile;
 	}
 
+	/**
+	 * Cached results of the last background refresh; never touch the disk, so
+	 * they are safe to read while building menus on the UI thread.
+	 */
+	public boolean isWorkDone() {
+		return isWorkDone;
+	}
+	public boolean isSaved() {
+		return isSaved;
+	}
+
 	@Override
 	protected void updateBackground() {
 		if (downloadService == null) {
