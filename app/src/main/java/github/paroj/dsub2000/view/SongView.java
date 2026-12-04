@@ -238,7 +238,11 @@ public class SongView extends UpdateView2<MusicDirectory.Entry, Boolean> {
 
 		// Check if needs to load metadata: check against all fields that we know are null in offline mode
 		if(item.getBitRate() == null && item.getDuration() == null && item.getDiscNumber() == null && isWorkDone) {
-			item.loadMetadata(downloadFile.getCompleteFile());
+			if (downloadFile.getSharedUri() == null) {
+                item.loadMetadata(downloadFile.getCompleteFile());
+            } else {
+                item.loadMetadata(getContext(), downloadFile.getSharedUri());
+            }
 			loaded = true;
 		}
 

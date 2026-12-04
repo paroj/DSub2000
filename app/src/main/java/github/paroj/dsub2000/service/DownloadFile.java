@@ -27,16 +27,21 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 
 import android.content.Context;
+import android.net.Uri;
 import android.net.wifi.WifiManager;
 import android.os.PowerManager;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
 
+import github.paroj.dsub2000.R;
 import github.paroj.dsub2000.domain.InternetRadioStation;
 import github.paroj.dsub2000.domain.MusicDirectory;
 import github.paroj.dsub2000.util.Constants;
 import github.paroj.dsub2000.util.SilentBackgroundTask;
 import github.paroj.dsub2000.util.FileUtil;
 import github.paroj.dsub2000.util.SongDBHandler;
+import github.paroj.dsub2000.util.SharedMusic;
 import github.paroj.dsub2000.util.Util;
 import github.paroj.dsub2000.util.CacheCleaner;
 import github.paroj.serverproxy.BufferFile;
@@ -49,6 +54,12 @@ public class DownloadFile implements BufferFile {
     private final File partialFile;
     private final File completeFile;
     private final File saveFile;
+    private final int sharedMusicServer;
+    private final String sharedMusicKey;
+    private File stagingFileToRemove;
+    private File pendingPublication;
+    private final FileUtil.LocalFileState locallyPinned;
+    private final FileUtil.LocalFileState locallyComplete;
 
     private final MediaStoreService mediaStoreService;
     private DownloadTask downloadTask;
@@ -71,13 +82,19 @@ public class DownloadFile implements BufferFile {
     }
 
     DownloadFile(Context context, MusicDirectory.Entry song, boolean save, FileUtil.SongFiles files) {
+
         this.context = context;
         this.song = song;
         this.save = save;
         saveFile = files.save();
+        sharedMusicServer = Util.getRestUrlHash(context);
+        sharedMusicKey = SharedMusic.key(sharedMusicServer, song);
         partialFile = files.partial();
         completeFile = files.complete();
         mediaStoreService = new MediaStoreService(context);
+        SharedMusic.initialize(context);
+        locallyPinned = FileUtil.localFileState(saveFile);
+        locallyComplete = FileUtil.localFileState(completeFile);
     }
 
     public MusicDirectory.Entry getSong() {
@@ -126,6 +143,10 @@ public class DownloadFile implements BufferFile {
 	}
 
 	public long getCurrentSize() {
+        SharedMusic.Track shared = getSharedTrack();
+        if (shared != null) {
+            return shared.size();
+        }
 		if(partialFile.exists()) {
 			return partialFile.length();
 		} else {
@@ -140,6 +161,10 @@ public class DownloadFile implements BufferFile {
 
 	@Override
 	public long getEstimatedSize() {
+        SharedMusic.Track shared = getSharedTrack();
+        if (shared != null) {
+            return shared.size();
+        }
 		if(contentLength != null) {
 			return contentLength;
 		}
@@ -173,13 +198,17 @@ public class DownloadFile implements BufferFile {
     public synchronized void download(boolean highPerformanceWifi) {
     	rateLimit = false;
         failedDownload = false;
-        downloadTask = new DownloadTask(context, highPerformanceWifi);
+        downloadTask = new DownloadTask(context, highPerformanceWifi, true);
         downloadTask.execute();
     }
     public synchronized void downloadNow(MusicService musicService) {
-    	rateLimit = true;
+        runDownload(musicService, false);
+    }
+
+    synchronized void runDownload(MusicService musicService, boolean allowSharedMusic) {
+        rateLimit = !allowSharedMusic;
         failedDownload = false;
-        downloadTask = new DownloadTask(context, false);
+        downloadTask = new DownloadTask(context, false, allowSharedMusic);
 		downloadTask.setMusicService(musicService);
 		try {
 			downloadTask.doInBackground();
@@ -191,7 +220,7 @@ public class DownloadFile implements BufferFile {
     private void prepareDownload() {
 		SongDBHandler.getHandler(context).addSong(this);  // Add every locally available
 		// song to db so we can use their serverId for offline scrobbling
-    	FileUtil.createDirectoryForParent(saveFile);
+        FileUtil.createDirectoryForParent(partialFile);
 		if(bitRate == UNKNOWN_BITRATE || !partialFile.exists()) {
 			bitRate = getActualBitrate();
 		}
@@ -203,47 +232,55 @@ public class DownloadFile implements BufferFile {
         }
     }
 
-	@Override
-	public File getFile() {
-		if (saveFile.exists()) {
-			return saveFile;
-		} else if (completeFile.exists()) {
-			return completeFile;
-		} else {
-			return partialFile;
-		}
-	}
-
-    public File getCompleteFile() {
-        if (saveFile.exists()) {
+    @Override
+    public File getFile() {
+        if (locallyPinned.present()) {
             return saveFile;
         }
-
-        if (completeFile.exists()) {
-            return completeFile;
-        }
-
-        return saveFile;
+        return locallyComplete.present() ? completeFile : partialFile;
     }
-	public File getSaveFile() {
-		return saveFile;
-	}
+
+    public File getCompleteFile() {
+        return locallyPinned.present() || !locallyComplete.present() ? saveFile : completeFile;
+    }
+
+    public File getSaveFile() {
+        SharedMusic.Track track = getSharedTrack();
+        return track == null ? saveFile : track.file();
+    }
+
+    public SharedMusic.Track getSharedTrack() {
+        SharedMusic.Track track = SharedMusic.track(sharedMusicKey);
+        return track == null ? SharedMusic.track(saveFile) : track;
+    }
+
+    public Uri getSharedUri() {
+        SharedMusic.Track track = getSharedTrack();
+        return track == null ? null : track.uri();
+    }
+
+    private boolean shouldPublishToMusic() {
+        return save && SharedMusic.shouldPublish(song);
+    }
 
     public File getPartialFile() {
         return partialFile;
     }
 
     public boolean isSaved() {
-        return saveFile.exists();
+        return getSharedTrack() != null || locallyPinned.present();
     }
 
     public synchronized boolean isCompleteFileAvailable() {
-        return saveFile.exists() || completeFile.exists();
+        return isSaved() || locallyComplete.present();
     }
 
-	@Override
+    @Override
     public synchronized boolean isWorkDone() {
-        return saveFile.exists() || (completeFile.exists() && !save) || saveWhenDone || completeWhenDone;
+        if (shouldPublishToMusic()) {
+            return getSharedTrack() != null;
+        }
+        return isSaved() || (locallyComplete.present() && !save) || saveWhenDone || completeWhenDone;
     }
 
 	@Override
@@ -285,22 +322,30 @@ public class DownloadFile implements BufferFile {
     public void delete() {
         cancelDownload();
         
-        // Remove from mediaStore BEFORE deleting file since it calls getCompleteFile
-		deleteFromStore();
+        deleteFromStore();
 		
 		// Delete all possible versions of the file
 		File parent = partialFile.getParentFile();
         Util.delete(partialFile);
         Util.delete(completeFile);
-        Util.delete(saveFile);
+        deleteLocalSaveFile();
 		FileUtil.deleteEmptyDir(parent);
     }
 
+    private void deleteLocalSaveFile() {
+        if (!SharedMusic.contains(saveFile)) {
+            Util.delete(saveFile);
+        }
+    }
+
     public void unpin() {
-        if (saveFile.exists()) {
-        	// Delete old store entry before renaming to pinned file
-            saveFile.renameTo(completeFile);
-			renameInStore(saveFile, completeFile);
+        if (!SharedMusic.contains(saveFile) && saveFile.exists()) {
+            try {
+                Util.renameFile(saveFile, completeFile);
+                renameInStore(saveFile, completeFile);
+            } catch (IOException e) {
+                Log.w(TAG, "Failed to unpin " + song, e);
+            }
         }
     }
 
@@ -317,7 +362,9 @@ public class DownloadFile implements BufferFile {
 
     // In support of LRU caching.
     public void updateModificationDate() {
-        updateModificationDate(saveFile);
+        if (!SharedMusic.contains(saveFile)) {
+            updateModificationDate(saveFile);
+        }
         updateModificationDate(partialFile);
         updateModificationDate(completeFile);
     }
@@ -331,7 +378,11 @@ public class DownloadFile implements BufferFile {
         }
     }
 	
-	public void setPlaying(boolean isPlaying) {
+	public synchronized void setPlaying(boolean isPlaying) {
+        if (!isPlaying && stagingFileToRemove != null) {
+            removeStagingFile(stagingFileToRemove);
+            stagingFileToRemove = null;
+        }
 		try {
 			if(saveWhenDone && !isPlaying) {
 				promote(completeFile, saveFile);
@@ -346,6 +397,46 @@ public class DownloadFile implements BufferFile {
 		
 		this.isPlaying = isPlaying;
 	}
+    private synchronized boolean deferStagingRemoval(File source) {
+        if (isPlaying && (source.equals(getFile()) || source.equals(partialFile))) {
+            stagingFileToRemove = source;
+            return true;
+        }
+        return false;
+    }
+
+    private void removeStagingFile(File source) {
+        if (!Util.delete(source)) {
+            return;
+        }
+        File cacheRoot = FileUtil.getMusicDirectory(context);
+        for (File parent = source.getParentFile();
+             parent != null && !parent.equals(cacheRoot) && parent.toPath().startsWith(cacheRoot.toPath());
+             parent = parent.getParentFile()) {
+            FileUtil.deleteEmptyDir(parent);
+            if (parent.exists()) {
+                break;
+            }
+        }
+    }
+
+    private void preserveSharedCoverArt(SharedMusic.Track track) {
+        File art = FileUtil.getOfflineSongArtFile(context, saveFile);
+        if (!art.isFile()) {
+            art = FileUtil.getAlbumArtFile(context, song);
+        }
+        if (!art.isFile() && saveFile.getParentFile() != null) {
+            art = FileUtil.getAlbumArtFile(saveFile.getParentFile());
+        }
+        if (art.isFile()) {
+            try {
+                FileUtil.copyFile(art, FileUtil.getOfflineSongArtFile(context, track.file()));
+            } catch (IOException e) {
+                Log.w(TAG, "Could not preserve cover art for shared Music", e);
+            }
+        }
+    }
+
 	public void renamePartial() {
 		try {
 			promote(partialFile, completeFile);
@@ -358,7 +449,8 @@ public class DownloadFile implements BufferFile {
 	}
 	
 	private void deleteFromStore() {
-		if(!Util.getPreferences(context).getBoolean(Constants.PREFERENCES_KEY_HIDE_MEDIA, false)) {
+		if (getSharedTrack() == null
+                && !Util.getPreferences(context).getBoolean(Constants.PREFERENCES_KEY_HIDE_MEDIA, false)) {
 			try {
 				mediaStoreService.deleteFromMediaStore(this);
 			} catch (Exception e) {
@@ -426,12 +518,14 @@ public class DownloadFile implements BufferFile {
 
     private class DownloadTask extends SilentBackgroundTask<Void> {
 		private MusicService musicService;
-		private final boolean highPerformanceWifi;
+        private final boolean highPerformanceWifi;
+        private final boolean allowSharedMusic;
 
-		public DownloadTask(Context context, boolean highPerformanceWifi) {
-			super(context);
-			this.highPerformanceWifi = highPerformanceWifi;
-		}
+        public DownloadTask(Context context, boolean highPerformanceWifi, boolean allowSharedMusic) {
+            super(context);
+            this.highPerformanceWifi = highPerformanceWifi;
+            this.allowSharedMusic = allowSharedMusic;
+        }
 
         @Override
         public Void doInBackground() throws InterruptedException {
@@ -439,8 +533,10 @@ public class DownloadFile implements BufferFile {
             FileOutputStream out = null;
             PowerManager.WakeLock wakeLock = null;
 			WifiManager.WifiLock wifiLock = null;
+            SharedMusic.awaitLoaded(context);
+            boolean publishToSharedMusic = allowSharedMusic && shouldPublishToMusic();
             try {
-				prepareDownload();
+                prepareDownload();
 
                 if (Util.isScreenLitOnDownload(context)) {
                     PowerManager pm = (PowerManager) context.getSystemService(Context.POWER_SERVICE);
@@ -451,14 +547,34 @@ public class DownloadFile implements BufferFile {
 				wifiLock = Util.createWifiLock(context, toString(), highPerformanceWifi);
 				wifiLock.acquire();
 
+                if (SharedMusic.contains(saveFile) && !saveFile.isFile()) {
+                    failedDownload = true;
+                    failed = MAX_FAILURES + 1;
+                    checkDownloads();
+                    return null;
+                }
+                if (getSharedTrack() != null) {
+                    checkDownloads();
+                    return null;
+                }
+                if (publishToSharedMusic && pendingPublication != null && pendingPublication.isFile()) {
+                    publishToMusic(pendingPublication);
+                    checkDownloads();
+                    return null;
+                }
                 if (saveFile.exists()) {
+                    if (publishToSharedMusic) {
+                        publishToMusic(saveFile);
+                    }
                     Log.i(TAG, saveFile + " already exists. Skipping.");
                     checkDownloads();
                     return null;
                 }
                 if (completeFile.exists()) {
-                    if (save) {
-						if(isPlaying) {
+                    if (publishToSharedMusic) {
+                        publishToMusic(completeFile);
+                    } else if (save) {
+                        if(isPlaying) {
 							saveWhenDone = true;
 						} else {
 							promote(completeFile, saveFile);
@@ -511,17 +627,19 @@ public class DownloadFile implements BufferFile {
 					downloadAndSaveCoverArt(musicService);
 				}
 
-				if(isPlaying) {
-					completeWhenDone = true;
-				} else {
-					promote(partialFile, save ? saveFile : completeFile);
-				}
+                if (publishToSharedMusic) {
+                    publishToMusic(partialFile);
+                } else if (isPlaying) {
+                    completeWhenDone = true;
+                } else {
+                    promote(partialFile, save ? saveFile : completeFile);
+                }
 
             } catch(InterruptedException x) {
 				throw x;
 			} catch(FileNotFoundException x) {
 				Util.delete(completeFile);
-				Util.delete(saveFile);
+				deleteLocalSaveFile();
 				if(!isCancelled()) {
 					failed = MAX_FAILURES + 1;
 					failedDownload = true;
@@ -529,14 +647,14 @@ public class DownloadFile implements BufferFile {
 				}
 			} catch(IOException x) {
 				Util.delete(completeFile);
-				Util.delete(saveFile);
+				deleteLocalSaveFile();
 				if(!isCancelled()) {
 					failedDownload = true;
 					Log.w(TAG, "Failed to download '" + song + "'.", x);
 				}
 			} catch (Exception x) {
                 Util.delete(completeFile);
-                Util.delete(saveFile);
+                deleteLocalSaveFile();
                 if (!isCancelled()) {
                 	failed++;
                     failedDownload = true;
@@ -564,6 +682,57 @@ public class DownloadFile implements BufferFile {
 			return null;
         }
         
+        private void publishToMusic(File source) throws IOException {
+            String extension = FileUtil.getExtension(saveFile.getName());
+            String contentType = extension.equalsIgnoreCase(song.getTranscodedSuffix())
+                    ? song.getTranscodedContentType() : song.getContentType();
+            try {
+                SharedMusic.publish(context, sharedMusicKey, source, saveFile,
+                        FileUtil.getMusicDirectory(context), contentType, this::isCancelled);
+            } catch (IOException | RuntimeException e) {
+                if (source.equals(partialFile) && !isCancelled()) {
+                    synchronized (DownloadFile.this) {
+                        if (isPlaying) {
+                            completeWhenDone = true;
+                        } else {
+                            promote(partialFile, saveFile);
+                        }
+                    }
+                }
+                if (!isCancelled()) {
+                    pendingPublication = source;
+                    failed++;
+                    failedDownload = true;
+                    Log.w(TAG, "Failed to save in shared Music", e);
+                    if (isFailedMax()) {
+                        new Handler(Looper.getMainLooper()).post(
+                                () -> Util.toast(context, R.string.settings_shared_music_save_error, false));
+                    }
+                }
+                return;
+            }
+
+            pendingPublication = null;
+            DownloadService service = DownloadService.getInstance();
+            DownloadFile playing = service == null ? null : service.getCurrentPlaying();
+            synchronized (DownloadFile.this) {
+                saveWhenDone = false;
+                completeWhenDone = false;
+            }
+            SharedMusic.Track track = getSharedTrack();
+            if (track != null) {
+                preserveSharedCoverArt(track);
+                try {
+                    SongDBHandler.getHandler(context).updateSharedPath(sharedMusicServer, song.getId(), track.file());
+                } catch (RuntimeException e) {
+                    Log.w(TAG, "Could not associate shared Music with the server song", e);
+                }
+            }
+            if (!deferStagingRemoval(source) && (playing == null || !playing.deferStagingRemoval(source))) {
+                removeStagingFile(source);
+            }
+        }
+
         private void checkDownloads() {
         	DownloadService downloadService = DownloadService.getInstance();
         	if(downloadService != null) {

@@ -91,7 +91,7 @@ public class PlaylistSyncAdapter extends SubsonicSyncAdapter {
 
 				for(MusicDirectory.Entry entry: playlist.getChildren()) {
 					DownloadFile file = new DownloadFile(context, entry, true);
-					String path = file.getCompleteFile().getPath();
+					String path = (file.getSharedUri() == null ? file.getCompleteFile() : file.getSaveFile()).getPath();
 					while(!file.isSaved() && !file.isFailedMax()) {
 						throwIfNetworkInvalid();
 						file.downloadNow(musicService);

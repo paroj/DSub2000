@@ -17,7 +17,11 @@
 
 package github.paroj.dsub2000.util.tags;
 
+import android.content.Context;
+import android.net.Uri;
+import android.os.ParcelFileDescriptor;
 import android.util.LruCache;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
 
@@ -63,6 +67,22 @@ public class BastpUtil {
 			rgCache.put(path, cached);
 		}
 		return cached;
+	}
+
+	public GainValues getReplayGainValues(Context context, Uri uri) throws IOException {
+		String key = uri.toString();
+		GainValues cached = rgCache.get(key);
+		if (cached != null) {
+			return cached;
+		}
+		try (ParcelFileDescriptor descriptor = context.getContentResolver().openFileDescriptor(uri, "r")) {
+			if (descriptor == null) {
+				return new GainValues();
+			}
+			GainValues values = getReplayGainValuesFromFile("/proc/self/fd/" + descriptor.getFd());
+			rgCache.put(key, values);
+			return values;
+		}
 	}
 
 	/**
