@@ -44,6 +44,7 @@ import github.paroj.dsub2000.domain.ServerInfo;
 import github.paroj.dsub2000.receiver.AudioNoisyReceiver;
 import github.paroj.dsub2000.util.ArtistRadioBuffer;
 import github.paroj.dsub2000.util.FileUtil;
+import github.paroj.dsub2000.util.SharedMusic;
 import github.paroj.dsub2000.util.ImageLoader;
 import github.paroj.dsub2000.util.Notifications;
 import github.paroj.dsub2000.util.SilentBackgroundTask;
@@ -310,6 +311,12 @@ public class DownloadService extends MediaLibraryService {
 		shufflePlayBuffer = new ShufflePlayBuffer(this);
 		artistRadioBuffer = new ArtistRadioBuffer(this);
 		lifecycleSupport.onCreate();
+		SharedMusic.initialize(this).thenRun(() -> handler.post(() -> {
+			if (getInstance() == this) {
+				checkDownloads();
+				UpdateView.triggerUpdate();
+			}
+		}));
 	}
 
 	@Override
@@ -2308,6 +2315,9 @@ public class DownloadService extends MediaLibraryService {
 	}
 
 	public synchronized void checkDownloads() {
+		if (!SharedMusic.initialize(this).isDone()) {
+			return;
+		}
 		queueNextWhenReady();
 		if (!Util.isExternalStoragePresent() || !lifecycleSupport.isExternalStorageAvailable()) {
 			return;
