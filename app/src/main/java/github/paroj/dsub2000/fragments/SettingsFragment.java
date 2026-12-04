@@ -303,6 +303,10 @@ public class SettingsFragment extends PreferenceCompatFragment implements Shared
         actionBarColor = (ColorPickerPreference) this.findPreference(Constants.PREFERENCES_KEY_ACTION_BAR_COLOR);
         actionBarColorNowPlaying = (ColorPickerPreference) this.findPreference(Constants.PREFERENCES_KEY_ACTION_BAR_NOW_PLAYING_COLOR);
 
+		if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+			removePreference(Constants.PREFERENCES_KEY_SAVE_TO_MUSIC);
+		}
+
 		// Settings that do not apply to every supported Android version
 		if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
 			// The cache lives in the app's own folder, which the media store does not index

@@ -21,6 +21,7 @@ package github.paroj.dsub2000.util;
 import java.io.BufferedReader;
 import java.io.BufferedWriter;
 import java.io.File;
+import java.lang.ref.WeakReference;
 import java.io.FileInputStream;
 import java.io.FileReader;
 import java.io.FileNotFoundException;
@@ -41,6 +42,7 @@ import java.util.function.Predicate;
 import java.util.Locale;
 import java.util.SortedSet;
 import java.util.TreeSet;
+import java.util.WeakHashMap;
 import java.util.UUID;
 import java.util.Iterator;
 import java.util.List;
@@ -207,6 +209,45 @@ public class FileUtil {
         private static Set<String> list(File directory) {
             String[] names = directory == null ? null : directory.list();
             return names == null ? Collections.emptySet() : new HashSet<>(Arrays.asList(names));
+        }
+    }
+
+    private static final Map<File, WeakReference<LocalFileState>> LOCAL_FILES = new WeakHashMap<>();
+
+    public static synchronized LocalFileState localFileState(File file) {
+        WeakReference<LocalFileState> reference = LOCAL_FILES.get(file);
+        LocalFileState state = reference == null ? null : reference.get();
+        if (state == null) {
+            state = new LocalFileState(file);
+            LOCAL_FILES.remove(file);
+            LOCAL_FILES.put(file, new WeakReference<>(state));
+        }
+        state.refresh();
+        return state;
+    }
+
+    static synchronized void refreshLocalFile(File file) {
+        WeakReference<LocalFileState> reference = LOCAL_FILES.get(file);
+        LocalFileState state = reference == null ? null : reference.get();
+        if (state != null) {
+            state.refresh();
+        }
+    }
+
+    public static final class LocalFileState {
+        private final File file;
+        private volatile boolean present;
+
+        private LocalFileState(File file) {
+            this.file = file;
+        }
+
+        private void refresh() {
+            present = !SharedMusic.contains(file) && file.isFile();
+        }
+
+        public boolean present() {
+            return present;
         }
     }
 
@@ -772,7 +813,7 @@ public class FileUtil {
 		return recursiveDelete(dir, null);
 	}
 	public static boolean recursiveDelete(File dir, MediaStoreService mediaStore) {
-		if (dir != null && dir.exists()) {
+		if (dir != null && !SharedMusic.contains(dir) && dir.exists()) {
 			File[] list = dir.listFiles();
 			if(list != null) {
 				for(File file: list) {
@@ -781,7 +822,7 @@ public class FileUtil {
 							return false;
 						}
 					} else if(file.exists()) {
-						if(!file.delete()) {
+						if(!Util.delete(file)) {
 							return false;
 						} else if(mediaStore != null) {
 							mediaStore.deleteFromMediaStore(file);
@@ -789,7 +830,7 @@ public class FileUtil {
 					}
 				}
 			}
-			return dir.delete();
+			return Util.delete(dir);
 		}
 		return false;
 	}
@@ -818,7 +859,7 @@ public class FileUtil {
 
 	public static void unpinSong(Context context, File saveFile) {
 		// Don't try to unpin a song which isn't actually pinned
-		if(isCompleteFile(saveFile.getName())) {
+		if (SharedMusic.contains(saveFile) || isCompleteFile(saveFile.getName())) {
 			return;
 		}
 
@@ -829,6 +870,8 @@ public class FileUtil {
 		if(!saveFile.renameTo(completeFile)) {
 			Log.w(TAG, "Failed to upin " + saveFile + " to " + completeFile);
 		} else {
+			refreshLocalFile(saveFile);
+			refreshLocalFile(completeFile);
 			try {
 				new MediaStoreService(context).renameInMediaStore(saveFile, completeFile);
 			} catch(Exception e) {

@@ -23,6 +23,7 @@ import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
 
 import java.util.ArrayList;
+import java.io.File;
 import java.util.List;
 
 import github.paroj.dsub2000.domain.MusicDirectory;
@@ -32,7 +33,7 @@ public class SongDBHandler extends SQLiteOpenHelper {
 	private static final String TAG = SongDBHandler.class.getSimpleName();
 	private static SongDBHandler dbHandler;
 
-	private static final int DATABASE_VERSION = 2;
+	private static final int DATABASE_VERSION = 3;
 	public static final String DATABASE_NAME = "SongsDB";
 
 	public static final String TABLE_SONGS = "RegisteredSongs";
@@ -60,12 +61,50 @@ public class SongDBHandler extends SQLiteOpenHelper {
 				SONGS_LAST_PLAYED + " INTEGER, " +
 				SONGS_LAST_COMPLETED + " INTEGER, " +
 				"UNIQUE(" + SONGS_SERVER_KEY + ", " + SONGS_SERVER_ID + "))");
+		createSharedMusicTable(db);
+	}
+
+	private void createSharedMusicTable(SQLiteDatabase db) {
+		db.execSQL("CREATE TABLE shared_music (songKey TEXT PRIMARY KEY NOT NULL, uri TEXT NOT NULL, "
+				+ "libraryPath TEXT NOT NULL UNIQUE, cachePath TEXT, size INTEGER NOT NULL)");
+		db.execSQL("CREATE INDEX shared_music_cache_path ON shared_music(cachePath)");
 	}
 
 	@Override
 	public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-		db.execSQL("DROP TABLE IF EXISTS " + TABLE_SONGS);
-		this.onCreate(db);
+		if (oldVersion < 2) {
+			db.execSQL("DROP TABLE IF EXISTS " + TABLE_SONGS);
+			onCreate(db);
+		} else if (oldVersion < 3) {
+			createSharedMusicTable(db);
+		}
+	}
+
+	synchronized List<SharedMusic.Track> loadSharedMusic() {
+		List<SharedMusic.Track> tracks = new ArrayList<>();
+		try (Cursor cursor = getReadableDatabase().query("shared_music",
+				new String[]{"songKey", "uri", "libraryPath", "cachePath", "size"},
+				null, null, null, null, null)) {
+			while (cursor.moveToNext()) {
+				tracks.add(new SharedMusic.Track(cursor.getString(0), android.net.Uri.parse(cursor.getString(1)),
+						new File(cursor.getString(2)), cursor.getString(3), cursor.getLong(4)));
+			}
+		}
+		return tracks;
+	}
+
+	synchronized void saveSharedMusic(SharedMusic.Track track) {
+		ContentValues values = new ContentValues();
+		values.put("songKey", track.key());
+		values.put("uri", track.uri().toString());
+		values.put("libraryPath", track.file().getPath());
+		values.put("cachePath", track.cachePath());
+		values.put("size", track.size());
+		getWritableDatabase().insertWithOnConflict("shared_music", null, values, SQLiteDatabase.CONFLICT_REPLACE);
+	}
+
+	synchronized void removeSharedMusic(String key) {
+		getWritableDatabase().delete("shared_music", "songKey=?", new String[]{key});
 	}
 
 	public synchronized void addSong(DownloadFile downloadFile) {
@@ -252,9 +291,9 @@ public class SongDBHandler extends SQLiteOpenHelper {
 		}
 	}
 
-	public static SongDBHandler getHandler(Context context) {
+	public static synchronized SongDBHandler getHandler(Context context) {
 		if(dbHandler == null) {
-			dbHandler = new SongDBHandler(context);
+			dbHandler = new SongDBHandler(context.getApplicationContext());
 		}
 
 		return dbHandler;
