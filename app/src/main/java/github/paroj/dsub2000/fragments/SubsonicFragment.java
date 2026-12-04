@@ -78,6 +78,7 @@ import github.paroj.dsub2000.service.OfflineException;
 import github.paroj.dsub2000.service.ServerTooOldException;
 import github.paroj.dsub2000.util.Constants;
 import github.paroj.dsub2000.util.FileUtil;
+import github.paroj.dsub2000.util.SharedMusic;
 import github.paroj.dsub2000.util.ImageLoader;
 import github.paroj.dsub2000.util.MenuUtil;
 import github.paroj.dsub2000.util.ProgressListener;
@@ -1316,14 +1317,20 @@ public class SubsonicFragment extends Fragment implements SwipeRefreshLayout.OnR
 			try {
 				DownloadFile downloadFile = new DownloadFile(context, song, false);
 				File file = downloadFile.getCompleteFile();
-				if(file.exists()) {
+				SharedMusic.Track track = downloadFile.getSharedTrack();
+				if (track != null || file.exists()) {
 					MediaMetadataRetriever metadata = new MediaMetadataRetriever();
-					metadata.setDataSource(file.getAbsolutePath());
+					if (track == null) {
+						metadata.setDataSource(file.getAbsolutePath());
+					} else {
+						metadata.setDataSource(context, track.uri());
+						file = track.file();
+					}
 
 					String tmp = metadata.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION);
 					duration = Integer.parseInt((tmp != null) ? tmp : "0") / 1000;
 					format = FileUtil.getExtension(file.getName());
-					size = file.length();
+					size = track == null ? file.length() : track.size();
 
 					// If no duration try to read bitrate tag
 					if(duration == null) {
@@ -1473,7 +1480,13 @@ public class SubsonicFragment extends Fragment implements SwipeRefreshLayout.OnR
 			File file = check.getCompleteFile();
 
 			Intent intent = new Intent(Intent.ACTION_VIEW);
-			intent.setDataAndType(Uri.fromFile(file), "video/*");
+			Uri shared = check.getSharedUri();
+			if (shared == null) {
+				intent.setDataAndType(Uri.fromFile(file), "video/*");
+			} else {
+				intent.setDataAndType(shared, "audio/*");
+				intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+			}
 			intent.putExtra(Intent.EXTRA_TITLE, entry.getTitle());
 
 			List<ResolveInfo> intents = context.getPackageManager()
