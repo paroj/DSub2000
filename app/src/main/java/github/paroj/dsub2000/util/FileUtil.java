@@ -149,9 +149,8 @@ public class FileUtil {
         // Prefer that path instead of reconstructing a filename from metadata.
         if (Util.isOffline(context) && song.getId() != null) {
             File original = new File(song.getId());
-            if (original.isFile()
-                    && original.toPath().normalize()
-                        .startsWith(musicDirectory.toPath().normalize())) {
+            if (SharedMusic.contains(original) || (original.isFile()
+                    && original.toPath().normalize().startsWith(musicDirectory.toPath().normalize()))) {
                 return original;
             }
         }
@@ -379,8 +378,9 @@ public class FileUtil {
 		try {
 			fw.write("#EXTM3U\n");
 			for (MusicDirectory.Entry e : playlist.getChildren()) {
-				String filePath = FileUtil.getSongFiles(context, e).save().getAbsolutePath();
-				if(! new File(filePath).exists()){
+				File shared = SharedMusic.find(context, SharedMusic.key(Util.getRestUrlHash(context), e));
+				String filePath = (shared == null ? FileUtil.getSongFiles(context, e).save() : shared).getAbsolutePath();
+				if (shared == null && !new File(filePath).exists()) {
 					String ext = FileUtil.getExtension(filePath);
 					String base = FileUtil.getBaseName(filePath);
 					filePath = base + ".complete." + ext;

@@ -248,7 +248,9 @@ public class SongDBHandler extends SQLiteOpenHelper {
 	}
 
 	public synchronized Pair<Integer, String> getOnlineSongId(int serverKey, MusicDirectory.Entry entry) {
-		return getOnlineSongId(serverKey, new DownloadFile(context, entry, true));
+		SharedMusic.Track track = SharedMusic.track(SharedMusic.key(serverKey, entry));
+		File file = track == null ? FileUtil.getSongFiles(context, entry).save() : track.file();
+		return getOnlineSongId(serverKey, entry.getId(), file.getAbsolutePath(), true);
 	}
 	public synchronized Pair<Integer, String> getOnlineSongId(int serverKey, DownloadFile downloadFile) {
 		return getOnlineSongId(serverKey, downloadFile.getSong().getId(), downloadFile.getSaveFile().getAbsolutePath(), true);
@@ -256,7 +258,10 @@ public class SongDBHandler extends SQLiteOpenHelper {
 	public synchronized Pair<Integer, String> getOnlineSongId(int serverKey, String id, String savePath, boolean requireServerKey) {
 		SharedPreferences prefs = Util.getPreferences(context);
 		String cacheLocn = prefs.getString(Constants.PREFERENCES_KEY_CACHE_LOCATION, null);
-		if(cacheLocn != null && id.indexOf(cacheLocn) != -1) {
+		if (id != null && SharedMusic.contains(new File(id))) {
+			return requireServerKey ? getIdFromPath(serverKey, id) : getIdFromPath(id);
+		}
+		if (id != null && (cacheLocn != null && id.contains(cacheLocn))) {
 			if(requireServerKey) {
 				return getIdFromPath(serverKey, savePath);
 			} else {

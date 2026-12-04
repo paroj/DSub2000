@@ -27,6 +27,7 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 
@@ -57,6 +58,7 @@ import github.paroj.dsub2000.domain.Share;
 import github.paroj.dsub2000.domain.User;
 import github.paroj.dsub2000.util.Constants;
 import github.paroj.dsub2000.util.FileUtil;
+import github.paroj.dsub2000.util.SharedMusic;
 import github.paroj.dsub2000.util.Pair;
 import github.paroj.dsub2000.util.ProgressListener;
 import github.paroj.dsub2000.util.SilentBackgroundTask;
@@ -89,13 +91,28 @@ public class OfflineMusicService implements MusicService {
         return true;
     }
 
+    private List<File> listLibraryEntries(Context context, Map<File, Set<File>> shared) {
+        List<File> files = new ArrayList<>(FileUtil.listFiles(FileUtil.getMusicDirectory(context)));
+        files.addAll(shared.getOrDefault(SharedMusic.directory(), Collections.emptySet()));
+        return files;
+    }
+
+    private boolean isDirectory(File file) {
+        return SharedMusic.contains(file) ? SharedMusic.track(file) == null : file.isDirectory();
+    }
+
+    private Set<File> listMediaFiles(File directory, Map<File, Set<File>> shared) {
+        return SharedMusic.contains(directory)
+                ? shared.getOrDefault(directory, Collections.emptySet())
+                : FileUtil.listMediaFiles(directory);
+    }
+
     @Override
     public Indexes getIndexes(String musicFolderId, boolean refresh, Context context, ProgressListener progressListener) throws Exception {
         List<Artist> artists = new ArrayList<Artist>();
 		List<Entry> entries = new ArrayList<>();
-        File root = FileUtil.getMusicDirectory(context);
-        for (File file : FileUtil.listFiles(root)) {
-            if (file.isDirectory()) {
+        for (File file : listLibraryEntries(context, SharedMusic.library(context))) {
+            if (isDirectory(file)) {
                 Artist artist = new Artist();
                 artist.setId(file.getPath());
                 artist.setIndex(file.getName().substring(0, 1));
@@ -121,7 +138,8 @@ public class OfflineMusicService implements MusicService {
 
 		Set<String> names = new HashSet<String>();
 
-		for (File file : FileUtil.listMediaFiles(dir)) {
+		Map<File, Set<File>> shared = SharedMusic.contains(dir) ? SharedMusic.library(context) : Collections.emptyMap();
+		for (File file : listMediaFiles(dir, shared)) {
 			String name = getName(file);
 			if (name != null & !names.contains(name)) {
 				names.add(name);
@@ -144,7 +162,7 @@ public class OfflineMusicService implements MusicService {
 
 	private String getName(File file) {
         String name = file.getName();
-        if (file.isDirectory()) {
+        if (isDirectory(file)) {
             return name;
         }
 
@@ -174,16 +192,17 @@ public class OfflineMusicService implements MusicService {
 		} else {
 			entry = new Entry();
 		}
-		entry.setDirectory(file.isDirectory());
+		entry.setDirectory(isDirectory(file));
 		entry.setId(file.getPath());
 		entry.setParent(file.getParent());
-		entry.setSize(file.length());
-		String root = FileUtil.getMusicDirectory(context).getPath();
+        SharedMusic.Track track = SharedMusic.track(file);
+		entry.setSize(track == null ? file.length() : track.size());
+		String root = (SharedMusic.contains(file) ? SharedMusic.directory() : FileUtil.getMusicDirectory(context)).getPath();
 		if(!file.getParentFile().getParentFile().getPath().equals(root)) {
 			entry.setGrandParent(file.getParentFile().getParent());
 		}
 		entry.setPath(file.getPath().replaceFirst("^" + root + "/" , ""));
-		if (file.isFile()) {
+		if (!entry.isDirectory()) {
 			File artistFolder = file.getParentFile().getParentFile();
 			File albumFolder = file.getParentFile();
 			if(artistFolder.getPath().equals(root)) {
@@ -194,7 +213,11 @@ public class OfflineMusicService implements MusicService {
 			entry.setAlbum(albumFolder.getName());
 			FileUtil.parseFileNameIntoEntry(entry, name);
 			if(load) {
-				entry.loadMetadata(file);
+				if (track == null) {
+					entry.loadMetadata(file);
+				} else {
+					entry.loadMetadata(context, track.uri());
+				}
 			}
 		} else {
             entry.setTitle(name);
@@ -203,7 +226,7 @@ public class OfflineMusicService implements MusicService {
 		entry.setSuffix(FileUtil.getExtension(FileUtil.stripStage(file.getName())));
 
 		File albumArt = FileUtil.getOfflineAlbumArtFile(context, entry);
-		File songArt = file.isFile() ? FileUtil.getOfflineSongArtFile(context, file) : null;
+		File songArt = !entry.isDirectory() ? FileUtil.getOfflineSongArtFile(context, file) : null;
 		if (songArt != null && songArt.exists()) {
 			entry.setCoverArt(songArt.getPath());
 		} else if (albumArt.exists()) {
@@ -249,11 +272,11 @@ public class OfflineMusicService implements MusicService {
 		List<Artist> artists = new ArrayList<Artist>();
 		List<Entry> albums = new ArrayList<Entry>();
 		List<Entry> songs = new ArrayList<Entry>();
-        File root = FileUtil.getMusicDirectory(context);
-		int closeness = 0;
-        for (File artistFile : FileUtil.listFiles(root)) {
+        int closeness = 0;
+        Map<File, Set<File>> shared = SharedMusic.library(context);
+        for (File artistFile : listLibraryEntries(context, shared)) {
 			String artistName = artistFile.getName();
-            if (artistFile.isDirectory()) {
+            if (isDirectory(artistFile)) {
 				if((closeness = matchCriteria(criteria, artistName)) > 0) {
 					Artist artist = new Artist();
 					artist.setId(artistFile.getPath());
@@ -263,7 +286,14 @@ public class OfflineMusicService implements MusicService {
 					artists.add(artist);
 				}
 				
-				recursiveAlbumSearch(artistName, artistFile, criteria, context, albums, songs);
+				recursiveAlbumSearch(artistName, artistFile, criteria, context, albums, songs, shared);
+            } else if (SharedMusic.contains(artistFile)) {
+                String name = getName(artistFile);
+                if (name != null && (closeness = matchCriteria(criteria, name)) > 0) {
+                    Entry song = createEntry(context, artistFile, name);
+                    song.setCloseness(closeness);
+                    songs.add(song);
+                }
             }
         }
 		
@@ -323,10 +353,10 @@ public class OfflineMusicService implements MusicService {
 		throw new OfflineException(ERRORMSG);
 	}
 
-	private void recursiveAlbumSearch(String artistName, File file, SearchCritera criteria, Context context, List<Entry> albums, List<Entry> songs) {
+	private void recursiveAlbumSearch(String artistName, File file, SearchCritera criteria, Context context, List<Entry> albums, List<Entry> songs, Map<File, Set<File>> shared) {
 		int closeness;
-		for(File albumFile : FileUtil.listMediaFiles(file)) {
-			if(albumFile.isDirectory()) {
+		for(File albumFile : listMediaFiles(file, shared)) {
+			if(isDirectory(albumFile)) {
 				String albumName = getName(albumFile);
 				if((closeness = matchCriteria(criteria, albumName)) > 0) {
 					Entry album = createEntry(context, albumFile, albumName);
@@ -335,17 +365,17 @@ public class OfflineMusicService implements MusicService {
 					albums.add(album);
 				}
 
-				for(File songFile : FileUtil.listMediaFiles(albumFile)) {
+				for(File songFile : listMediaFiles(albumFile, shared)) {
 					String songName = getName(songFile);
 					if(songName == null) {
 						continue;
 					}
 
-					if(songFile.isDirectory()) {
-						recursiveAlbumSearch(artistName, songFile, criteria, context, albums, songs);
+					if(isDirectory(songFile)) {
+						recursiveAlbumSearch(artistName, songFile, criteria, context, albums, songs, shared);
 					}
 					else if((closeness = matchCriteria(criteria, songName)) > 0){
-						Entry song = createEntry(context, albumFile, songName);
+						Entry song = createEntry(context, songFile, songName);
 						song.setArtist(artistName);
 						song.setAlbum(albumName);
 						song.setCloseness(closeness);
@@ -406,16 +436,7 @@ public class OfflineMusicService implements MusicService {
 								line = FileUtil.stripStage(line);
 								File entryFile = new File(line);
 
-								// Don't add file to playlist if it doesn't exist as cached or pinned!
-								File checkFile = entryFile;
-								if(!checkFile.exists()) {
-									// If normal file doens't exist, check if .complete version does
-									checkFile = new File(entryFile.getParent(), FileUtil.getBaseName(entryFile.getName())
-											+ ".complete." + FileUtil.getExtension(entryFile.getName()));
-								}
-
-								String entryName = getName(entryFile);
-								if(checkFile.exists() && entryName != null){
+								if (findPlaylistTrack(context, entryFile) != null && getName(entryFile) != null) {
 									songCount++;
 								}
 							}
@@ -458,6 +479,15 @@ public class OfflineMusicService implements MusicService {
         return playlists;
     }
 
+    private File findPlaylistTrack(Context context, File file) {
+        if (SharedMusic.track(file) != null || (!SharedMusic.contains(file) && file.exists())) {
+            return file;
+        }
+        File complete = new File(file.getParent(), FileUtil.getBaseName(file.getName())
+                + ".complete." + FileUtil.getExtension(file.getName()));
+        return complete.exists() ? complete : SharedMusic.findForCachePath(context, file);
+    }
+
     @Override
     public MusicDirectory getPlaylist(boolean refresh, String id, String name, Context context, ProgressListener progressListener) throws Exception {
 		DownloadService downloadService = DownloadService.getInstance();
@@ -486,16 +516,9 @@ public class OfflineMusicService implements MusicService {
 				line = FileUtil.stripStage(line);
 				File entryFile = new File(line);
 				
-				// Don't add file to playlist if it doesn't exist as cached or pinned!
-				File checkFile = entryFile;
-				if(!checkFile.exists()) {
-					// If normal file doens't exist, check if .complete version does
-					checkFile = new File(entryFile.getParent(), FileUtil.getBaseName(entryFile.getName())
-						+ ".complete." + FileUtil.getExtension(entryFile.getName()));
-				}
-				
+				File checkFile = findPlaylistTrack(context, entryFile);
 				String entryName = getName(entryFile);
-				if(checkFile.exists() && entryName != null){
+				if (checkFile != null && entryName != null) {
 					playlist.addChild(createEntry(context, checkFile, entryName, false));
 				}
 			}
@@ -553,16 +576,19 @@ public class OfflineMusicService implements MusicService {
 			return;
 		}
 
-		SharedPreferences prefs = Util.getPreferences(context);
-		String cacheLocn = prefs.getString(Constants.PREFERENCES_KEY_CACHE_LOCATION, null);
+		String cacheLocn = FileUtil.getMusicDirectory(context).getPath();
 
 		SharedPreferences offline = Util.getOfflineSync(context);
 		int scrobbles = offline.getInt(Constants.OFFLINE_SCROBBLE_COUNT, 0);
 		scrobbles++;
 		SharedPreferences.Editor offlineEditor = offline.edit();
 		
-		if(id.indexOf(cacheLocn) != -1) {
-			Pair<Integer, String> cachedSongId = SongDBHandler.getHandler(context).getIdFromPath(FileUtil.stripStage(id));
+		if (SharedMusic.contains(new File(id))) {
+			cacheLocn = SharedMusic.directory().getPath();
+		}
+		if (id.startsWith(cacheLocn + "/")) {
+			String savedPath = SharedMusic.contains(new File(id)) ? id : FileUtil.stripStage(id);
+			Pair<Integer, String> cachedSongId = SongDBHandler.getHandler(context).getIdFromPath(savedPath);
 			if(cachedSongId != null) {
 				offlineEditor.putString(Constants.OFFLINE_SCROBBLE_ID + scrobbles, cachedSongId.getSecond());
 				offlineEditor.remove(Constants.OFFLINE_SCROBBLE_SEARCH + scrobbles);
@@ -653,8 +679,7 @@ public class OfflineMusicService implements MusicService {
 	
 	@Override
 	public void setStarred(List<Entry> entries, List<Entry> artists, List<Entry> albums, boolean starred, ProgressListener progressListener, Context context) throws Exception {
-		SharedPreferences prefs = Util.getPreferences(context);
-		String cacheLocn = prefs.getString(Constants.PREFERENCES_KEY_CACHE_LOCATION, null);
+		String cacheLocn = FileUtil.getMusicDirectory(context).getPath();
 
 		SharedPreferences offline = Util.getOfflineSync(context);
 		int stars = offline.getInt(Constants.OFFLINE_STAR_COUNT, 0);
@@ -662,7 +687,10 @@ public class OfflineMusicService implements MusicService {
 		SharedPreferences.Editor offlineEditor = offline.edit();
 
 		String id = entries.get(0).getId();
-		if(id.indexOf(cacheLocn) != -1) {
+		if (SharedMusic.contains(new File(id))) {
+			cacheLocn = SharedMusic.directory().getPath();
+		}
+		if (id.startsWith(cacheLocn + "/")) {
 			String searchCriteria = Util.parseOfflineIDSearch(context, id, cacheLocn);
 			offlineEditor.putString(Constants.OFFLINE_STAR_SEARCH + stars, searchCriteria);
 			offlineEditor.remove(Constants.OFFLINE_STAR_ID + stars);
@@ -726,6 +754,7 @@ public class OfflineMusicService implements MusicService {
         File root = FileUtil.getMusicDirectory(context);
         List<File> children = new LinkedList<File>();
         listFilesRecursively(root, children);
+        children.addAll(SharedMusic.savedFiles(context));
         MusicDirectory result = new MusicDirectory();
 
         if (children.isEmpty()) {

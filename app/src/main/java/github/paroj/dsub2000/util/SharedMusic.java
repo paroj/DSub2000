@@ -29,6 +29,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.HashMap;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BooleanSupplier;
@@ -208,12 +209,30 @@ public final class SharedMusic {
         return new TreeSet<>(BY_PATH.keySet());
     }
 
+    public static boolean hasTracks(int server) {
+        String prefix = server + ":";
+        return BY_KEY.keySet().stream().anyMatch(key -> key.startsWith(prefix));
+    }
+
     public static Track track(File file) {
         return file == null ? null : BY_PATH.get(file);
     }
 
     public static Track track(String key) {
         return BY_KEY.get(key);
+    }
+
+    public static Map<File, Set<File>> library(Context context) {
+        Map<File, Set<File>> children = new HashMap<>();
+        for (File file : savedFiles(context)) {
+            File root = directory();
+            while (!file.equals(root)) {
+                File parent = file.getParentFile();
+                children.computeIfAbsent(parent, ignored -> new TreeSet<>()).add(file);
+                file = parent;
+            }
+        }
+        return children;
     }
 
     public static String key(int server, MusicDirectory.Entry song) {
