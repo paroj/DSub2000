@@ -115,8 +115,4 @@ public class AlbumView extends UpdateView2<MusicDirectory.Entry, ImageLoader> {
 	public MusicDirectory.Entry getEntry() {
 		return item;
 	}
-
-	public File getFile() {
-		return file;
-	}
 }

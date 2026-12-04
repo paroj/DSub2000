@@ -309,6 +309,10 @@ public abstract class UpdateView<T> extends LinearLayout {
 	public boolean isCheckable() {
 		return checkable;
 	}
+	/** Cached result of the last background refresh; never touches the disk. */
+	public boolean fileExists() {
+		return exists;
+	}
 	public void setChecked(boolean checked) {
 		View child = getChildAt(0);
 		if (checked && startBackgroundDrawable == null) {
