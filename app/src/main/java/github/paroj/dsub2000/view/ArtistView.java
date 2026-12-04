@@ -38,8 +38,7 @@ import java.io.File;
  *
  * @author Sindre Mehus
  */
-public class ArtistView extends UpdateView<Artist> {
-	private static final String TAG = ArtistView.class.getSimpleName();
+public class ArtistView extends UpdateView2<Artist, Void> {
 
 	private File file;
     private TextView titleView;
@@ -76,7 +75,8 @@ public class ArtistView extends UpdateView<Artist> {
 		});
     }
     
-    protected void setObjectImpl(Artist artist) {
+	@Override
+	protected void setObjectImpl(Artist artist, Void obj2) {
     	titleView.setText(artist.getName());
 		file = FileUtil.getArtistDirectory(context, artist);
 
@@ -98,9 +98,5 @@ public class ArtistView extends UpdateView<Artist> {
 	protected void updateBackground() {
 		exists = file.exists();
 		isStarred = item.isStarred();
-	}
-
-	public File getFile() {
-		return file;
 	}
 }
