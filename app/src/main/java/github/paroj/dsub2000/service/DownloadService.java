@@ -454,6 +454,20 @@ public class DownloadService extends MediaLibraryService {
 		return instance;
 	}
 
+	/** @return a localized description of the USB output rate matching. */
+	public String getUsbAudioStatus() {
+		if(Build.VERSION.SDK_INT < 34) {
+			return getString(R.string.details_usb_audio_unsupported_platform);
+		}
+		if(isRemoteEnabled()) {
+			return getString(R.string.details_usb_audio_remote);
+		}
+		LocalPlayback playback = mediaPlayer;
+		return playback == null
+				? getString(R.string.details_usb_audio_idle)
+				: playback.getUsbAudioStatus();
+	}
+
 	@Override
 	public IBinder onBind(Intent intent) {
 		return intent != null && intent.getAction() == null ? binder : super.onBind(intent);
