@@ -34,6 +34,7 @@ final class LocalPlayback {
     private final DataSource.Factory files;
     private final DataSource.Factory radio = new NoRangeHttpDataSource.Factory();
     private final Listener listener;
+    private final UsbAudioOutput usbAudioOutput;
     private final int audioSessionId;
     private Source current;
     private volatile Source next;
@@ -47,7 +48,8 @@ final class LocalPlayback {
         this.listener = listener;
         files = new DefaultDataSource.Factory(context);
         audioSessionId = ((AudioManager) context.getSystemService(Context.AUDIO_SERVICE)).generateAudioSessionId();
-        player = new ExoPlayer.Builder(context).build();
+        usbAudioOutput = new UsbAudioOutput(context);
+        player = new ExoPlayer.Builder(context, new UsbAudioRenderersFactory(context, usbAudioOutput)).build();
         player.setAudioSessionId(audioSessionId);
         player.setAudioAttributes(new AudioAttributes.Builder().setUsage(C.USAGE_MEDIA)
                 .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(), false);
@@ -81,6 +83,7 @@ final class LocalPlayback {
         execute(() -> {
             current = source;
             next = null;
+            usbAudioOutput.setPlaybackSpeed(speed);
             player.setMediaSource(source.mediaSource, position);
             player.setVolume(source.gain);
             player.setPlaybackSpeed(speed);
@@ -126,7 +129,11 @@ final class LocalPlayback {
         snapshot = new Snapshot(position, old.duration, old.playing, old.speed);
         execute(() -> { player.seekTo(position); updateSnapshot(); });
     }
-    void setSpeed(float speed) { execute(() -> { player.setPlaybackSpeed(speed); updateSnapshot(); }); }
+    void setSpeed(float speed) { execute(() -> {
+        usbAudioOutput.setPlaybackSpeed(speed);
+        player.setPlaybackSpeed(speed);
+        updateSnapshot();
+    }); }
     int getAudioSessionId() { return audioSessionId; }
     int getDuration() { return snapshot.duration; }
     int getCurrentPosition() { return snapshot.position(); }
