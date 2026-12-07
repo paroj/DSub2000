@@ -708,6 +708,8 @@ public final class Util {
 		if(!from.renameTo(to)) {
 			throw new IOException("Failed to rename " + from + " to " + to);
 		}
+		FileUtil.refreshLocalFile(from);
+		FileUtil.refreshLocalFile(to);
 	}
 
     public static void close(Closeable closeable) {
@@ -728,6 +730,7 @@ public final class Util {
             }
             Log.i(TAG, "Deleted file " + file);
         }
+        FileUtil.refreshLocalFile(file);
         return true;
     }
 

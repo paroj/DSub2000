@@ -283,10 +283,22 @@ public class MusicDirectory implements Serializable {
 		}
 		
 		public void loadMetadata(File file) {
+			loadMetadata(file, null, null);
+		}
+
+		public void loadMetadata(Context context, android.net.Uri uri) {
+			loadMetadata(null, context, uri);
+		}
+
+		private void loadMetadata(File file, Context context, android.net.Uri uri) {
 			MediaMetadataRetriever metadata = null;
 			try {
 				metadata = new MediaMetadataRetriever();
-				metadata.setDataSource(file.getAbsolutePath());
+				if (uri == null) {
+					metadata.setDataSource(file.getAbsolutePath());
+				} else {
+					metadata.setDataSource(context, uri);
+				}
 				String discNumber = metadata.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DISC_NUMBER);
 				if(discNumber == null) {
 					discNumber = "1/1";

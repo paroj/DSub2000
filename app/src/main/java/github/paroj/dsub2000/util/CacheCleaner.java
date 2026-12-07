@@ -115,7 +115,10 @@ public class CacheCleaner {
         Log.i(TAG, "Deleted           : " + Util.formatBytes(bytesDeleted));
     }
 
-    private void findCandidatesForDeletion(File file, List<File> files, List<File> pinned, List<File> dirs) {
+    void findCandidatesForDeletion(File file, List<File> files, List<File> pinned, List<File> dirs) {
+        if (SharedMusic.contains(file)) {
+            return;
+        }
         if (file.isFile()) {
             String name = file.getName();
             boolean isCacheFile = FileUtil.isPartialFile(name) || FileUtil.isCompleteFile(name);

@@ -310,6 +310,15 @@
     <string name="settings.cache_location_reset">The cache location you have set is no longer writable. If you recently upgraded your phone OS to KitKat 4.4, then the way apps write to the SD Card has changed so that they can only write to a specific location.  The location that DSub2000 uses has already been automatically changed to the correct location.  In order to delete all of the old app data, you will need to mount the SD Card on your computer and delete the old folder manually</string>
 	<string name="settings.cache_location_internal">Internal</string>
 	<string name="settings.cache_location_external">External</string>
+	<string name="settings_shared_music">Save to Music</string>
+	<string name="settings_shared_music_warning">Permanent Cache saves songs to Music, where other players can find them. Cache, streaming, sync, podcasts, and videos use the app cache.\n\nTo delete shared songs, choose Remove from Music in a song’s menu or Delete Cache when selecting songs. Clear Cache in Settings leaves shared songs in place.</string>
+	<string name="shared_music_remove">Remove from Music</string>
+	<string name="shared_music_remove_failed">Could not remove some songs from Music. You can remove them with a file manager.</string>
+	<plurals name="shared_music_remove_confirmation">
+		<item quantity="one">Delete this song from Music? It will also disappear from other music players.</item>
+		<item quantity="other">Delete %d songs from Music? They will also disappear from other music players.</item>
+	</plurals>
+	<string name="settings_shared_music_save_error">Could not save to Music. Download or pin the song again to retry.</string>
 	<string name="settings.cache_clear">Clear Cache</string>
 	<string name="settings.cache_clear_complete">Finished clearing cache</string>
     <string name="settings.testing_connection">Testing connection...</string>
