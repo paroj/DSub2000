@@ -135,6 +135,7 @@ final class LocalPlayback {
         updateSnapshot();
     }); }
     int getAudioSessionId() { return audioSessionId; }
+    String getUsbAudioStatus() { return usbAudioOutput.getStatus(); }
     int getDuration() { return snapshot.duration; }
     int getCurrentPosition() { return snapshot.position(); }
     boolean isQueued(DownloadFile file) {

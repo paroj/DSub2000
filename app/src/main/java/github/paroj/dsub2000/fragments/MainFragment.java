@@ -29,6 +29,7 @@ import github.paroj.dsub2000.util.ProgressListener;
 import github.paroj.dsub2000.util.SilentBackgroundTask;
 import github.paroj.dsub2000.util.UserUtil;
 import github.paroj.dsub2000.util.Util;
+import github.paroj.dsub2000.service.DownloadService;
 import github.paroj.dsub2000.service.MusicService;
 import github.paroj.dsub2000.service.MusicServiceFactory;
 import github.paroj.dsub2000.view.ChangeLog;
@@ -352,6 +353,12 @@ public class MainFragment extends SelectRecyclerFragment<Integer> implements Mai
 				}
 
 				Resources res = context.getResources();
+				DownloadService downloadService = DownloadService.getInstance();
+				headers.add(R.string.details_usb_audio);
+				details.add(downloadService == null
+						? getString(R.string.details_usb_audio_idle)
+						: downloadService.getUsbAudioStatus());
+
 				headers.add(R.string.details_files_cached);
 				details.add(Long.toString(used[0]));
 
