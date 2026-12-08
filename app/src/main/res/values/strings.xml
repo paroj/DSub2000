@@ -649,6 +649,17 @@
 	<string name="details.title.internet_radio_station">Internet Radio Details</string>
 	<string name="details.podcast">Podcast</string>
 	<string name="details.status">Status</string>
+	<string name="details.usb_audio">USB audio</string>
+	<string name="details.usb_audio_active">%1$s via %2$s</string>
+	<string name="details.usb_audio_unknown_device">USB device</string>
+	<string name="details.usb_audio_idle">Not active</string>
+	<string name="details.usb_audio_remote">Not used while playing on a remote device</string>
+	<string name="details.usb_audio_no_device">No USB audio output connected</string>
+	<string name="details.usb_audio_unsupported_format">The USB output does not support this track\'s sample rate or channel layout</string>
+	<string name="details.usb_audio_speed_disabled">Off while the playback speed is not 1×</string>
+	<string name="details.usb_audio_failed">The output refused the requested rate</string>
+	<string name="details.usb_audio_unsupported_platform">Requires Android 14 or newer</string>
+	<string name="details.usb_audio_rate">%1$.1f kHz</string>
 	<string name="details.artist">Artist</string>
 	<string name="details.album">Album</string>
     <string name="details.disc">Disc</string>
