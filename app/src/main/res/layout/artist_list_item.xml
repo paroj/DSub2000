@@ -3,6 +3,7 @@
 	android:orientation="horizontal"
 	android:layout_width="fill_parent"
 	android:layout_height="wrap_content"
+	android:minHeight="?android:attr/listPreferredItemHeight"
 	android:background="?attr/selectableItemBackground">
 
 	<github.paroj.dsub2000.view.RecyclingImageView
