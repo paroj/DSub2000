@@ -41,4 +41,5 @@ jobs:
       uses: reactivecircus/android-emulator-runner@v2
       with:
         api-level: 29
+        pre-emulator-launch-script: .github/scripts/set-emulator-heap.sh
         script: ./gradlew app:connectedFlossDebugAndroidTest
