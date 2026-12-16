@@ -11,25 +11,25 @@ import github.paroj.dsub2000.domain.PlayerQueue;
 /** Pins how the server's play queue timestamp is interpreted. */
 public class PlayQueueParserTest extends TestCase {
 
-	public void testZoneLessTimestampIsUtc() throws Exception {
-		PlayerQueue queue = parse("2026-11-06T12:00:00");
-		assertEquals(1793966400000L, queue.changed.getTime());
-	}
+	public void testTimestampFormats() throws Exception {
+		String[] timestamps = {
+				"2026-11-06T12:00:00",
+				"2026-11-06T12:00:00Z",
+				// 12:00+02:00 is 10:00 UTC. Ignoring the offset would shift the queue two hours into the future.
+				"2026-11-06T12:00:00+02:00",
+				"2026-11-06T12:00:00.123456789Z"
+		};
+		long[] expected = {
+				1793966400000L,
+				1793966400000L,
+				1793959200000L,
+				1793966400123L
+		};
 
-	public void testUtcTimestamp() throws Exception {
-		PlayerQueue queue = parse("2026-11-06T12:00:00Z");
-		assertEquals(1793966400000L, queue.changed.getTime());
-	}
-
-	public void testTimestampWithOffsetUsesTheOffset() throws Exception {
-		// 12:00+02:00 is 10:00 UTC. Ignoring the offset would shift the queue two hours into the future.
-		PlayerQueue queue = parse("2026-11-06T12:00:00+02:00");
-		assertEquals(1793959200000L, queue.changed.getTime());
-	}
-
-	public void testFractionalSecondsAreAccepted() throws Exception {
-		PlayerQueue queue = parse("2026-11-06T12:00:00.123456789Z");
-		assertEquals(1793966400123L, queue.changed.getTime());
+		for (int i = 0; i < timestamps.length; i++) {
+			PlayerQueue queue = parse(timestamps[i]);
+			assertEquals(timestamps[i], expected[i], queue.changed.getTime());
+		}
 	}
 
 	public void testInvalidTimestampDoesNotFailTheQueue() throws Exception {
