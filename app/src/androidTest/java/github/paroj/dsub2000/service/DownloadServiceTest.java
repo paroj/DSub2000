@@ -15,6 +15,9 @@ import java.util.UUID;
 import github.paroj.dsub2000.activity.SubsonicFragmentActivity;
 import github.paroj.dsub2000.domain.MusicDirectory;
 import github.paroj.dsub2000.domain.PlayerState;
+import github.paroj.dsub2000.domain.PlayerQueue;
+import github.paroj.dsub2000.domain.RepeatMode;
+import github.paroj.dsub2000.util.Util;
 import github.paroj.dsub2000.util.FileUtil;
 
 import android.os.SystemClock;
@@ -29,6 +32,7 @@ import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.assertNull;
 
 public class DownloadServiceTest {
 	private static final int SECONDS = 30;
@@ -104,6 +108,61 @@ public class DownloadServiceTest {
 			downloadService.clearBackground();
 		}
 		assertEquals(queueSize, downloadService.size());
+	}
+
+	@Test(timeout = 10000)
+	public void repeatAllStopsAfterOnePassOverMissingTracks() {
+		boolean offline = Util.isOffline(activity);
+		RepeatMode repeat = downloadService.getRepeatMode();
+		try {
+			Util.setOffline(activity, true);
+			queueSongs(createSongs(2), false);
+			downloadService.setCurrentPlaying(1, false);
+			for (DownloadFile file : downloadService.getSongs()) assertTrue(file.getSaveFile().delete());
+			downloadService.setRepeatMode(RepeatMode.ALL);
+			downloadService.next();
+			assertEquals(-1, downloadService.getCurrentPlayingIndex());
+		} finally {
+			Util.setOffline(activity, offline);
+			downloadService.setRepeatMode(repeat);
+		}
+	}
+
+	@Test
+	public void removingIncompleteCurrentTrackAllowsShuffle() {
+		queueSongs(createSongs(3), false);
+		assertTrue(downloadService.getCurrentPlaying().getSaveFile().delete());
+		downloadService.clearIncomplete();
+		assertNull(downloadService.getCurrentPlaying());
+		assertEquals(-1, downloadService.getCurrentPlayingIndex());
+		downloadService.shuffle();
+		assertEquals(2, downloadService.size());
+	}
+
+	@Test
+	public void explicitPlayResumesRestoredTrackAfterFiltering() throws Exception {
+		downloadService.restore(createSongs(3), null, 2, 12000, false);
+		assertTrue(downloadService.getSongs().get(0).getSaveFile().delete());
+		downloadService.clearIncomplete();
+		assertNull(downloadService.getCurrentPlaying());
+		assertEquals(1, downloadService.getCurrentPlayingIndex());
+
+		String selected = downloadService.getSongs().get(1).getSong().getId();
+		long deadline = SystemClock.elapsedRealtime() + 5000;
+		PlayerQueue saved;
+		do {
+			Thread.sleep(50);
+			saved = FileUtil.deserialize(activity, DownloadServiceLifecycleSupport.FILENAME_DOWNLOADS_SER, PlayerQueue.class);
+			if (saved != null && saved.songs.size() == 2 && selected.equals(saved.songs.get(1).getId())) break;
+		} while (SystemClock.elapsedRealtime() < deadline);
+		assertTrue(saved != null && saved.isRestorable());
+		assertEquals(1, saved.currentPlayingIndex);
+		assertEquals(selected, saved.songs.get(saved.currentPlayingIndex).getId());
+		assertEquals(12000, saved.currentPlayingPosition);
+
+		downloadService.play();
+		awaitPlayerState(STARTED, 10000);
+		assertTrue(downloadService.getPlayerPosition() >= 11900);
 	}
 
 	@Test

@@ -880,20 +880,26 @@ public class DownloadService extends MediaLibraryService {
 	}
 
 	public synchronized void clearIncomplete() {
-		Iterator<DownloadFile> iterator = downloadList.iterator();
-		while (iterator.hasNext()) {
-			DownloadFile downloadFile = iterator.next();
-			if (!downloadFile.isCompleteFileAvailable()) {
-				iterator.remove();
-				
-				// Reset if the current playing song has been removed
-				if(currentPlaying == downloadFile) {
-					reset();
-				}
+		// A paused queue restored without an active player still has a selected index.
+		DownloadFile selected = currentPlayingIndex >= 0 && currentPlayingIndex < size()
+				? downloadList.get(currentPlayingIndex) : null;
+		if (!downloadList.removeIf(file -> !file.isCompleteFileAvailable())) return;
 
-				currentPlayingIndex = downloadList.indexOf(currentPlaying);
+		if (currentDownloading != null && !downloadList.contains(currentDownloading)
+				&& !backgroundDownloadList.contains(currentDownloading)) {
+			currentDownloading.cancelDownload();
+			currentDownloading = null;
+		}
+		revision++;
+		currentPlayingIndex = downloadList.indexOf(selected);
+		if (currentPlayingIndex == -1) {
+			cachedPosition = 0;
+			if (currentPlaying != null) {
+				reset();
+				setCurrentPlaying(null, false);
 			}
 		}
+		setNextPlaying();
 		lifecycleSupport.serializeDownloadQueue();
 		updateRemotePlaylist();
 		onSongsChanged();
@@ -1137,36 +1143,19 @@ public class DownloadService extends MediaLibraryService {
 		return index;
 	}
 	private int checkNextIndexValid(int index, RepeatMode repeatMode) {
-		int startIndex = index;
 		int size = size();
-		if(index < size && index != -1) {
-			if(!Util.isAllowedToDownload(this)){
-				DownloadFile next = downloadList.get(index);
-				while(!next.isCompleteFileAvailable()) {
-					index++;
+		if (index < 0 || index >= size || Util.isAllowedToDownload(this)) return index;
 
-					if (index >= size) {
-						if(repeatMode == RepeatMode.ALL) {
-							index = 0;
-						} else {
-							return -1;
-						}
-					} else if(index == startIndex) {
-						handler.post(new Runnable() {
-							@Override
-							public void run() {
-								Util.toast(DownloadService.this, R.string.download_playerstate_mobile_disabled);
-							}
-						});
-						return -1;
-					}
-
-					next = downloadList.get(index);
-				}
+		// Check each entry at most once, even when the first candidate is index zero.
+		for (int checked = 0; checked < size; checked++) {
+			if (downloadList.get(index).isCompleteFileAvailable()) return index;
+			if (++index == size) {
+				if (repeatMode != RepeatMode.ALL) return -1;
+				index = 0;
 			}
 		}
-
-		return index;
+		handler.post(() -> Util.toast(this, R.string.download_playerstate_mobile_disabled));
+		return -1;
 	}
 
 	public DownloadFile getCurrentPlaying() {
@@ -1298,7 +1287,7 @@ public class DownloadService extends MediaLibraryService {
 	public synchronized void togglePlayPause() {
 		if (playerState == PAUSED || playerState == PAUSED_TEMP || playerState == COMPLETED || playerState == STOPPED) {
 			start();
-		} else if (playerState == STOPPED || playerState == IDLE) {
+		} else if (playerState == IDLE) {
 			autoPlayStart = true;
 			play();
 		} else if (playerState == STARTED) {

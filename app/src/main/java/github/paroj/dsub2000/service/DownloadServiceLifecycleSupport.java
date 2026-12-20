@@ -282,40 +282,25 @@ public class DownloadServiceLifecycleSupport {
 			return;
 		}
 
-		final List<DownloadFile> songs = new ArrayList<DownloadFile>(downloadService.getSongs());
-		eventHandler.post(new Runnable() {
-			@Override
-			public void run() {
-				if(lock.tryLock()) {
-					try {
-						serializeDownloadQueueNow(songs, serializeRemote);
-					} finally {
-						lock.unlock();
-					}
-				}
-			}
-		});
+		eventHandler.post(() -> serializeDownloadQueueNow(serializeRemote));
 	}
 
-	public void serializeDownloadQueueNow(List<DownloadFile> songs, boolean serializeRemote) {
+	private void serializeDownloadQueueNow(boolean serializeRemote) {
+		// Read one queue revision after any in-flight edit has finished. Keep the
+		// file checks, serialization and remote work outside the service lock.
 		final PlayerQueue state = new PlayerQueue();
-		for (DownloadFile downloadFile : songs) {
-			state.songs.add(downloadFile.getSong());
+		final DownloadFile current;
+		final boolean resumable;
+		synchronized (downloadService) {
+			for (DownloadFile file : downloadService.getSongs()) state.songs.add(file.getSong());
+			for (DownloadFile file : downloadService.getToDelete()) state.toDelete.add(file.getSong());
+			current = downloadService.getCurrentPlaying();
+			state.currentPlayingIndex = downloadService.getCurrentPlayingIndex();
+			state.currentPlayingPosition = current == null && state.currentPlayingIndex >= 0
+					? downloadService.getCachedPosition() : downloadService.getPlayerPosition();
+			resumable = downloadService.isResumptionAllowed();
 		}
-		for (DownloadFile downloadFile : downloadService.getToDelete()) {
-			state.toDelete.add(downloadFile.getSong());
-		}
-		state.currentPlayingIndex = downloadService.getCurrentPlayingIndex();
-		state.currentPlayingPosition = downloadService.getPlayerPosition();
-		if(downloadService.getCurrentPlaying() == null && state.currentPlayingIndex >= 0) {
-			// A restored queue that is not resumable has no current item but keeps its
-			// resume point in cachedPosition.
-			state.currentPlayingPosition = downloadService.getCachedPosition();
-		}
-		DownloadFile currentPlaying = downloadService.getCurrentPlaying();
-		if(currentPlaying != null) {
-			state.renameCurrent = currentPlaying.isWorkDone() && !currentPlaying.isCompleteFileAvailable();
-		}
+		state.renameCurrent = current != null && current.isWorkDone() && !current.isCompleteFileAvailable();
 		state.changed = lastChange = new Date();
 
 		Log.i(TAG, "Serialized currentPlayingIndex: " + state.currentPlayingIndex + ", currentPlayingPosition: " + state.currentPlayingPosition);
@@ -323,8 +308,7 @@ public class DownloadServiceLifecycleSupport {
 			// Resumability lives in preferences rather than PlayerQueue so that adding the
 			// flag cannot break Kryo's schema for queues saved by older versions.
 			Util.getPreferences(downloadService).edit()
-					.putBoolean(Constants.PREFERENCES_KEY_PLAYBACK_RESUMABLE,
-							downloadService.isResumptionAllowed()).apply();
+					.putBoolean(Constants.PREFERENCES_KEY_PLAYBACK_RESUMABLE, resumable).apply();
 		}
 		// If we are on Subsonic 5.2+, save play queue
 		if(serializeRemote && ServerInfo.canSavePlayQueue(downloadService) && !Util.isOffline(downloadService) && state.songs.size() > 0 && !(state.songs.get(0) instanceof InternetRadioStation)) {
@@ -344,42 +328,42 @@ public class DownloadServiceLifecycleSupport {
 							position = 0;
 						}
 
-						MusicDirectory.Entry currentPlaying = state.songs.get(index);
+						MusicDirectory.Entry currentPlaying = null;
 						List<MusicDirectory.Entry> songs = new ArrayList<>();
 
 						SongDBHandler dbHandler = SongDBHandler.getHandler(downloadService);
-						boolean currentIncluded = false;
-						for(MusicDirectory.Entry song: state.songs) {
+						for (int i = 0; i < state.songs.size(); i++) {
+							if (isCancelled()) return null;
+							MusicDirectory.Entry song = state.songs.get(i);
 							Pair<Integer, String> onlineSongIds = dbHandler.getOnlineSongId(song);
 							if(onlineSongIds != null && onlineSongIds.getSecond() != null) {
-								song.setId(onlineSongIds.getSecond());
-								songs.add(song);
-								currentIncluded |= song == currentPlaying;
+								// Saving to the server must not replace a live offline entry's path.
+								MusicDirectory.Entry online = new MusicDirectory.Entry(onlineSongIds.getSecond());
+								songs.add(online);
+								if (i == index) currentPlaying = online;
 							}
 						}
 
 						// Local-only files have no server ID, and the server rejects a current song outside the list.
-						if(!currentIncluded) {
+						if (currentPlaying == null) {
 							Log.i(TAG, "Not saving play queue to server: current song is not on the server");
 							return null;
 						}
 
+						if (isCancelled()) return null;
 						MusicService musicService = MusicServiceFactory.getMusicService(downloadService);
 						musicService.savePlayQueue(songs, currentPlaying, position, downloadService, null);
 					} catch (Exception e) {
 						Log.e(TAG, "Failed to save playing queue to server", e);
 					} finally {
-						currentSavePlayQueueTask = null;
+						eventHandler.post(() -> {
+							if (currentSavePlayQueueTask == this) currentSavePlayQueueTask = null;
+						});
 					}
 
 					return null;
 				}
 
-				@Override
-				protected void error(Throwable error) {
-					currentSavePlayQueueTask = null;
-					super.error(error);
-				}
 			};
 			currentSavePlayQueueTask.execute();
 		}
