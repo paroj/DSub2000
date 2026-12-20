@@ -2062,6 +2062,8 @@ public class DownloadService extends MediaLibraryService {
 			if(Util.isAllowedToDownload(this)) {
 				reset();
 
+				// A new playback request can retry a track that exhausted its automatic retries.
+				if (currentPlaying.isFailedMax()) currentPlaying.resetFailures();
 				bufferTask = new BufferTask(currentPlaying, position, start);
 				bufferTask.execute();
 			} else {
@@ -2368,8 +2370,16 @@ public class DownloadService extends MediaLibraryService {
 			return;
 		}
 
+		// Stop a growing-file reader too if the download failed after playback began.
+		if (remoteState == LOCAL && currentPlaying != null && currentPlaying.isFailedMax()
+				&& currentPlaying == currentDownloading && proxy != null) {
+			proxy.close();
+			proxy = null;
+			handleError(new IOException("Download failed"));
+		}
+
 		// Need to download current playing and not casting?
-		if (currentPlaying != null && remoteState == LOCAL && currentPlaying != currentDownloading && !currentPlaying.isWorkDone()) {
+		if (currentPlaying != null && remoteState == LOCAL && currentPlaying != currentDownloading && !currentPlaying.isWorkDone() && !currentPlaying.isFailedMax()) {
 			// Cancel current download, if necessary.
 			if (currentDownloading != null) {
 				currentDownloading.cancelDownload();
@@ -3150,7 +3160,7 @@ public class DownloadService extends MediaLibraryService {
 
 			// Find out how large the file should grow before resuming playback.
 			Log.i(TAG, "Buffering from position " + position + " and bitrate " + bitRate);
-			expectedFileSize = (position * bitRate / 8) + byteCount;
+			expectedFileSize = ((long) position * bitRate / 8) + byteCount;
 		}
 
 		@Override
@@ -3159,9 +3169,16 @@ public class DownloadService extends MediaLibraryService {
 
 			while (!bufferComplete()) {
 				Thread.sleep(1000L);
-				if (isCancelled() || downloadFile.isFailedMax()) {
+				if (isCancelled()) return null;
+				if (downloadFile.isFailedMax()) {
+					synchronized (DownloadService.this) {
+						if (!isCancelled() && currentPlaying == downloadFile) {
+							handleError(new IOException("Download failed"));
+						}
+					}
 					return null;
-				} else if(!downloadFile.isFailedMax() && !downloadFile.isDownloading()) {
+				}
+				if (!downloadFile.isDownloading()) {
 					checkDownloads();
 				}
 			}

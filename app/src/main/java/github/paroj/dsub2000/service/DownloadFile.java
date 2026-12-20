@@ -25,6 +25,8 @@ import java.io.FileNotFoundException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import android.content.Context;
 import android.net.wifi.WifiManager;
@@ -44,6 +46,7 @@ import github.paroj.serverproxy.BufferFile;
 public class DownloadFile implements BufferFile {
     private static final String TAG = DownloadFile.class.getSimpleName();
     private static final int MAX_FAILURES = 5;
+    private static final Pattern CONTENT_RANGE = Pattern.compile("bytes (\\d+)-(\\d+)/(\\d+|\\*)", Pattern.CASE_INSENSITIVE);
     private final Context context;
     private final MusicDirectory.Entry song;
     private final File partialFile;
@@ -53,8 +56,8 @@ public class DownloadFile implements BufferFile {
     private final MediaStoreService mediaStoreService;
     private DownloadTask downloadTask;
     private boolean save;
-	private boolean failedDownload = false;
-    private int failed = 0;
+	private volatile boolean failedDownload = false;
+    private volatile int failed = 0;
     // Looking up the maximum bit rate asks the system for the active network, which is
     // too slow to repeat for every song while a large playlist is queued (issue #135).
     private static final int UNKNOWN_BITRATE = -1;
@@ -62,7 +65,7 @@ public class DownloadFile implements BufferFile {
 	private boolean isPlaying = false;
 	private boolean saveWhenDone = false;
 	private boolean completeWhenDone = false;
-	private Long contentLength = null;
+	private volatile Long contentLength = null;
 	private long currentSpeed = 0;
 	private boolean rateLimit = false;
 
@@ -150,7 +153,7 @@ public class DownloadFile implements BufferFile {
 		} else if(song.getDuration() == null) {
 			return 0;
 		} else {
-			int br = (getBitRate() * 1000) / 8;
+			long br = getBitRate() * 1000L / 8;
 			int duration = song.getDuration();
 			return br * duration;
 		}
@@ -278,6 +281,11 @@ public class DownloadFile implements BufferFile {
     public boolean isFailed() {
         return failedDownload;
     }
+    void resetFailures() {
+        failed = 0;
+        failedDownload = false;
+    }
+
     public boolean isFailedMax() {
     	return failed > MAX_FAILURES;
     }
@@ -435,8 +443,6 @@ public class DownloadFile implements BufferFile {
 
         @Override
         public Void doInBackground() throws InterruptedException {
-            InputStream in = null;
-            FileOutputStream out = null;
             PowerManager.WakeLock wakeLock = null;
 			WifiManager.WifiLock wifiLock = null;
             try {
@@ -474,42 +480,8 @@ public class DownloadFile implements BufferFile {
                 	musicService = MusicServiceFactory.getMusicService(context);
 				}
 
-				// Some devices seem to throw error on partial file which doesn't exist
-				boolean compare;
-				try {
-					compare = (bitRate == 0) || (song.getDuration() == 0) || (partialFile.length() == 0) || (bitRate * song.getDuration() * 1000 / 8) > partialFile.length();
-				} catch(Exception e) {
-					compare = true;
-				}
-				if(compare) {
-					// Attempt partial HTTP GET, appending to the file if it exists.
-					HttpURLConnection connection = musicService.getDownloadInputStream(context, song, partialFile.length(), bitRate, DownloadTask.this);
-					long contentLength = connection.getContentLength();
-					if(contentLength > 0) {
-						Log.i(TAG, "Content Length: " + contentLength);
-						DownloadFile.this.contentLength = contentLength;
-					}
-
-					in = connection.getInputStream();
-					boolean partial = connection.getResponseCode() == HttpURLConnection.HTTP_PARTIAL;
-					if (partial) {
-						Log.i(TAG, "Executed partial HTTP GET, skipping " + partialFile.length() + " bytes");
-					}
-
-					out = new FileOutputStream(partialFile, partial);
-					long n = copy(in, out);
-					Log.i(TAG, "Downloaded " + n + " bytes to " + partialFile);
-					out.flush();
-					out.close();
-
-					if (isCancelled()) {
-						throw new Exception("Download of '" + song + "' was cancelled");
-					} else if(partialFile.length() == 0) {
-						throw new Exception("Download of '" + song + "' failed.  File is 0 bytes long.");
-					}
-
-					downloadAndSaveCoverArt(musicService);
-				}
+				downloadAudio(partialFile.length());
+				downloadAndSaveCoverArt(musicService);
 
 				if(isPlaying) {
 					completeWhenDone = true;
@@ -519,32 +491,13 @@ public class DownloadFile implements BufferFile {
 
             } catch(InterruptedException x) {
 				throw x;
-			} catch(FileNotFoundException x) {
-				Util.delete(completeFile);
-				Util.delete(saveFile);
-				if(!isCancelled()) {
-					failed = MAX_FAILURES + 1;
-					failedDownload = true;
-					Log.w(TAG, "Failed to download '" + song + "'.", x);
-				}
-			} catch(IOException x) {
-				Util.delete(completeFile);
-				Util.delete(saveFile);
-				if(!isCancelled()) {
-					failedDownload = true;
-					Log.w(TAG, "Failed to download '" + song + "'.", x);
-				}
 			} catch (Exception x) {
-                Util.delete(completeFile);
-                Util.delete(saveFile);
-                if (!isCancelled()) {
-                	failed++;
-                    failedDownload = true;
-                    Log.w(TAG, "Failed to download '" + song + "'.", x);
-                }
+				if (!isCancelled()) {
+					failed = x instanceof FileNotFoundException ? MAX_FAILURES + 1 : failed + 1;
+					failedDownload = true;
+					Log.w(TAG, "Failed to download '" + song + "'.", x);
+				}
             } finally {
-                Util.close(in);
-                Util.close(out);
                 if (wakeLock != null) {
                     wakeLock.release();
                     Log.i(TAG, "Released wake lock " + wakeLock);
@@ -578,6 +531,54 @@ public class DownloadFile implements BufferFile {
 
 		public void setMusicService(MusicService musicService) {
 			this.musicService = musicService;
+		}
+
+		private void downloadAudio(long offset) throws Exception {
+			// Bitrate and duration are estimates. Only the server can tell us where the file ends.
+			HttpURLConnection connection = musicService.getDownloadInputStream(context, song, offset, bitRate, this);
+			try {
+				int status = connection.getResponseCode();
+				if (offset > 0 && status == 416) {
+					// The partial may belong to a different transcode. Start over once.
+					downloadAudio(0);
+					return;
+				}
+
+				boolean append = status == HttpURLConnection.HTTP_PARTIAL;
+				contentLength = responseSize(connection, append, offset);
+				try (InputStream in = connection.getInputStream();
+					 FileOutputStream out = new FileOutputStream(partialFile, append)) {
+					copy(in, out);
+				}
+				if (isCancelled()) throw new InterruptedException();
+				long size = partialFile.length();
+				if (size == 0 || (contentLength != null && size != contentLength)) {
+					throw new IOException("Incomplete audio file: " + size + " bytes, expected " + contentLength);
+				}
+			} finally {
+				connection.disconnect();
+			}
+		}
+
+		private Long responseSize(HttpURLConnection connection, boolean partial, long offset) throws IOException {
+			long length = connection.getContentLengthLong();
+			if (!partial) return length < 0 ? null : length;
+
+			String range = connection.getHeaderField("Content-Range");
+			if (range == null) {
+				// For an open-ended range, Content-Length only covers the remaining bytes.
+				return length < 0 ? null : offset + length;
+			}
+			Matcher match = CONTENT_RANGE.matcher(range);
+			if (!match.matches() || Long.parseLong(match.group(1)) != offset) {
+				throw new IOException("Unexpected Content-Range: " + range);
+			}
+			long end = Long.parseLong(match.group(2));
+			long total = "*".equals(match.group(3)) ? end + 1 : Long.parseLong(match.group(3));
+			if (end < offset || end >= total || (length >= 0 && end - offset + 1 != length)) {
+				throw new IOException("Inconsistent Content-Range: " + range);
+			}
+			return total;
 		}
 
         private void downloadAndSaveCoverArt(MusicService musicService) throws Exception {

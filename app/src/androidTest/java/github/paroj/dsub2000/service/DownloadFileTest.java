@@ -2,6 +2,7 @@ package github.paroj.dsub2000.service;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.assertFalse;
 
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -15,7 +16,15 @@ import github.paroj.dsub2000.util.Util;
 
 import org.junit.Test;
 
+import java.io.ByteArrayInputStream;
 import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+
+import github.paroj.dsub2000.util.SilentBackgroundTask;
 
 public class DownloadFileTest {
 
@@ -31,6 +40,96 @@ public class DownloadFileTest {
 		song.setTranscodedSuffix("mp3");
 		song.setDirectory(false);
 		return song;
+	}
+
+	private static class AudioServer extends RESTMusicService {
+		int attempts;
+		long requestedOffset;
+		int status = 206;
+		String range = "bytes 400-999/1000";
+		int bytes = 600;
+		boolean fail;
+
+		@Override
+		public HttpURLConnection getDownloadInputStream(Context context, MusicDirectory.Entry song, long offset,
+				int maxBitrate, SilentBackgroundTask task) throws IOException {
+			attempts++;
+			requestedOffset = offset;
+			if (fail) throw new IOException("Network unavailable");
+			return new HttpURLConnection(new URL("http://localhost/stream")) {
+				@Override public void connect() {}
+				@Override public void disconnect() {}
+				@Override public boolean usingProxy() { return false; }
+				@Override public int getResponseCode() { return status; }
+				@Override public long getContentLengthLong() { return 600; }
+				@Override public String getHeaderField(String name) { return "Content-Range".equals(name) ? range : null; }
+				@Override public InputStream getInputStream() { return new ByteArrayInputStream(new byte[bytes]); }
+			};
+		}
+	}
+
+	private DownloadFile partialTrack() throws IOException {
+		Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+		MusicDirectory.Entry track = song("resume-" + System.nanoTime());
+		track.setDuration(7200);
+		track.setBitRate(320);
+		DownloadFile file = new DownloadFile(context, track, false);
+		assertTrue(file.getPartialFile().getParentFile().mkdirs());
+		try (FileOutputStream stream = new FileOutputStream(file.getPartialFile())) {
+			stream.write(new byte[400]);
+		}
+		return file;
+	}
+
+	@Test
+	public void resumesLongTrackAndReportsWholeFileSize() throws Exception {
+		DownloadFile file = partialTrack();
+		try {
+			AudioServer server = new AudioServer();
+			file.downloadNow(server);
+			assertEquals(400, server.requestedOffset);
+			assertTrue(file.isCompleteFileAvailable());
+			assertEquals(1000, file.getCompleteFile().length());
+			assertEquals(Long.valueOf(1000), file.getContentLength());
+		} finally {
+			file.delete();
+		}
+	}
+
+	@Test
+	public void fullResponseReplacesPartialAndShortResponseStaysPartial() throws Exception {
+		DownloadFile file = partialTrack();
+		try {
+			AudioServer server = new AudioServer();
+			server.bytes = 100;
+			file.downloadNow(server);
+			assertTrue(file.isFailed());
+			assertFalse(file.isCompleteFileAvailable());
+			server.status = 200;
+			server.range = null;
+			server.bytes = 600;
+			file.downloadNow(server);
+			assertEquals(500, server.requestedOffset);
+			assertEquals(600, file.getCompleteFile().length());
+			assertEquals(Long.valueOf(600), file.getContentLength());
+		} finally {
+			file.delete();
+		}
+	}
+
+	@Test
+	public void ioFailuresExhaustRetryBudget() throws Exception {
+		DownloadFile file = partialTrack();
+		try {
+			AudioServer server = new AudioServer();
+			server.fail = true;
+			while (!file.isFailedMax() && server.attempts < 10) file.downloadNow(server);
+			assertTrue(file.isFailedMax());
+			assertTrue(server.attempts > 1);
+			assertEquals(400, file.getPartialFile().length());
+		} finally {
+			file.delete();
+		}
 	}
 
 	@Test
