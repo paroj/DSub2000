@@ -25,6 +25,8 @@ import java.io.FileNotFoundException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
+import java.util.concurrent.Executor;
+import java.util.concurrent.Executors;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -45,6 +47,7 @@ import github.paroj.serverproxy.BufferFile;
 
 public class DownloadFile implements BufferFile {
     private static final String TAG = DownloadFile.class.getSimpleName();
+    private static final Executor CANCEL_STREAM = Executors.newSingleThreadExecutor();
     private static final int MAX_FAILURES = 5;
     private static final Pattern CONTENT_RANGE = Pattern.compile("bytes (\\d+)-(\\d+)/(\\d+|\\*)", Pattern.CASE_INSENSITIVE);
     private final Context context;
@@ -435,6 +438,7 @@ public class DownloadFile implements BufferFile {
     private class DownloadTask extends SilentBackgroundTask<Void> {
 		private MusicService musicService;
 		private final boolean highPerformanceWifi;
+		private volatile InputStream activeStream;
 
 		public DownloadTask(Context context, boolean highPerformanceWifi) {
 			super(context);
@@ -546,9 +550,14 @@ public class DownloadFile implements BufferFile {
 
 				boolean append = status == HttpURLConnection.HTTP_PARTIAL;
 				contentLength = responseSize(connection, append, offset);
-				try (InputStream in = connection.getInputStream();
-					 FileOutputStream out = new FileOutputStream(partialFile, append)) {
-					copy(in, out);
+				try (InputStream in = connection.getInputStream()) {
+					activeStream = in;
+					if (isCancelled()) throw new InterruptedException();
+					try (FileOutputStream out = new FileOutputStream(partialFile, append)) {
+						copy(in, out);
+					}
+				} finally {
+					activeStream = null;
 				}
 				if (isCancelled()) throw new InterruptedException();
 				long size = partialFile.length();
@@ -611,28 +620,17 @@ public class DownloadFile implements BufferFile {
             }
         }
 
-        private long copy(final InputStream in, OutputStream out) throws IOException, InterruptedException {
+		@Override
+		public void cancel() {
+			super.cancel();
+			// A socket read may ignore interruption. Close it off the calling thread,
+			// even if every download worker is currently blocked.
+			InputStream stream = activeStream;
+			if (stream != null) CANCEL_STREAM.execute(() -> Util.close(stream));
+		}
 
-            // Start a thread that will close the input stream if the task is
-            // cancelled, thus causing the copy() method to return.
-            new Thread("DownloadFile_copy") {
-                @Override
-                public void run() {
-                    while (true) {
-                        Util.sleepQuietly(3000L);
-                        if (isCancelled()) {
-                            Util.close(in);
-                            return;
-                        }
-                        if (!isRunning()) {
-                            return;
-                        }
-                    }
-                }
-            }.start();
-
+        private void copy(InputStream in, OutputStream out) throws IOException, InterruptedException {
             byte[] buffer = new byte[1024 * 16];
-            long count = 0;
             int n;
             long lastLog = System.currentTimeMillis();
 			long lastCount = 0;
@@ -640,12 +638,10 @@ public class DownloadFile implements BufferFile {
 			boolean activeLimit = rateLimit;
             while (!isCancelled() && (n = in.read(buffer)) != -1) {
                 out.write(buffer, 0, n);
-                count += n;
 				lastCount += n;
 
                 long now = System.currentTimeMillis();
                 if (now - lastLog > 3000L) {  // Only every so often.
-                    Log.i(TAG, "Downloaded " + Util.formatBytes(count) + " of " + song);
 					currentSpeed = lastCount / ((now - lastLog) / 1000L);
                     lastLog = now;
 					lastCount = 0;
@@ -666,7 +662,6 @@ public class DownloadFile implements BufferFile {
                 	Thread.sleep(10L);
                 }
             }
-            return count;
         }
     }
 }

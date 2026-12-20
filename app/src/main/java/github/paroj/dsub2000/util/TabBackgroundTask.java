@@ -19,19 +19,12 @@ public abstract class TabBackgroundTask<T> extends BackgroundTask<T> {
     public void execute() {
         tabFragment.setProgressVisible(true);
 
-		queue.offer(task = new Task() {
-			@Override
-			public void onDone(T result) {
-				tabFragment.setProgressVisible(false);
-				done(result);
-			}
+        super.execute();
+    }
 
-			@Override
-			public void onError(Throwable t) {
-				tabFragment.setProgressVisible(false);
-				error(t);
-			}
-		});
+    @Override
+    protected void hideProgress() {
+        tabFragment.setProgressVisible(false);
     }
 
 	@Override
@@ -41,11 +34,8 @@ public abstract class TabBackgroundTask<T> extends BackgroundTask<T> {
 
     @Override
     public void updateProgress(final String message) {
-        getHandler().post(new Runnable() {
-            @Override
-            public void run() {
-                tabFragment.updateProgress(message);
-            }
+        getHandler().post(() -> {
+            if (!isCancelled()) tabFragment.updateProgress(message);
         });
     }
 }
