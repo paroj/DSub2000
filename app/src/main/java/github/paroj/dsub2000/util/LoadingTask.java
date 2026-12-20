@@ -1,7 +1,6 @@
 package github.paroj.dsub2000.util;
 
 import android.app.Activity;
-import android.content.DialogInterface;
 import android.view.View;
 import android.widget.TextView;
 
@@ -42,30 +41,15 @@ public abstract class LoadingTask<T> extends BackgroundTask<T> {
 		loading = new MaterialAlertDialogBuilder(tabActivity)
 				.setView(view)
 				.setCancelable(cancellable)
-				.setOnCancelListener(new DialogInterface.OnCancelListener() {
-					public void onCancel(DialogInterface dialog) {
-						cancel();
-					}
-				})
+				.setOnCancelListener(dialog -> cancel())
 				.show();
 
-		queue.offer(task = new Task() {
-			@Override
-			public void onDone(T result) {
-				if(loading.isShowing()) {
-					loading.dismiss();
-				}
-				done(result);
-			}
+		super.execute();
+    }
 
-			@Override
-			public void onError(Throwable t) {
-				if(loading.isShowing()) {
-					loading.dismiss();
-				}
-				error(t);
-			}
-		});
+    @Override
+    protected void hideProgress() {
+        if (loading.isShowing()) loading.dismiss();
     }
 
 	@Override
@@ -75,13 +59,8 @@ public abstract class LoadingTask<T> extends BackgroundTask<T> {
 	
 	@Override
     public void updateProgress(final String message) {
-		if(!cancelled.get()) {
-			getHandler().post(new Runnable() {
-				@Override
-				public void run() {
-						loadingMessage.setText(message);
-				}
-			});
-		}
+        getHandler().post(() -> {
+            if (!isCancelled()) loadingMessage.setText(message);
+        });
     }
 }
