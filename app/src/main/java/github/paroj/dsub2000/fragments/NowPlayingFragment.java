@@ -1082,15 +1082,9 @@ public class NowPlayingFragment extends SubsonicFragment implements OnGestureLis
 		PlayerState state = service.getPlayerState();
 		if (state == PAUSED || state == PAUSED_TEMP || state == COMPLETED || state == STOPPED) {
 			service.start();
-		} else if (state == STOPPED || state == IDLE) {
+		} else if (state == IDLE) {
 			warnIfStorageUnavailable();
-			int current = service.getCurrentPlayingIndex();
-			// TODO: Use play() method.
-			if (current == -1) {
-				service.play(0);
-			} else {
-				service.play(current);
-			}
+			service.play();
 		}
 	}
 
