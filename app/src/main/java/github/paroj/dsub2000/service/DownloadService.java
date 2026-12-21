@@ -41,6 +41,7 @@ import github.paroj.dsub2000.domain.PodcastEpisode;
 import github.paroj.dsub2000.domain.RemoteControlState;
 import github.paroj.dsub2000.domain.RepeatMode;
 import github.paroj.dsub2000.domain.ServerInfo;
+import github.paroj.dsub2000.provider.DSubWidgetProvider;
 import github.paroj.dsub2000.receiver.AudioNoisyReceiver;
 import github.paroj.dsub2000.util.ArtistRadioBuffer;
 import github.paroj.dsub2000.util.FileUtil;
@@ -57,6 +58,9 @@ import github.paroj.dsub2000.util.compat.RemoteControlClientLP;
 import github.paroj.dsub2000.util.tags.BastpUtil;
 import github.paroj.dsub2000.view.UpdateView;
 import github.paroj.serverproxy.BufferProxy;
+
+import com.google.common.util.concurrent.Futures;
+import com.google.common.util.concurrent.ListenableFuture;
 
 import java.io.File;
 import java.io.IOException;
@@ -79,6 +83,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 
 import android.app.Activity;
+import android.app.Notification;
 import android.content.ComponentCallbacks2;
 import android.content.Context;
 import android.content.Intent;
@@ -188,17 +193,18 @@ public class DownloadService extends MediaLibraryService {
 	private boolean artistRadio;
 	private final CopyOnWriteArrayList<OnSongChangedListener> onSongChangedListeners = new CopyOnWriteArrayList<>();
 	private long revision;
-	private static DownloadService instance;
+	private static volatile DownloadService instance;
 	private String suggestedPlaylistName;
 	private String suggestedPlaylistId;
 	private PowerManager.WakeLock wakeLock;
 	private WifiManager.WifiLock wifiLock;
 	private boolean keepScreenOn;
 	private int cachedPosition = 0; // resume position while the player is not live (stopped, preparing, failed)
-	private boolean downloadOngoing = false;
+	private BackgroundDownloadService backgroundService;
+	private boolean backgroundStartPending;
+	private boolean backgroundPaused;
 	private float volume = 1.0f;
 	private long delayUpdateProgress = DEFAULT_DELAY_UPDATE_PROGRESS;
-	private volatile boolean foregroundService = false;
 
 	private AudioEffectsController effectsController;
 	private RemoteControlState remoteState = LOCAL;
@@ -225,14 +231,8 @@ public class DownloadService extends MediaLibraryService {
 	public void onCreate() {
 		super.onCreate();
 
-		// Satisfy a possible startForegroundService() request as early as possible; the rest
-		// of onCreate can take a while (playback engine, media router) and the OS only allows
-		// a few seconds for startForeground().
-		if(Build.VERSION.SDK_INT >= 26) {
-			Notifications.shutGoogleUpNotification(this);
-		}
-
 		setMediaNotificationProvider(new PlaybackNotificationProvider(this));
+		setShowNotificationForIdlePlayer(SHOW_NOTIFICATION_FOR_IDLE_PLAYER_NEVER);
 
 		final SharedPreferences prefs = Util.getPreferences(this);
 		playbackContext = Util.createAudioPlaybackContext(this);
@@ -335,16 +335,7 @@ public class DownloadService extends MediaLibraryService {
 			}
 		}
 
-		// A start with startForegroundService() has to be answered with startForeground()
-		// within a few seconds, otherwise the OS kills the process with
-		// ForegroundServiceDidNotStartInTimeException. This service is usually started just
-		// to keep playback available while idle, so satisfy that requirement even when there
-		// is nothing to show. The playback notification itself is handled by Media3 below.
 		String action = intent == null ? null : intent.getAction();
-		if (Build.VERSION.SDK_INT >= 26 && !this.isForeground() && !"KEYCODE_MEDIA_START".equals(action)) {
-			Notifications.shutGoogleUpNotification(this);
-		}
-
 		if (intent == null || Intent.ACTION_MEDIA_BUTTON.equals(action)) {
 			return START_NOT_STICKY;
 		}
@@ -425,8 +416,8 @@ public class DownloadService extends MediaLibraryService {
 			unregisterReceiver(audioNoisyReceiver);
 		}
 		mediaRouter.destroy();
-		Notifications.hidePlayingNotification(this, this, handler);
-		Notifications.hideDownloadingNotification(this, this, handler);
+		Notifications.hidePlayingNotification(this);
+		clearBackground();
 	}
 
 	public static void startService(Context context) {
@@ -434,28 +425,22 @@ public class DownloadService extends MediaLibraryService {
 	}
 	public static void startService(Context context, Intent intent) {
 		try {
-			// Prefer a plain start. Callers in the foreground (the activities) don't need the
-			// service to become a foreground service, and startForegroundService() obliges the
-			// service to call startForeground() within a few seconds. An idle playback service
-			// doesn't do that, which caused ForegroundServiceDidNotStartInTimeException.
+			// Only Media3 can know when playback actually requires foreground.
 			context.startService(intent);
-		} catch (IllegalStateException e) {
-			if (Build.VERSION.SDK_INT < 26) {
-				throw e;
-			}
-			// The caller is in the background (e.g. a broadcast receiver) and may only start
-			// a foreground service. onStartCommand() then has to post a notification promptly.
-			try {
-				context.startForegroundService(intent);
-			} catch (IllegalStateException foregroundException) {
-				if (Build.VERSION.SDK_INT >= 31 && foregroundException instanceof android.app.ForegroundServiceStartNotAllowedException) {
-					Log.w(TAG, "ForegroundServiceStartNotAllowedException: " + foregroundException.getMessage());
-				} else {
-					throw foregroundException;
-				}
+		} catch (IllegalStateException denied) {
+			if (Build.VERSION.SDK_INT < 26) throw denied;
+			if (intent.getAction() != null) {
+				PlaybackCommandReceiver.bindForCommand(context, intent);
+			} else {
+				Log.w(TAG, "Idle service start denied", denied);
 			}
 		}
 	}
+	void runBoundCommand(Intent intent, Runnable release) {
+		lifecycleSupport.onStart(intent);
+		lifecycleSupport.post(() -> handler.postDelayed(release, 5000));
+	}
+
 	public static DownloadService getInstance() {
 		return instance;
 	}
@@ -485,36 +470,18 @@ public class DownloadService extends MediaLibraryService {
 	}
 
 	@Override
-	public void onUpdateNotification(MediaSession session, boolean startInForegroundRequired) {
-		final DownloadFile current;
-		final PlayerState state;
-		synchronized (this) {
-			current = currentPlaying;
-			state = playerState;
+	public ListenableFuture<Void> onUpdateNotificationAsync(MediaSession session, boolean startInForegroundRequired) {
+		// Media3 retains paused sessions for resumption. Respect an explicit opt-out
+		// without letting a later default update post the notification again.
+		if (playerState == PAUSED && !Util.getPreferences(this)
+				.getBoolean(Constants.PREFERENCES_KEY_PERSISTENT_NOTIFICATION, true)) {
+			Notifications.hidePlayingNotification(this);
+			return Futures.immediateVoidFuture();
 		}
-		boolean persistent = Util.getPreferences(this).getBoolean(Constants.PREFERENCES_KEY_PERSISTENT_NOTIFICATION, true);
-		if (current == null || state == STOPPED || (state == PAUSED && !persistent)) {
-			Notifications.hidePlayingNotification(this, this, handler);
-			return;
-		}
-		Notifications.playbackNotificationShowing(this, this, handler, startInForegroundRequired);
-		try {
-			super.onUpdateNotification(session, startInForegroundRequired);
-			setIsForeground(startInForegroundRequired);
-		} catch (IllegalStateException e) {
-			if (Build.VERSION.SDK_INT >= 31 && e instanceof android.app.ForegroundServiceStartNotAllowedException) {
-				Log.w(TAG, "ForegroundServiceStartNotAllowedException: " + e.getMessage());
-			} else {
-				throw e;
-			}
-		}
+		DSubWidgetProvider.notifyInstances(this, this, startInForegroundRequired && currentPlaying != null);
+		return super.onUpdateNotificationAsync(session, startInForegroundRequired);
 	}
 
-	@Override
-	public void onTaskRemoved(Intent rootIntent) {
-		// Retain the existing service lifetime: removing the UI must not cancel offline downloads.
-	}
-	
 	public void post(Runnable r) {
 		handler.post(r);
 	}
@@ -683,6 +650,7 @@ public class DownloadService extends MediaLibraryService {
 		}
 
 		synchronized (this) {
+			if (!toAdd.isEmpty()) backgroundPaused = false;
 			backgroundDownloadList.addAll(toAdd);
 			revision++;
 			checkDownloads();
@@ -892,13 +860,73 @@ public class DownloadService extends MediaLibraryService {
 	}
 
 	public synchronized void clearBackground() {
-		if(currentDownloading != null && backgroundDownloadList.contains(currentDownloading)) {
+		cancelBackgroundTransfer();
+		backgroundDownloadList.clear();
+		revision++;
+		updateBackgroundService(false);
+	}
+
+	private void cancelBackgroundTransfer() {
+		if (currentDownloading != null && backgroundDownloadList.contains(currentDownloading)) {
 			currentDownloading.cancelDownload();
 			currentDownloading = null;
 		}
-		backgroundDownloadList.clear();
-		revision++;
-		Notifications.hideDownloadingNotification(this, this, handler);
+	}
+
+	synchronized void pauseBackgroundDownloads() {
+		backgroundPaused = true;
+		backgroundService = null;
+		backgroundStartPending = false;
+		cancelBackgroundTransfer();
+	}
+
+	public synchronized void resumeBackgroundDownloads() {
+		if (backgroundPaused && !backgroundDownloadList.isEmpty()) {
+			backgroundPaused = false;
+			lifecycleSupport.post(this::checkDownloads);
+		}
+	}
+
+	synchronized boolean attachDownloads(BackgroundDownloadService service) {
+		backgroundStartPending = false;
+		if (backgroundPaused || backgroundDownloadList.isEmpty()) return false;
+		backgroundService = service;
+		lifecycleSupport.post(this::checkDownloads);
+		return true;
+	}
+
+	private void updateBackgroundService(boolean runnable) {
+		BackgroundDownloadService service = backgroundService;
+		if (!runnable || backgroundPaused || backgroundDownloadList.isEmpty()) {
+			if (service != null) {
+				backgroundService = null;
+				handler.post(service::finishDownloads);
+			}
+			return;
+		}
+
+		if (backgroundStartPending) return;
+		DownloadFile first = backgroundDownloadList.get(0);
+		Notification progress = Notifications.buildDownloadingNotification(this,
+				first.getSong().getTitle(), first.getEstimatedSize(), backgroundDownloadList.size());
+		if (service == null) {
+			backgroundStartPending = true;
+			// Serialize starts with pending stops. A quick cancel/requeue must
+			// not let the previous stopSelf() consume the next start request.
+			handler.post(() -> {
+				synchronized (DownloadService.this) {
+					if (backgroundPaused || backgroundDownloadList.isEmpty() || instance != this) {
+						backgroundStartPending = false;
+						return;
+					}
+					BackgroundDownloadService.start(this, progress);
+				}
+			});
+		} else {
+			handler.post(() -> {
+				if (getBackgroundService() == service) service.updateProgress(progress);
+			});
+		}
 	}
 
 	public void clearIncomplete() {
@@ -1112,7 +1140,6 @@ public class DownloadService extends MediaLibraryService {
 			}
 		} else {
 			Util.broadcastNewTrackInfo(this, null);
-			Notifications.hidePlayingNotification(this, this, handler);
 		}
 		onSongChanged();
 	}
@@ -1231,12 +1258,8 @@ public class DownloadService extends MediaLibraryService {
 		return size() == 1 || (currentPlaying != null && !currentPlaying.isSong());
 	}
 
-	public boolean isForeground() {
-		return this.foregroundService;
-	}
-
-	public void setIsForeground(boolean foreground) {
-		this.foregroundService = foreground;
+	synchronized BackgroundDownloadService getBackgroundService() {
+		return backgroundService;
 	}
 
 	public synchronized List<DownloadFile> getDownloads() {
@@ -1309,7 +1332,6 @@ public class DownloadService extends MediaLibraryService {
 			reset();
 			if(index >= size && size != 0) {
 				setCurrentPlaying(0, false);
-				Notifications.hidePlayingNotification(this, this, handler);
 			} else {
 				setCurrentPlaying(null, false);
 			}
@@ -2368,9 +2390,16 @@ public class DownloadService extends MediaLibraryService {
 	}
 
 	public synchronized void checkDownloads() {
+		boolean runnable = checkDownloadQueues();
+		updateBackgroundService(runnable || (currentDownloading != null
+				&& currentDownloading.isDownloading() && !currentDownloading.isFailed()
+				&& !currentDownloading.isWorkDone() && backgroundDownloadList.contains(currentDownloading)));
+	}
+
+	private boolean checkDownloadQueues() {
 		queueNextWhenReady();
 		if (!Util.isExternalStoragePresent() || !lifecycleSupport.isExternalStorageAvailable()) {
-			return;
+			return false;
 		}
 
 		if(removePlayed) {
@@ -2403,15 +2432,15 @@ public class DownloadService extends MediaLibraryService {
 			boolean skipNetworkCheck = playbackCached
 					&& allLocallyAvailable(backgroundDownloadList);
 			if (!skipNetworkCheck) {
-				return;
+				return false;
 			}
 		}
 
 		if (downloadList.isEmpty() && backgroundDownloadList.isEmpty()) {
-			return;
+			return false;
 		}
 		if(currentPlaying != null && currentPlaying.isStream()) {
-			return;
+			return false;
 		}
 
 		// Stop a growing-file reader too if the download failed after playback began.
@@ -2464,7 +2493,7 @@ public class DownloadService extends MediaLibraryService {
 				} while (i != start);
 			}
 
-			if((preloaded + 1 == n || preloaded >= Util.getPreloadCount(this) || downloadList.isEmpty() || remoteState != LOCAL) && !backgroundDownloadList.isEmpty()) {
+			if (currentDownloading == null && backgroundService != null) {
 				for(int i = 0; i < backgroundDownloadList.size(); i++) {
 					DownloadFile downloadFile = backgroundDownloadList.get(i);
 					if(downloadFile.isWorkDone() && (!downloadFile.shouldSave() || downloadFile.isSaved()) || downloadFile.isFailedMax()) {
@@ -2482,16 +2511,9 @@ public class DownloadService extends MediaLibraryService {
 			}
 		}
 
-		if(!backgroundDownloadList.isEmpty()) {
-			Notifications.showDownloadingNotification(this, this, handler, currentDownloading, backgroundDownloadList.size());
-			downloadOngoing = true;
-		} else if(backgroundDownloadList.isEmpty() && downloadOngoing) {
-			Notifications.hideDownloadingNotification(this, this, handler);
-			downloadOngoing = false;
-		}
-
 		// Delete obsolete .partial and .complete files.
 		scheduleCleanup();
+		return true;
 	}
 
 	private synchronized void checkRemovePlayed() {
