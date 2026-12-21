@@ -64,8 +64,10 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Date;
+import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Set;
 import java.util.Timer;
 import java.util.TimerTask;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -528,8 +530,16 @@ public class DownloadService extends MediaLibraryService {
 		download(songs, save, autoplay, playNext, shuffle, 0, 0);
 	}
 	public void download(List<MusicDirectory.Entry> songs, boolean save, boolean autoplay, boolean playNext, boolean shuffle, int start, int position) {
+		enqueue(prepareDownloads(songs, save), autoplay, playNext, shuffle, start, position);
+	}
+
+	private record PreparedDownloads(List<DownloadFile> files, boolean warnNetwork) {}
+
+	// Resolving legacy filenames can list an external storage directory per album.
+	// Do this before acquiring the service lock used by SessionPlayer on the UI thread.
+	private PreparedDownloads prepareDownloads(List<MusicDirectory.Entry> songs, boolean save) {
 		if (songs == null || songs.isEmpty()) {
-			return;
+			return new PreparedDownloads(Collections.emptyList(), false);
 		}
 
 		boolean noNetwork = !Util.isOffline(this) && !Util.isNetworkConnected(this);
@@ -548,6 +558,12 @@ public class DownloadService extends MediaLibraryService {
 			}
 		}
 
+		return new PreparedDownloads(downloadFiles, warnNetwork);
+	}
+
+	private void enqueue(PreparedDownloads batch, boolean autoplay, boolean playNext, boolean shuffle, int start, int position) {
+		List<DownloadFile> downloadFiles = batch.files();
+		if (downloadFiles.isEmpty()) return;
 		synchronized(this) {
 			setShufflePlayEnabled(false);
 			setArtistRadio(null);
@@ -586,7 +602,7 @@ public class DownloadService extends MediaLibraryService {
 			if(shuffle) {
 				shuffle();
 			}
-			if(warnNetwork) {
+			if(batch.warnNetwork()) {
 				Util.toast(this, R.string.select_album_no_network);
 			}
 
@@ -698,7 +714,13 @@ public class DownloadService extends MediaLibraryService {
 		mRemoteControl.updatePlaylist(playlist);
 	}
 
-	public synchronized void restore(List<MusicDirectory.Entry> songs, List<MusicDirectory.Entry> toDelete, int currentPlayingIndex, int currentPlayingPosition, boolean resumable) {
+	public void restore(List<MusicDirectory.Entry> songs, List<MusicDirectory.Entry> toDelete, int currentPlayingIndex, int currentPlayingPosition, boolean resumable) {
+		restorePrepared(prepareDownloads(songs, false), toDelete, currentPlayingIndex, currentPlayingPosition, resumable);
+	}
+
+	private synchronized void restorePrepared(PreparedDownloads batch, List<MusicDirectory.Entry> toDelete, int currentPlayingIndex, int currentPlayingPosition, boolean resumable) {
+		// A user may already have queued music while the saved tracks were being resolved.
+		if (!downloadList.isEmpty()) return;
 		SharedPreferences prefs = Util.getPreferences(this);
 		RemoteControlState newState = RemoteControlState.values()[prefs.getInt(Constants.PREFERENCES_KEY_CONTROL_MODE, 0)];
 		if(newState != LOCAL) {
@@ -709,7 +731,7 @@ public class DownloadService extends MediaLibraryService {
 			removePlayed = true;
 		}
 		int startShufflePlay = prefs.getInt(Constants.PREFERENCES_KEY_SHUFFLE_MODE, SHUFFLE_MODE_NONE);
-		download(songs, false, false, false, false);
+		enqueue(batch, false, false, false, 0, 0);
 		if(startShufflePlay != SHUFFLE_MODE_NONE) {
 			if(startShufflePlay == SHUFFLE_MODE_ALL) {
 				shufflePlay = true;
@@ -879,11 +901,25 @@ public class DownloadService extends MediaLibraryService {
 		Notifications.hideDownloadingNotification(this, this, handler);
 	}
 
-	public synchronized void clearIncomplete() {
+	public void clearIncomplete() {
+		List<DownloadFile> snapshot;
+		synchronized (this) {
+			snapshot = new ArrayList<>(downloadList);
+		}
+		// Check storage without blocking the main thread. A replacement entry for
+		// the same song added during the scan must not inherit the old result.
+		Set<DownloadFile> missing = Collections.newSetFromMap(new IdentityHashMap<>());
+		for (DownloadFile file : snapshot) {
+			if (!file.isCompleteFileAvailable()) missing.add(file);
+		}
+		if (!missing.isEmpty()) removeIncomplete(missing);
+	}
+
+	private synchronized void removeIncomplete(Set<DownloadFile> missing) {
 		// A paused queue restored without an active player still has a selected index.
 		DownloadFile selected = currentPlayingIndex >= 0 && currentPlayingIndex < size()
 				? downloadList.get(currentPlayingIndex) : null;
-		if (!downloadList.removeIf(file -> !file.isCompleteFileAvailable())) return;
+		if (!downloadList.removeIf(missing::contains)) return;
 
 		if (currentDownloading != null && !downloadList.contains(currentDownloading)
 				&& !backgroundDownloadList.contains(currentDownloading)) {

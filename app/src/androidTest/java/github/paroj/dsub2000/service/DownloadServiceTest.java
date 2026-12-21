@@ -8,6 +8,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.util.AbstractList;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -31,6 +32,7 @@ import org.junit.Rule;
 import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.assertNull;
 
@@ -126,6 +128,50 @@ public class DownloadServiceTest {
 			Util.setOffline(activity, offline);
 			downloadService.setRepeatMode(repeat);
 		}
+	}
+
+	@Test
+	public void restorePreparesTracksOutsideSessionLock() {
+		List<MusicDirectory.Entry> songs = createSongs(2);
+		downloadService.restore(new AbstractList<MusicDirectory.Entry>() {
+			@Override public int size() { return songs.size(); }
+			@Override public MusicDirectory.Entry get(int index) {
+				assertFalse("Resolving saved tracks blocks the session", Thread.holdsLock(downloadService));
+				return songs.get(index);
+			}
+		}, null, 1, 12000, false);
+		assertEquals(2, downloadService.size());
+		assertEquals(1, downloadService.getCurrentPlayingIndex());
+	}
+
+	@Test
+	public void savedQueueDoesNotReplaceNewPlaybackSelection() {
+		List<MusicDirectory.Entry> selected = createSongs(1);
+		queueSongs(selected, false);
+		downloadService.restore(createSongs(2), null, 1, 12000, false);
+		assertEquals(1, downloadService.size());
+		assertEquals(selected.get(0), downloadService.getCurrentPlaying().getSong());
+	}
+
+	@Test
+	public void offlineFilterChecksStorageOutsideSessionLock() {
+		MusicDirectory.Entry song = createSong();
+		DownloadFile replacement = new DownloadFile(activity, song, false);
+		DownloadFile file = new DownloadFile(activity, song, false) {
+			@Override public boolean isCompleteFileAvailable() {
+				assertFalse("Checking storage blocks the session", Thread.holdsLock(downloadService));
+				synchronized (downloadService) {
+					downloadService.getSongs().add(replacement);
+				}
+				return false;
+			}
+		};
+		synchronized (downloadService) {
+			downloadService.getSongs().add(file);
+		}
+		downloadService.clearIncomplete();
+		assertEquals(1, downloadService.size());
+		assertEquals(replacement, downloadService.getSongs().get(0));
 	}
 
 	@Test
