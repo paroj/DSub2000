@@ -4,6 +4,7 @@
 	android:layout_width="fill_parent"
 	android:layout_height="wrap_content"
 	android:minHeight="?android:attr/listPreferredItemHeight"
+	android:paddingEnd="@dimen/Library.StatusInset"
 	android:background="?attr/selectableItemBackground">
 
 	<github.paroj.dsub2000.view.RecyclingImageView
