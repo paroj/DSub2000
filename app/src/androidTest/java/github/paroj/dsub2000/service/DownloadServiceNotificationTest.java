@@ -25,6 +25,7 @@ import java.nio.ByteOrder;
 import java.util.Collections;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 import github.paroj.dsub2000.activity.SubsonicFragmentActivity;
@@ -120,7 +121,7 @@ public class DownloadServiceNotificationTest {
     }
 
     private void assertPlaybackInBackground() {
-        assertFalse(isForeground(DownloadService.class));
+        assertFalse("Playback service is still in the foreground", isForeground(DownloadService.class));
     }
 
     // Android 12 retains the last foreground type even after stopForeground().
@@ -151,34 +152,39 @@ public class DownloadServiceNotificationTest {
         return new HeldDownload(song);
     }
 
-    private void startDownload() throws Exception {
+    private Notification startDownload() throws Exception {
         transfer = newDownload();
         synchronized (service) {
             service.getBackgroundDownloads().add(transfer);
             service.checkDownloads();
         }
-        await(() -> transfer.starts == 1 && downloadNotification() != null);
-        assertTrue(isForeground(BackgroundDownloadService.class));
+        // Android 10 can expose a queued progress update before it inherits the
+        // foreground flag. Keep the same notification for the Cancel action.
+        Notification progress = await("Expected a foreground notification for the running download",
+                this::downloadNotification, n -> transfer.starts == 1 && n != null
+                        && (n.flags & Notification.FLAG_FOREGROUND_SERVICE) != 0);
+        assertTrue("Download service should be in the foreground", isForeground(BackgroundDownloadService.class));
         assertEquals(transfer, service.getCurrentDownloading());
         if (Build.VERSION.SDK_INT >= 29) {
             assertEquals(ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC,
                     service.getBackgroundService().getForegroundServiceType());
         }
+        return progress;
     }
 
     @Test
     public void downloadOnlyShowsProgressAndCancelStopsOnlyDownloads() throws Exception {
-        startDownload();
+        Notification progress = startDownload();
         assertPlaybackInBackground();
-        assertFalse(notificationShown());
-        Notification progress = downloadNotification();
-        assertTrue(progress.extras.getString(Notification.EXTRA_TEXT).contains(transfer.getSong().getTitle()));
-        assertTrue((progress.flags & Notification.FLAG_FOREGROUND_SERVICE) != 0);
+        assertFalse("Download alone should not show a playback notification", notificationShown());
+        String text = progress.extras.getString(Notification.EXTRA_TEXT);
+        assertTrue("Expected song title in download notification, got " + text,
+                text != null && text.contains(transfer.getSong().getTitle()));
         progress.actions[0].actionIntent.send();
         await(() -> transfer.cancelled && downloadNotification() == null);
-        assertTrue(service.getBackgroundDownloads().isEmpty());
+        assertTrue("Cancel should empty the download queue", service.getBackgroundDownloads().isEmpty());
         assertNull(service.getBackgroundService());
-        assertFalse(isForeground(BackgroundDownloadService.class));
+        assertFalse("Cancel should stop the foreground service", isForeground(BackgroundDownloadService.class));
     }
 
     @Test
@@ -330,12 +336,17 @@ public class DownloadServiceNotificationTest {
     }
 
     private static void await(Supplier<Boolean> condition) throws Exception {
+        await("State reaches expected value", condition, Boolean.TRUE::equals);
+    }
+
+    private static <T> T await(String message, Supplier<T> read, Predicate<T> ready) throws Exception {
         long deadline = android.os.SystemClock.elapsedRealtime() + 10_000;
-        boolean reached = onMain(condition);
-        while (!reached && android.os.SystemClock.elapsedRealtime() < deadline) {
+        T value = onMain(read);
+        while (!ready.test(value) && android.os.SystemClock.elapsedRealtime() < deadline) {
             Thread.sleep(50);
-            reached = onMain(condition);
+            value = onMain(read);
         }
-        assertTrue("State reaches expected value", reached);
+        assertTrue(message, ready.test(value));
+        return value;
     }
 }
