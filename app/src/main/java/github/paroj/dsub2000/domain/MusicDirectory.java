@@ -29,6 +29,7 @@ import java.io.ObjectInput;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutput;
 import java.io.ObjectOutputStream;
+import java.nio.charset.StandardCharsets;
 import java.text.Collator;
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -282,6 +283,21 @@ public class MusicDirectory implements Serializable {
 			this.linkedArtist = artist;
 		}
 		
+		static String resolveTagText(String tag, String cached) {
+			if (tag == null || tag.trim().isEmpty()) {
+				return cached;
+			}
+			// Android can read a Latin-1 ID3 field ending in a newline as UTF-16BE.
+			// Only undo that interpretation when the cache path confirms the text.
+			if (cached != null && tag.length() < cached.length()) {
+				byte[] bytes = tag.getBytes(StandardCharsets.UTF_16BE);
+				if (cached.equals(new String(bytes, StandardCharsets.ISO_8859_1).trim())) {
+					return cached;
+				}
+			}
+			return tag.trim();
+		}
+
 		public void loadMetadata(File file) {
 			MediaMetadataRetriever metadata = null;
 			try {
@@ -328,18 +344,9 @@ public class MusicDirectory implements Serializable {
 				setBitRate(Integer.parseInt((bitrate != null) ? bitrate : "0") / 1000);
 				String length = metadata.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION);
 				setDuration(Integer.parseInt(length) / 1000);
-				String artist = metadata.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST);
-				if(artist != null) {
-					setArtist(artist);
-				}
-				String album = metadata.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ALBUM);
-				if(album != null) {
-					setAlbum(album);
-				}
-				String title = metadata.extractMetadata(MediaMetadataRetriever.METADATA_KEY_TITLE);
-				if(title != null) {
-					setTitle(title);
-				}
+				setArtist(resolveTagText(metadata.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST), getArtist()));
+				setAlbum(resolveTagText(metadata.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ALBUM), getAlbum()));
+				setTitle(resolveTagText(metadata.extractMetadata(MediaMetadataRetriever.METADATA_KEY_TITLE), getTitle()));
 			} catch(Exception e) {
 				Log.i(TAG, "Device doesn't properly support MediaMetadataRetreiver", e);
 			} finally {
