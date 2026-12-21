@@ -83,6 +83,19 @@ public class NowPlayingFragmentTest {
         assertTrue("Position advances after resume", position() > resumed);
     }
 
+    @Test
+    public void playUsesRestoredPositionAfterExplicitPause() throws Exception {
+        onMain(() -> {
+            Entry song = service.getCurrentPlaying().getSong();
+            service.clear();
+            service.restore(Collections.singletonList(song), null, 0, 12000, false);
+            startButton().performClick();
+            return null;
+        });
+        awaitState(PlayerState.STARTED);
+        assertTrue("Resume the saved position", position() >= 11900);
+    }
+
     private View startButton() {
         FragmentManager manager = activity.getActivity().getSupportFragmentManager();
         manager.executePendingTransactions();

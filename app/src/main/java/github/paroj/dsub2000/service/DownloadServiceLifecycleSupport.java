@@ -24,8 +24,6 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
-import java.util.concurrent.locks.ReentrantLock;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 import android.annotation.SuppressLint;
 import android.content.BroadcastReceiver;
@@ -36,7 +34,7 @@ import android.content.SharedPreferences;
 import android.media.RemoteControlClient;
 import android.os.Build;
 import android.os.Handler;
-import android.os.Looper;
+import android.os.HandlerThread;
 import android.util.Log;
 import android.view.KeyEvent;
 
@@ -53,8 +51,6 @@ import github.paroj.dsub2000.util.SilentBackgroundTask;
 import github.paroj.dsub2000.util.SongDBHandler;
 import github.paroj.dsub2000.util.Util;
 
-import static github.paroj.dsub2000.domain.PlayerState.PREPARING;
-
 /**
  * @author Sindre Mehus
  */
@@ -64,15 +60,15 @@ public class DownloadServiceLifecycleSupport {
 	private static final int DEBOUNCE_TIME = 200;
 
 	private final DownloadService downloadService;
-	private Looper eventLooper;
+	private final HandlerThread events = new HandlerThread("DownloadServiceLifecycleSupport");
 	private Handler eventHandler;
 	private BroadcastReceiver ejectEventReceiver;
 	private boolean externalStorageAvailable= true;
-	private ReentrantLock lock = new ReentrantLock();
-	private final AtomicBoolean setup = new AtomicBoolean(false);
+	private volatile boolean destroyed;
+	private volatile boolean initialized;
 	private long lastPressTime = 0;
 	private SilentBackgroundTask<Void> currentSavePlayQueueTask = null;
-	private Date lastChange = null;
+	private volatile Date lastChange;
 
 	/**
 	 * This receiver manages the intent that could come from other applications.
@@ -80,7 +76,7 @@ public class DownloadServiceLifecycleSupport {
 	private BroadcastReceiver intentReceiver = new BroadcastReceiver() {
 		@Override
 		public void onReceive(final Context context, final Intent intent) {
-			eventHandler.post(new Runnable() {
+			post(new Runnable() {
 				@Override
 				public void run() {
 					String action = intent.getAction();
@@ -111,37 +107,20 @@ public class DownloadServiceLifecycleSupport {
 
 	@SuppressLint("UnspecifiedRegisterReceiverFlag")
     public void onCreate() {
-		new Thread(new Runnable() {
-			@Override
-			public void run() {
-				Looper.prepare();
-				eventLooper = Looper.myLooper();
-				eventHandler = new Handler(eventLooper);
-
-				// Deserialize queue before starting looper
-				try {
-					lock.lock();
-					try {
-						deserializeDownloadQueueNow();
-					} catch (Exception e) {
-						// A broken saved queue must not keep the service from starting.
-						Log.e(TAG, "Failed to restore saved play queue", e);
-						deleteSavedQueue();
-					}
-
-					// Wait until PREPARING is done to mark lifecycle as ready to receive events
-					while(downloadService.getPlayerState() == PREPARING) {
-						Util.sleepQuietly(50L);
-					}
-
-					setup.set(true);
-				} finally {
-					lock.unlock();
-				}
-
-				Looper.loop();
+		events.start();
+		eventHandler = new Handler(events.getLooper());
+		// Restore first. Commands posted during startup stay queued behind this work.
+		eventHandler.post(() -> {
+			try {
+				deserializeDownloadQueueNow();
+			} catch (Exception e) {
+				Log.e(TAG, "Failed to restore saved play queue", e);
+				deleteSavedQueue();
 			}
-		}, "DownloadServiceLifecycleSupport").start();
+
+			// Commands may now run, even while the decoder is preparing.
+			initialized = true;
+		});
 
 		// Stop when SD card is ejected.
 		ejectEventReceiver = new BroadcastReceiver() {
@@ -184,28 +163,16 @@ public class DownloadServiceLifecycleSupport {
 	}
 
 	public boolean isInitialized() {
-		return setup.get();
+		return initialized;
 	}
 
 	public void onStart(final Intent intent) {
 		if (intent != null) {
 			final String action = intent.getAction();
 
-			if(eventHandler == null) {
-				Util.sleepQuietly(100L);
-			}
-			if(eventHandler == null) {
-				return;
-			}
-
-			eventHandler.post(new Runnable() {
+			post(new Runnable() {
 				@Override
 				public void run() {
-					if(!setup.get()) {
-						lock.lock();
-						lock.unlock();
-					}
-
 					if(DownloadService.START_PLAY.equals(action)) {
 						int offlinePref = intent.getIntExtra(Constants.PREFERENCES_KEY_OFFLINE, 0);
 						if(offlinePref != 0) {
@@ -262,10 +229,11 @@ public class DownloadServiceLifecycleSupport {
 	}
 
 	public void onDestroy() {
+		destroyed = true;
 		serializeDownloadQueue();
 		// quitSafely lets the queued serialization above run; quit() would drop it and
 		// leave the saved queue (and its changed timestamp) stale.
-		eventLooper.quitSafely();
+		events.quitSafely();
 		downloadService.unregisterReceiver(ejectEventReceiver);
 		downloadService.unregisterReceiver(intentReceiver);
 	}
@@ -278,7 +246,7 @@ public class DownloadServiceLifecycleSupport {
 		serializeDownloadQueue(true);
 	}
 	public void serializeDownloadQueue(final boolean serializeRemote) {
-		if(!setup.get()) {
+		if(!initialized) {
 			return;
 		}
 
@@ -296,8 +264,7 @@ public class DownloadServiceLifecycleSupport {
 			for (DownloadFile file : downloadService.getToDelete()) state.toDelete.add(file.getSong());
 			current = downloadService.getCurrentPlaying();
 			state.currentPlayingIndex = downloadService.getCurrentPlayingIndex();
-			state.currentPlayingPosition = current == null && state.currentPlayingIndex >= 0
-					? downloadService.getCachedPosition() : downloadService.getPlayerPosition();
+			state.currentPlayingPosition = downloadService.getResumePosition();
 			resumable = downloadService.isResumptionAllowed();
 		}
 		state.renameCurrent = current != null && current.isWorkDone() && !current.isCompleteFileAvailable();
@@ -370,7 +337,9 @@ public class DownloadServiceLifecycleSupport {
 	}
 
 	public void post(Runnable runnable) {
-		eventHandler.post(runnable);
+		eventHandler.post(() -> {
+			if (!destroyed) runnable.run();
+		});
 	}
 
 	private void deserializeDownloadQueueNow() {

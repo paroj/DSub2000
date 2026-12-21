@@ -97,6 +97,7 @@ import github.paroj.dsub2000.util.*;
 import github.paroj.dsub2000.view.AutoRepeatButton;
 import java.util.ArrayList;
 import java.util.concurrent.ScheduledFuture;
+import java.util.function.Consumer;
 
 public class NowPlayingFragment extends SubsonicFragment implements OnGestureListener, SectionAdapter.OnItemClickedListener<DownloadFile>, OnSongChangedListener {
 	private static final String TAG = NowPlayingFragment.class.getSimpleName();
@@ -303,109 +304,33 @@ public class NowPlayingFragment extends SubsonicFragment implements OnGestureLis
 		playbackSpeedButton.setOnTouchListener(touchListener);
 		emptyTextView.setOnTouchListener(touchListener);
 
-		previousButton.setOnClickListener(new View.OnClickListener() {
-			@Override
-			public void onClick(View view) {
-				warnIfStorageUnavailable();
-				new SilentBackgroundTask<Void>(context) {
-					@Override
-					protected Void doInBackground() throws Throwable {
-						getDownloadService().previous();
-						return null;
-					}
-				}.execute();
-				setControlsVisible(true);
-			}
+		previousButton.setOnClickListener(view -> {
+			warnIfStorageUnavailable();
+			sendCommand(DownloadService::previous);
+			setControlsVisible(true);
 		});
-		previousButton.setOnRepeatListener(new Runnable() {
-			public void run() {
-				changeProgress(true);
-			}
-		});
+		previousButton.setOnRepeatListener(() -> changeProgress(true));
 
-		nextButton.setOnClickListener(new View.OnClickListener() {
-			@Override
-			public void onClick(View view) {
-				warnIfStorageUnavailable();
-				new SilentBackgroundTask<Boolean>(context) {
-					@Override
-					protected Boolean doInBackground() throws Throwable {
-						getDownloadService().next();
-						return true;
-					}
-				}.execute();
-				setControlsVisible(true);
-			}
+		nextButton.setOnClickListener(view -> {
+			warnIfStorageUnavailable();
+			sendCommand(DownloadService::next);
+			setControlsVisible(true);
 		});
-		nextButton.setOnRepeatListener(new Runnable() {
-			public void run() {
-				changeProgress(false);
-			}
-		});
+		nextButton.setOnRepeatListener(() -> changeProgress(false));
 
-		rewindButton.setOnClickListener(new View.OnClickListener() {
-			@Override
-			public void onClick(View view) {
-				changeProgress(true);
-			}
-		});
-		rewindButton.setOnRepeatListener(new Runnable() {
-			public void run() {
-				changeProgress(true);
-			}
-		});
+		rewindButton.setOnClickListener(view -> changeProgress(true));
+		rewindButton.setOnRepeatListener(() -> changeProgress(true));
+		fastforwardButton.setOnClickListener(view -> changeProgress(false));
+		fastforwardButton.setOnRepeatListener(() -> changeProgress(false));
 
-		fastforwardButton.setOnClickListener(new View.OnClickListener() {
-			@Override
-			public void onClick(View view) {
-				changeProgress(false);
-			}
-		});
-		fastforwardButton.setOnRepeatListener(new Runnable() {
-			public void run() {
-				changeProgress(false);
-			}
-		});
-
-
-		pauseButton.setOnClickListener(new View.OnClickListener() {
-			@Override
-			public void onClick(View view) {
-				new SilentBackgroundTask<Void>(context) {
-					@Override
-					protected Void doInBackground() throws Throwable {
-						getDownloadService().pause();
-						return null;
-					}
-				}.execute();
-			}
-		});
-
-		stopButton.setOnClickListener(new View.OnClickListener() {
-			@Override
-			public void onClick(View view) {
-				new SilentBackgroundTask<Void>(context) {
-					@Override
-					protected Void doInBackground() throws Throwable {
-						getDownloadService().reset();
-						return null;
-					}
-				}.execute();
-			}
-		});
-
-		startButton.setOnClickListener(new View.OnClickListener() {
-			@Override
-			public void onClick(View view) {
-				warnIfStorageUnavailable();
-				new SilentBackgroundTask<Void>(context) {
-					@Override
-					protected Void doInBackground() throws Throwable {
-						start();
-						return null;
-					}
-				}.execute();
-			}
+		pauseButton.setOnClickListener(view -> sendCommand(DownloadService::pause));
+		stopButton.setOnClickListener(view -> sendCommand(DownloadService::stop));
+		startButton.setOnClickListener(view -> {
+			warnIfStorageUnavailable();
+			sendCommand(service -> {
+				if (service.getPlayerState() == IDLE) service.play();
+				else service.start();
+			});
 		});
 
 		repeatButton.setOnClickListener(new View.OnClickListener() {
@@ -502,19 +427,9 @@ public class NowPlayingFragment extends SubsonicFragment implements OnGestureLis
 		progressBar.addOnSliderTouchListener(new Slider.OnSliderTouchListener() {
 			@Override
 			public void onStopTrackingTouch(final Slider slider) {
-				final int seekTo = Sliders.getProgress(slider);
-				new SilentBackgroundTask<Void>(context) {
-					@Override
-					protected Void doInBackground() throws Throwable {
-						getDownloadService().seekTo(seekTo);
-						return null;
-					}
-
-					@Override
-					protected void done(Void result) {
-						seekInProgress = false;
-					}
-				}.execute();
+				int seekTo = Sliders.getProgress(slider);
+				seekInProgress = false;
+				sendCommand(service -> service.seekTo(seekTo));
 			}
 
 			@Override
@@ -1077,41 +992,13 @@ public class NowPlayingFragment extends SubsonicFragment implements OnGestureLis
 		}
 	}
 
-	private void start() {
+	private void sendCommand(Consumer<DownloadService> command) {
 		DownloadService service = getDownloadService();
-		PlayerState state = service.getPlayerState();
-		if (state == PAUSED || state == PAUSED_TEMP || state == COMPLETED || state == STOPPED) {
-			service.start();
-		} else if (state == IDLE) {
-			warnIfStorageUnavailable();
-			service.play();
-		}
+		if (service != null) service.postPlaybackCommand(command);
 	}
 
-	private void changeProgress(final boolean rewind) {
-		final DownloadService downloadService = getDownloadService();
-		if(downloadService == null) {
-			return;
-		}
-
-		new SilentBackgroundTask<Void>(context) {
-			int seekTo;
-
-			@Override
-			protected Void doInBackground() throws Throwable {
-				if(rewind) {
-					seekTo = downloadService.rewind();
-				} else {
-					seekTo = downloadService.fastForward();
-				}
-				return null;
-			}
-
-			@Override
-			protected void done(Void result) {
-				Sliders.setProgress(progressBar, seekTo);
-			}
-		}.execute();
+	private void changeProgress(boolean rewind) {
+		sendCommand(rewind ? DownloadService::rewind : DownloadService::fastForward);
 	}
 
 	private void createBookmark() {
@@ -1245,35 +1132,18 @@ public class NowPlayingFragment extends SubsonicFragment implements OnGestureLis
             return false;
         }
 
-		if(action > 0) {
-			final int performAction = action;
-			warnIfStorageUnavailable();
-			new SilentBackgroundTask<Void>(context) {
-				@Override
-				protected Void doInBackground() throws Throwable {
-					switch(performAction) {
-						case ACTION_NEXT:
-							downloadService.next();
-							break;
-						case ACTION_PREVIOUS:
-							downloadService.previous();
-							break;
-						case ACTION_CLOSE:
-                            SubsonicFragmentActivity activity = (SubsonicFragmentActivity) getActivity();
-                            activity.closeNowPlaying();
-							break;
-						case ACTION_REWIND:
-							downloadService.rewind();
-							break;
-					}
-					return null;
-				}
-			}.execute();
-
+		if (action == ACTION_CLOSE) {
+			context.closeNowPlaying();
 			return true;
-		} else {
-			return false;
 		}
+		if (action == 0) return false;
+		warnIfStorageUnavailable();
+		switch (action) {
+			case ACTION_NEXT: sendCommand(DownloadService::next); break;
+			case ACTION_PREVIOUS: sendCommand(DownloadService::previous); break;
+			case ACTION_REWIND: sendCommand(DownloadService::rewind); break;
+		}
+		return true;
 	}
 
 	@Override
@@ -1297,13 +1167,7 @@ public class NowPlayingFragment extends SubsonicFragment implements OnGestureLis
 	@Override
 	public void onItemClicked(UpdateView<DownloadFile> updateView, final DownloadFile item) {
 		warnIfStorageUnavailable();
-		new SilentBackgroundTask<Void>(context) {
-			@Override
-			protected Void doInBackground() throws Throwable {
-				getDownloadService().play(item);
-				return null;
-			}
-		}.execute();
+		sendCommand(service -> service.play(item));
 	}
 
 	@Override

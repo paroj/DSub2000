@@ -14,6 +14,8 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.Collections;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 
@@ -23,6 +25,7 @@ import github.paroj.dsub2000.domain.PlayerState;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertTrue;
 
 /** Pins the externally visible local playback states, including back-to-back transport commands. */
@@ -63,6 +66,31 @@ public class DownloadServiceStateTest {
     public void tearDown() {
         onMain(() -> { service.clear(); return null; });
         assertTrue("Remove generated audio", audio.delete());
+    }
+
+    @Test
+    public void postedCommandsRunInOrderOffMainThread() throws Exception {
+        CountDownLatch finished = new CountDownLatch(1);
+        AtomicReference<Thread> worker = new AtomicReference<>();
+        StringBuilder order = new StringBuilder();
+        onMain(() -> {
+            service.postPlaybackCommand(player -> {
+                worker.set(Thread.currentThread());
+                player.pause();
+                order.append("pause");
+            });
+            service.postPlaybackCommand(player -> {
+                player.seekTo(12000);
+                order.append(",seek");
+                finished.countDown();
+            });
+            return null;
+        });
+        assertTrue(finished.await(5, TimeUnit.SECONDS));
+        assertNotSame(android.os.Looper.getMainLooper().getThread(), worker.get());
+        assertEquals("pause,seek", order.toString());
+        awaitState(PlayerState.PAUSED);
+        assertTrue("Position reaches the seek target", Math.abs(position() - 12000) <= 200);
     }
 
     @Test

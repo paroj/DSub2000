@@ -73,6 +73,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
 
 import android.app.Activity;
 import android.content.ComponentCallbacks2;
@@ -175,7 +176,7 @@ public class DownloadService extends MediaLibraryService {
 	private DownloadFile nextPlaying;
 	private DownloadFile currentDownloading;
 	private SilentBackgroundTask bufferTask;
-	private PlayerState playerState = IDLE;
+	private volatile PlayerState playerState = IDLE;
 	private PlayerState nextPlayerState = IDLE;
 	private boolean removePlayed;
 	private boolean shufflePlay;
@@ -719,10 +720,6 @@ public class DownloadService extends MediaLibraryService {
 		}
 		boolean canResume = resumable && currentPlayingIndex != -1;
 		if (canResume) {
-			while(mediaPlayer == null) {
-				Util.sleepQuietly(50L);
-			}
-
 			play(currentPlayingIndex, autoPlayStart, currentPlayingPosition);
 			autoPlayStart = false;
 		} else {
@@ -1226,9 +1223,19 @@ public class DownloadService extends MediaLibraryService {
 		return backgroundDownloadList;
 	}
 
+	/** Serialize UI transport commands with service intents, away from the main thread. */
+	public void postPlaybackCommand(Consumer<DownloadService> command) {
+		lifecycleSupport.post(() -> {
+			try {
+				command.accept(this);
+			} catch (RuntimeException e) {
+				Log.e(TAG, "Playback command failed", e);
+			}
+		});
+	}
+
 	/** Plays either the current song (resume) or the first/next one in queue. */
-	public synchronized void play()
-	{
+	public synchronized void play() {
 		int current = getCurrentPlayingIndex();
 		if (current == -1) {
 			play(0);
@@ -1616,7 +1623,15 @@ public class DownloadService extends MediaLibraryService {
 		return resumptionAllowed;
 	}
 
-	/** Resume position of a queue restored without a current item. */
+	/** The decoder has no live position yet while a restored track is opening. */
+	synchronized int getResumePosition() {
+		if (getCurrentPlaying() == null) return getCurrentPlayingIndex() < 0 ? 0 : getCachedPosition();
+		if (getPlayerState() == PREPARING || getPlayerState() == DOWNLOADING) {
+			return getCachedPosition();
+		}
+		return getPlayerPosition();
+	}
+
 	public synchronized int getCachedPosition() {
 		return cachedPosition;
 	}
@@ -2053,6 +2068,7 @@ public class DownloadService extends MediaLibraryService {
 
 				// A new playback request can retry a track that exhausted its automatic retries.
 				if (currentPlaying.isFailedMax()) currentPlaying.resetFailures();
+				cachedPosition = position;
 				bufferTask = new BufferTask(currentPlaying, position, start);
 				bufferTask.execute();
 			} else {

@@ -87,8 +87,7 @@ public final class SessionQueueResolver {
                     Log.i("SessionQueueResolver", "No saved playback queue to resume");
                     throw new IllegalStateException("No saved playback queue");
                 }
-                int position = service.getCurrentPlaying() == null
-                        ? service.getCachedPosition() : service.getPlayerPosition();
+                int position = service.getResumePosition();
                 int index = Math.max(0, service.getCurrentPlayingIndex());
                 if (!forPlayback) {
                     // The platform only populates its resumption UI; idle cost matters more
