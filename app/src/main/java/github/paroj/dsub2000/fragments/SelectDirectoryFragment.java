@@ -201,7 +201,7 @@ public class SelectDirectoryFragment extends SubsonicFragment implements Section
 			}
 		} else {
             licenseValid = true;
-            finishLoading();
+            finishLoading(false);
 		}
 
 		if(name != null) {
@@ -364,7 +364,8 @@ public class SelectDirectoryFragment extends SubsonicFragment implements Section
 			if ("newest".equals(albumListType)) {
 				args.putBoolean(Constants.INTENT_EXTRA_REFRESH_LISTINGS, true);
 			}
-			if(!entry.isAlbum()) {
+			// A nested folder with no album metadata need not represent an artist.
+			if(!entry.isAlbum() && Util.isTagBrowsing(context)) {
 				args.putBoolean(Constants.INTENT_EXTRA_NAME_ARTIST, true);
 			}
 			fragment.setArguments(args);
@@ -652,25 +653,19 @@ public class SelectDirectoryFragment extends SubsonicFragment implements Section
 				artist = false;
 			}
 
-			// If artist, we want to load the artist info to use later
-			// Folder IDs are not necessarily artist IDs, so only trust them when browsing by tags
-			if(artist && Util.isTagBrowsing(context) && ServerInfo.hasArtistInfo(context)  && !Util.isOffline(context)) {
+			// Library artists support getArtistInfo in folder mode and getArtistInfo2 in tag mode.
+			artistInfo = null;
+			artistInfoDelayed = null;
+			if (artist && id != null && !id.isEmpty() && !Util.isOffline(context) && ServerInfo.hasArtistInfo(context)) {
+				// The artist index can combine several directories with the same name.
+				int separator = id.indexOf(';');
+				String artistId = separator < 0 ? id : id.substring(0, separator);
 				try {
-					String artistId;
-					if(id.indexOf(';') == -1) {
-						artistId = id;
-					} else {
-						artistId = id.substring(0, id.indexOf(';'));
-					}
-
 					artistInfo = musicService.getArtistInfo(artistId, refresh, false, context, this);
-
-					if(artistInfo == null) {
-						artistInfoDelayed = artistId;
-					}
 				} catch(Exception e) {
-					Log.w(TAG, "Failed to get Artist Info even though it should be supported");
+					Log.w(TAG, "Failed to read cached artist information", e);
 				}
+				if (artistInfo == null) artistInfoDelayed = artistId;
 			}
 
 			return new Pair<>(dir, licenseValid);
@@ -678,7 +673,7 @@ public class SelectDirectoryFragment extends SubsonicFragment implements Section
 
 		@Override
 		protected void done(Pair<MusicDirectory, Boolean> result) {
-			finishLoading();
+			finishLoading(refresh);
 			currentTask = null;
 		}
 
@@ -720,7 +715,7 @@ public class SelectDirectoryFragment extends SubsonicFragment implements Section
 		};
 	}
 
-    private void finishLoading() {
+    private void finishLoading(boolean refresh) {
 		boolean validData = !entries.isEmpty() || !albums.isEmpty();
 		if(!validData) {
 			setEmpty(true);
@@ -787,51 +782,13 @@ public class SelectDirectoryFragment extends SubsonicFragment implements Section
 			entryGridAdapter.setShowAlbum(true);
 		}
 
-		// Show header if not album list type and not root and not artist
-		// For Subsonic 5.1+ display a header for artists with getArtistInfo data if it exists
-		boolean tagBrowsing = Util.isTagBrowsing(context);
 		boolean addedHeader = false;
-		if(albumListType == null && (!artist || !tagBrowsing || artistInfo != null || artistInfoDelayed != null) && (share == null || entries.size() != albums.size())) {
+		if (albumListType == null && (!artist || !Util.isTagBrowsing(context) || artistInfo != null || artistInfoDelayed != null)
+				&& (share == null || entries.size() != albums.size())) {
 			View header = createHeader();
-
-			if(header != null) {
-				if (artistInfoDelayed != null) {
-					final View finalHeader = header.findViewById(R.id.select_album_header);
-					final View headerProgress = header.findViewById(R.id.header_progress);
-
-					finalHeader.setVisibility(View.INVISIBLE);
-					headerProgress.setVisibility(View.VISIBLE);
-
-					new SilentBackgroundTask<Void>(context) {
-						@Override
-						protected Void doInBackground() throws Throwable {
-							MusicService musicService = MusicServiceFactory.getMusicService(context);
-							try {
-								artistInfo = musicService.getArtistInfo(artistInfoDelayed, false, true, context, this);
-							} catch(Exception e) {
-								// Fall back to the generic header instead of failing the whole view
-								Log.w(TAG, "Failed to get Artist Info even though it should be supported", e);
-								artistInfo = null;
-							}
-
-							return null;
-						}
-
-						@Override
-						protected void done(Void result) {
-							setupCoverArt(finalHeader);
-							setupTextDisplay(finalHeader);
-							setupButtonEvents(finalHeader);
-
-							finalHeader.setVisibility(View.VISIBLE);
-							headerProgress.setVisibility(View.GONE);
-						}
-					}.execute();
-				}
-
-				entryGridAdapter.setHeader(header);
-				addedHeader = true;
-			}
+			entryGridAdapter.setHeader(header);
+			addedHeader = true;
+			if (artistInfoDelayed != null) loadArtistInfo(header, artistInfoDelayed, refresh);
 		}
 
 		int scrollToPosition = -1;
@@ -1137,6 +1094,41 @@ public class SelectDirectoryFragment extends SubsonicFragment implements Section
 		}.execute();
 	}
 
+	private void loadArtistInfo(View header, String artistId, boolean refresh) {
+		View content = header.findViewById(R.id.select_album_header);
+		View progress = header.findViewById(R.id.header_progress);
+		content.setVisibility(View.INVISIBLE);
+		progress.setVisibility(View.VISIBLE);
+
+		new SilentBackgroundTask<ArtistInfo>(context) {
+			@Override
+			protected ArtistInfo doInBackground() {
+				try {
+					MusicService service = MusicServiceFactory.getMusicService(context);
+					return service.getArtistInfo(artistId, refresh, true, context, this);
+				} catch (Exception e) {
+					// Some servers advertise the API version but omit this optional endpoint.
+					Log.w(TAG, "Artist information unavailable", e);
+					return null;
+				}
+			}
+
+			@Override
+			protected void done(ArtistInfo result) {
+				if (getView() == null || entryGridAdapter.getHeader() != header || currentTask != null) return;
+				artistInfoDelayed = null;
+				artistInfo = result;
+				if (result != null) {
+					if (result.getImageUrl() != null) setupCoverArt(content);
+					setupTextDisplay(content);
+					setupButtonEvents(content);
+				}
+				content.setVisibility(View.VISIBLE);
+				progress.setVisibility(View.GONE);
+			}
+		}.execute();
+	}
+
 	private View createHeader() {
 		View header = LayoutInflater.from(context).inflate(R.layout.select_album_header, null, false);
 
@@ -1154,15 +1146,11 @@ public class SelectDirectoryFragment extends SubsonicFragment implements Section
 		final ImageLoader imageLoader = getImageLoader();
 
 		// Try a few times to get a random cover art
-		if(artistInfo != null) {
+		if(artistInfo != null && artistInfo.getImageUrl() != null) {
 			final String url = artistInfo.getImageUrl();
 			coverArtView.setOnClickListener(new View.OnClickListener() {
 				@Override
 				public void onClick(View v) {
-					if (url == null) {
-						return;
-					}
-
 					AlertDialog.Builder builder = new MaterialAlertDialogBuilder(context);
 					ImageView fullScreenView = new ImageView(context);
 					imageLoader.loadImage(fullScreenView, url, true);
@@ -1252,13 +1240,10 @@ public class SelectDirectoryFragment extends SubsonicFragment implements Section
 		}
 
 		final TextView artistView = (TextView) header.findViewById(R.id.select_album_artist);
-		if(podcastDescription != null || artistInfo != null) {
+		if(podcastDescription != null || (artistInfo != null && artistInfo.getBiography() != null)) {
 			artistView.setVisibility(View.VISIBLE);
 			String text = podcastDescription != null ? podcastDescription : artistInfo.getBiography();
-			Spanned spanned = null;
-			if(text != null) {
-				spanned = Html.fromHtml(text);
-			}
+			Spanned spanned = Html.fromHtml(text);
 			artistView.setText(spanned);
 			artistView.setSingleLine(false);
 			final int minLines = context.getResources().getInteger(R.integer.TextDescriptionLength);
