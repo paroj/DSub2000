@@ -1201,7 +1201,9 @@ public class CachedMusicService implements MusicService {
 
 	@Override
 	public ArtistInfo getArtistInfo(String id, boolean refresh, boolean allowNetwork, Context context, ProgressListener progressListener) throws Exception {
-		String cacheName = getCacheName(context, "artistInfo", id);
+		// Directory IDs and tag artist IDs can refer to different artists on the same server.
+		boolean tags = Util.isTagBrowsing(context, musicService.getInstance(context));
+		String cacheName = getCacheName(context, tags ? "artistInfo2" : "folderArtistInfo", id);
 		ArtistInfo info = null;
 		if(!refresh) {
 			info = FileUtil.deserialize(context, cacheName, ArtistInfo.class, CACHED_LAST_FM);
