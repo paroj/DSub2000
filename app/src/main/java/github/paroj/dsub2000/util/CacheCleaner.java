@@ -92,22 +92,21 @@ public class CacheCleaner {
 		return bytesToDelete;
 	}
 
-    private void deleteFiles(List<File> files, Set<File> undeletable, long bytesToDelete, boolean deletePartials) {
+    private void deleteFiles(List<File> files, Set<File> undeletable, long bytesToDelete) {
         if (files.isEmpty()) {
             return;
         }
 
         long bytesDeleted = 0L;
         for (File file : files) {
-			if(!deletePartials && bytesDeleted > bytesToDelete) break;
-
-            if (bytesToDelete > bytesDeleted || (deletePartials && FileUtil.isPartialFile(file.getName()))) {
-                if (!undeletable.contains(file) && !file.getName().equals(Constants.ALBUM_ART_FILE)) {
-                    long size = file.length();
-                    if (Util.delete(file)) {
-                        bytesDeleted += size;
-						mediaStore.deleteFromMediaStore(file);
-                    }
+            // A dataSync timeout can leave a resumable partial outside the live
+            // queue. Evict it under the same space limits as other cached audio.
+            if (bytesDeleted >= bytesToDelete) break;
+            if (!undeletable.contains(file) && !file.getName().equals(Constants.ALBUM_ART_FILE)) {
+                long size = file.length();
+                if (Util.delete(file)) {
+                    bytesDeleted += size;
+                    mediaStore.deleteFromMediaStore(file);
                 }
             }
         }
@@ -217,7 +216,7 @@ public class CacheCleaner {
 
 				Set<File> undeletable = findUndeletableFiles();
 
-				deleteFiles(files, undeletable, getMinimumDelete(files, pinned), true);
+				deleteFiles(files, undeletable, getMinimumDelete(files, pinned));
 				deleteEmptyDirs(dirs, undeletable);
 				
 				// Make sure cover art directory does not grow too large
@@ -252,7 +251,7 @@ public class CacheCleaner {
 				if(bytesToDelete > 0L) {
 					sortByAscendingModificationTime(files);
 					Set<File> undeletable = findUndeletableFiles();
-					deleteFiles(files, undeletable, bytesToDelete, false);
+					deleteFiles(files, undeletable, bytesToDelete);
 				}
 			} catch (RuntimeException x) {
 				Log.e(TAG, "Error in cache cleaning.", x);
