@@ -5,8 +5,8 @@
 	android:layout_height="?android:attr/listPreferredItemHeight"
 	android:background="?attr/selectableItemBackground"
 	android:orientation="horizontal"
-	android:paddingLeft="16dp"
-	android:paddingRight="16dp">
+	android:paddingStart="16dp"
+	android:paddingEnd="@dimen/Library.StatusInset">
 
 	<LinearLayout
 		android:layout_width="0dp"
