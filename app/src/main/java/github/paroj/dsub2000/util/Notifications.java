@@ -25,7 +25,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.os.Build;
-import android.os.Handler;
 import androidx.core.app.NotificationCompat;
 
 import android.util.Log;
@@ -37,7 +36,7 @@ import github.paroj.dsub2000.activity.SubsonicFragmentActivity;
 import github.paroj.dsub2000.domain.MusicDirectory;
 import github.paroj.dsub2000.domain.PlayerState;
 import github.paroj.dsub2000.provider.DSubWidgetProvider;
-import github.paroj.dsub2000.service.DownloadFile;
+import github.paroj.dsub2000.service.BackgroundDownloadService;
 import github.paroj.dsub2000.service.DownloadService;
 
 public final class Notifications {
@@ -46,19 +45,11 @@ public final class Notifications {
 	// Notification IDs.
 	public static final int NOTIFICATION_ID_PLAYING = 100;
 	public static final int NOTIFICATION_ID_DOWNLOADING = 102;
-	public static final int NOTIFICATION_ID_SHUT_GOOGLE_UP = 103;
 	public static final String NOTIFICATION_SYNC_GROUP = "github.paroj.dsub2000.sync";
-
-	private static boolean playShowing = false;
-	private static boolean downloadShowing = false;
-	private static boolean downloadForeground = false;
-	private static boolean persistentPlayingShowing = false;
 
 	private static NotificationChannel playingChannel;
 	private static NotificationChannel downloadingChannel;
 	private static NotificationChannel syncChannel;
-
-	private final static Pair<Integer, Integer> NOTIFICATION_TEXT_COLORS = new Pair<Integer, Integer>();
 
 	@androidx.annotation.OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)
 	public static Notification buildPlayingNotification(final Context context, final DownloadService downloadService, androidx.media3.session.MediaSession session, MusicDirectory.Entry song) {
@@ -135,19 +126,6 @@ public final class Notifications {
 		return notification;
 	}
 
-	/** Must run on the main looper before the session posts a playback notification. */
-	public static void playbackNotificationShowing(final Context context, final DownloadService downloadService, final Handler handler, boolean foreground) {
-		playShowing = foreground;
-		persistentPlayingShowing = !foreground;
-		if(foreground && downloadForeground && downloadShowing) {
-			// The playback notification takes over foreground; keep the download one as a plain notification.
-			downloadForeground = false;
-			stopForeground(downloadService, true);
-			showDownloadingNotification(context, downloadService, handler, downloadService.getCurrentDownloading(), downloadService.getBackgroundDownloads().size());
-		}
-		DSubWidgetProvider.notifyInstances(context, downloadService, foreground);
-	}
-
 	private static PendingIntent getMediaPendingIntent(String action, Context context) {
 		Intent intent = new Intent(action);
 		intent.setComponent(new ComponentName(context, DownloadService.class));
@@ -190,30 +168,10 @@ public final class Notifications {
 		return PendingIntent.getService(context, 0, intent, /* flags */ PendingIntent.FLAG_IMMUTABLE);
 	}
 
-	public static void hidePlayingNotification(final Context context, final DownloadService downloadService, Handler handler) {
-		playShowing = false;
-
-		// Remove notification and remove the service from the foreground
-		handler.post(new Runnable() {
-			@Override
-			public void run() {
-				stopForeground(downloadService, true);
-
-				if(persistentPlayingShowing) {
-					NotificationManager notificationManager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
-					notificationManager.cancel(NOTIFICATION_ID_PLAYING);
-					persistentPlayingShowing = false;
-				}
-			}
-		});
-
-		// Get downloadNotification in foreground if playing
-		if(downloadShowing) {
-			showDownloadingNotification(context, downloadService, handler, downloadService.getCurrentDownloading(), downloadService.getBackgroundDownloads().size());
-		}
-
-		// Update widget
-		DSubWidgetProvider.notifyInstances(context, downloadService, false);
+	public static void hidePlayingNotification(DownloadService service) {
+		service.stopForeground(android.app.Service.STOP_FOREGROUND_REMOVE);
+		service.getSystemService(NotificationManager.class).cancel(NOTIFICATION_ID_PLAYING);
+		DSubWidgetProvider.notifyInstances(service, service, false);
 	}
 
 	@TargetApi(Build.VERSION_CODES.O)
@@ -229,26 +187,19 @@ public final class Notifications {
 		return playingChannel;
 	}
 
-	public static void showDownloadingNotification(final Context context, final DownloadService downloadService, Handler handler, DownloadFile file, int size) {
+	public static Notification buildDownloadingNotification(Context context, String currentDownloading, long bytes, int size) {
 		if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
 			getDownloadingNotificationChannel(context);
 		}
 
-		Intent cancelIntent = new Intent(context, DownloadService.class);
+		Intent cancelIntent = new Intent(context, BackgroundDownloadService.class);
 		cancelIntent.setAction(DownloadService.CANCEL_DOWNLOADS);
 		PendingIntent cancelPI = PendingIntent.getService(context, 0, cancelIntent, /* flags */ PendingIntent.FLAG_IMMUTABLE);
 
-		String currentDownloading, currentSize;
-		if(file != null) {
-			currentDownloading = file.getSong().getTitle();
-			currentSize = Util.formatLocalizedBytes(file.getEstimatedSize(), context);
-		} else {
-			currentDownloading = "none";
-			currentSize = "0";
-		}
-
-		NotificationCompat.Builder builder;
-		builder = new NotificationCompat.Builder(context)
+		String currentSize = Util.formatLocalizedBytes(bytes, context);
+		NotificationCompat.Builder builder = new NotificationCompat.Builder(context, "downloading-channel")
+				.setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
+				.setOnlyAlertOnce(true)
 				.setSmallIcon(android.R.drawable.stat_sys_download)
 				.setContentTitle(context.getResources().getString(R.string.download_downloading_title, size))
 				.setContentText(context.getResources().getString(R.string.download_downloading_summary, currentDownloading))
@@ -258,44 +209,14 @@ public final class Notifications {
 				.setOngoing(true)
 				.addAction(R.drawable.notification_close,
 						context.getResources().getString(R.string.common_cancel),
-						cancelPI)
-				.setChannelId("downloading-channel");
+						cancelPI);
 
 		Intent notificationIntent = new Intent(context, SubsonicFragmentActivity.class);
 		notificationIntent.putExtra(Constants.INTENT_EXTRA_NAME_DOWNLOAD_VIEW, true);
 		notificationIntent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
 		builder.setContentIntent(PendingIntent.getActivity(context, 2, notificationIntent, /* flags */ PendingIntent.FLAG_IMMUTABLE));
 
-		final Notification notification = builder.build();
-		downloadShowing = true;
-		if(playShowing) {
-			NotificationManager notificationManager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
-			notificationManager.notify(NOTIFICATION_ID_DOWNLOADING, notification);
-		} else {
-			downloadForeground = true;
-			handler.post(new Runnable() {
-				@Override
-				public void run() {
-					startForeground(downloadService, NOTIFICATION_ID_DOWNLOADING, notification);
-				}
-			});
-		}
-
-	}
-	public static void hideDownloadingNotification(final Context context, final DownloadService downloadService, Handler handler) {
-		downloadShowing = false;
-		if(playShowing) {
-			NotificationManager notificationManager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
-			notificationManager.cancel(NOTIFICATION_ID_DOWNLOADING);
-		} else {
-			downloadForeground = false;
-			handler.post(new Runnable() {
-				@Override
-				public void run() {
-					stopForeground(downloadService, true);
-				}
-			});
-		}
+		return builder.build();
 	}
 
 	@TargetApi(Build.VERSION_CODES.O)
@@ -309,23 +230,6 @@ public final class Notifications {
 		}
 
 		return downloadingChannel;
-	}
-
-	@TargetApi(Build.VERSION_CODES.O)
-	public static void shutGoogleUpNotification(final DownloadService downloadService) {
-		// On Android O+, service crashes if startForeground isn't called within 5 seconds of starting
-		getDownloadingNotificationChannel(downloadService);
-
-		NotificationCompat.Builder builder;
-		builder = new NotificationCompat.Builder(downloadService)
-				.setSmallIcon(android.R.drawable.stat_sys_download)
-				.setContentTitle(downloadService.getResources().getString(R.string.download_downloading_title, 0))
-				.setContentText(downloadService.getResources().getString(R.string.download_downloading_summary, "Temp"))
-				.setChannelId("downloading-channel");
-
-		final Notification notification = builder.build();
-		startForeground(downloadService, NOTIFICATION_ID_SHUT_GOOGLE_UP, notification);
-		stopForeground(downloadService, true);
 	}
 
 	public static void showSyncNotification(final Context context, int stringId, String extra) {
@@ -399,23 +303,5 @@ public final class Notifications {
 		}
 
 		return syncChannel;
-	}
-
-	private static void startForeground(DownloadService downloadService, int notificationId, Notification notification) {
-		try {
-			downloadService.startForeground(notificationId, notification);
-			downloadService.setIsForeground(true);
-		} catch (Exception e) {
-			if (Build.VERSION.SDK_INT >= 31 && e instanceof android.app.ForegroundServiceStartNotAllowedException) {
-				Log.w(TAG, "ForegroundServiceStartNotAllowedException: " + e.getMessage());
-			} else {
-				throw e;
-			}
-		}
-	}
-
-	private static void stopForeground(DownloadService downloadService, boolean removeNotification) {
-		downloadService.stopForeground(removeNotification);
-		downloadService.setIsForeground(false);
 	}
 }

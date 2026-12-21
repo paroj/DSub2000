@@ -349,6 +349,8 @@ public class SubsonicActivity extends AppCompatActivity implements OnItemSelecte
 	@Override
 	protected void onResume() {
 		super.onResume();
+		DownloadService service = DownloadService.getInstance();
+		if (service != null) service.resumeBackgroundDownloads();
 
 		// If this is in onStart is causes crashes when rotating screen in offline mode
 		// Actual root cause of error is `drawerItemSelected(newFragment);` in the offline mode branch of code

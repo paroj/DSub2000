@@ -114,12 +114,15 @@ public class DownloadServiceLifecycleSupport {
 			try {
 				deserializeDownloadQueueNow();
 			} catch (Exception e) {
+				// Media3 may tear down a stale self-start during restoration.
+				// A released player does not mean the saved queue is corrupt.
+				if (destroyed) return;
 				Log.e(TAG, "Failed to restore saved play queue", e);
 				deleteSavedQueue();
 			}
 
 			// Commands may now run, even while the decoder is preparing.
-			initialized = true;
+			initialized = !destroyed;
 		});
 
 		// Stop when SD card is ejected.
