@@ -47,6 +47,8 @@ import github.paroj.serverproxy.BufferFile;
 
 public class DownloadFile implements BufferFile {
     private static final String TAG = DownloadFile.class.getSimpleName();
+    // Let playback start a transfer while the previous connection is still closing.
+    private static final Executor DOWNLOADS = Executors.newFixedThreadPool(2);
     private static final Executor CANCEL_STREAM = Executors.newSingleThreadExecutor();
     private static final int MAX_FAILURES = 5;
     private static final Pattern CONTENT_RANGE = Pattern.compile("bytes (\\d+)-(\\d+)/(\\d+|\\*)", Pattern.CASE_INSENSITIVE);
@@ -441,7 +443,7 @@ public class DownloadFile implements BufferFile {
 		private volatile InputStream activeStream;
 
 		public DownloadTask(Context context, boolean highPerformanceWifi) {
-			super(context);
+			super(context, DOWNLOADS);
 			this.highPerformanceWifi = highPerformanceWifi;
 		}
 

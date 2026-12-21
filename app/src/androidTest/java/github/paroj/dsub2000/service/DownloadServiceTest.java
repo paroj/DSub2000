@@ -97,17 +97,17 @@ public class DownloadServiceTest {
 		// without consulting the server.
 		FileUtil.SongFiles backgroundFiles = FileUtil.getSongFiles(activity, backgroundSongs.get(0));
 		assertTrue("Background audio prepared", backgroundFiles.save().renameTo(backgroundFiles.complete()));
-		downloadService.downloadBackground(backgroundSongs, true);
-		int backgroundSize = downloadService.getBackgroundDownloads().size();
-		assertEquals(1, backgroundSize);
 		try {
-			// getRecentDownloads() used to add the background downloads to the
-			// playback queue itself (via the subList view).
-			assertEquals(queueSize + backgroundSize, downloadService.getRecentDownloads().size());
+			// Keep checkDownloads() from removing the completed transfer between assertions.
+			synchronized (downloadService) {
+				downloadService.downloadBackground(backgroundSongs, true);
+				assertEquals(1, downloadService.getBackgroundDownloads().size());
+				assertEquals(queueSize + 1, downloadService.getRecentDownloads().size());
+				assertEquals(queueSize, downloadService.size());
+			}
 		} finally {
 			downloadService.clearBackground();
 		}
-		assertEquals(queueSize, downloadService.size());
 	}
 
 	@Test(timeout = 10000)

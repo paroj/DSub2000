@@ -69,6 +69,7 @@ import java.util.List;
 import java.util.Timer;
 import java.util.TimerTask;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
@@ -175,6 +176,8 @@ public class DownloadService extends MediaLibraryService {
 	private int currentPlayingIndex = -1;
 	private DownloadFile nextPlaying;
 	private DownloadFile currentDownloading;
+	// A buffer wait must never occupy a worker needed to download its own audio.
+	private static final Executor BUFFER_WAITS = Executors.newSingleThreadExecutor();
 	private SilentBackgroundTask bufferTask;
 	private volatile PlayerState playerState = IDLE;
 	private PlayerState nextPlayerState = IDLE;
@@ -3153,7 +3156,7 @@ public class DownloadService extends MediaLibraryService {
 		private final boolean start;
 
 		public BufferTask(DownloadFile downloadFile, int position, boolean start) {
-			super(instance);
+			super(instance, BUFFER_WAITS);
 			this.downloadFile = downloadFile;
 			this.position = position;
 			partialFile = downloadFile.getPartialFile();

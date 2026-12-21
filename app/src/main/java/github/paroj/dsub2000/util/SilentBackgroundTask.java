@@ -20,12 +20,18 @@ package github.paroj.dsub2000.util;
 
 import android.content.Context;
 
+import java.util.concurrent.Executor;
+
 /**
  * @author Sindre Mehus
  */
 public abstract class SilentBackgroundTask<T> extends BackgroundTask<T> {
     public SilentBackgroundTask(Context context) {
         super(context);
+    }
+
+    protected SilentBackgroundTask(Context context, Executor executor) {
+        super(context, executor);
     }
 
 	@Override

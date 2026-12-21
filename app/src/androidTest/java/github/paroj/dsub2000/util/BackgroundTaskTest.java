@@ -5,10 +5,13 @@ import android.os.Looper;
 
 import androidx.test.platform.app.InstrumentationRegistry;
 
+import org.junit.After;
 import org.junit.Test;
 
 import java.io.IOException;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -19,6 +22,13 @@ import static org.junit.Assert.assertTrue;
 
 public class BackgroundTaskTest {
     private final Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+    // Other instrumentation tests can leave the app's shared workers waiting for network retries.
+    private final ExecutorService worker = Executors.newSingleThreadExecutor();
+
+    @After
+    public void tearDown() {
+        worker.shutdownNow();
+    }
 
     @Test
     public void burstsDeliverEverySuccessAndErrorOnMainThread() throws Exception {
@@ -27,7 +37,7 @@ public class BackgroundTaskTest {
         AtomicInteger failures = new AtomicInteger();
         for (int i = 0; i < 100; i++) {
             int index = i;
-            new SilentBackgroundTask<Integer>(context) {
+            new SilentBackgroundTask<Integer>(context, worker) {
                 @Override protected Integer doInBackground() throws IOException {
                     if (Looper.myLooper() == Looper.getMainLooper()) throw new AssertionError();
                     if (index % 2 == 0) throw new IOException();
@@ -53,7 +63,7 @@ public class BackgroundTaskTest {
         CountDownLatch started = new CountDownLatch(1);
         CountDownLatch interrupted = new CountDownLatch(1);
         AtomicBoolean delivered = new AtomicBoolean();
-        SilentBackgroundTask<Void> task = new SilentBackgroundTask<Void>(context) {
+        SilentBackgroundTask<Void> task = new SilentBackgroundTask<Void>(context, worker) {
             @Override protected Void doInBackground() {
                 started.countDown();
                 try {
@@ -71,6 +81,8 @@ public class BackgroundTaskTest {
         assertTrue(task.isRunning());
         task.cancel();
         assertTrue(interrupted.await(5, TimeUnit.SECONDS));
+        // Wait for the cancelled work to finish posting before draining main-thread callbacks.
+        worker.submit(() -> {}).get(5, TimeUnit.SECONDS);
         InstrumentationRegistry.getInstrumentation().waitForIdleSync();
         assertFalse(task.isRunning());
         assertFalse(delivered.get());
