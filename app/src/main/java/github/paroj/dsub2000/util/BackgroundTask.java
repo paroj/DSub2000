@@ -20,7 +20,7 @@ package github.paroj.dsub2000.util;
 
 import java.io.FileNotFoundException;
 import java.io.IOException;
-import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -45,15 +45,21 @@ public abstract class BackgroundTask<T> implements ProgressListener {
     private static final String TAG = BackgroundTask.class.getSimpleName();
 
     // Queue bursts of work without dropping tasks or creating extra workers under load.
-    private static final ExecutorService WORKERS = Executors.newFixedThreadPool(8);
+    private static final Executor WORKERS = Executors.newFixedThreadPool(8);
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
     private final Context context;
+    private final Executor executor;
     protected final AtomicBoolean cancelled = new AtomicBoolean();
     private volatile FutureTask<Void> task;
 
     public BackgroundTask(Context context) {
+        this(context, WORKERS);
+    }
+
+    protected BackgroundTask(Context context, Executor executor) {
         this.context = context;
+        this.executor = executor;
     }
 
     protected Activity getActivity() {
@@ -78,7 +84,7 @@ public abstract class BackgroundTask<T> implements ProgressListener {
             }
         }, null);
         task = work;
-        WORKERS.execute(work);
+        executor.execute(work);
     }
 
     private void finish(T result, Throwable failure) {
