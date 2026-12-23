@@ -574,8 +574,10 @@ public class DownloadService extends MediaLibraryService {
 			}
 
 			if (autoplay) {
+				Util.onUserPlaybackRequested(this);
 				play(start, true, position);
 			} else if(start != 0 || position != 0) {
+				Util.onUserPlaybackRequested(this);
 				play(start, false, position);
 			} else {
 				if (currentPlaying == null && !downloadList.isEmpty()) {
@@ -1298,19 +1300,21 @@ public class DownloadService extends MediaLibraryService {
 
 	/** Plays either the current song (resume) or the first/next one in queue. */
 	public synchronized void play() {
+		Util.onUserPlaybackRequested(this);
 		int current = getCurrentPlayingIndex();
 		if (current == -1) {
-			play(0);
+			play(0, true);
 		} else if (getCurrentPlaying() == null && cachedPosition > 0) {
 			// A queue restored without a current item keeps its resume point. Automatic
 			// resumption is still refused, but an explicit play continues where the user left off.
 			play(current, true, cachedPosition);
 		} else {
-			play(current);
+			play(current, true);
 		}
 	}
 
 	public synchronized void play(int index) {
+		Util.onUserPlaybackRequested(this);
 		play(index, true);
 	}
 	public synchronized void play(DownloadFile downloadFile) {
@@ -1412,6 +1416,7 @@ public class DownloadService extends MediaLibraryService {
 	}
 
 	public synchronized void previous() {
+		Util.onUserPlaybackRequested(this);
 		int index = getCurrentPlayingIndex();
 		if (index == -1) {
 			return;
@@ -1441,6 +1446,7 @@ public class DownloadService extends MediaLibraryService {
 		next(false);
 	}
 	public synchronized void next(boolean forceCutoff) {
+		Util.onUserPlaybackRequested(this);
 		next(forceCutoff, false);
 	}
 	public synchronized void next(boolean forceCutoff, boolean forceStart) {
@@ -1487,7 +1493,7 @@ public class DownloadService extends MediaLibraryService {
 	public void onSongCompleted() {
 		setPlayerStateCompleted();
 		postPlayCleanup();
-		play(getNextPlayingIndex());
+		play(getNextPlayingIndex(), true);
 	}
 	public void onNextStarted(DownloadFile nextPlaying) {
 		setPlayerStateCompleted();
@@ -1511,6 +1517,9 @@ public class DownloadService extends MediaLibraryService {
 		pause(false, true);
 	}
 	private synchronized void pause(boolean temp, boolean resumable) {
+		if (!temp) {
+			Util.onUserPlaybackPaused(this);
+		}
 		playWhenReady = temp;
 		autoPlayStart = false;
 		setResumptionAllowed(resumable);
@@ -1540,6 +1549,7 @@ public class DownloadService extends MediaLibraryService {
 	}
 
 	public synchronized void stop() {
+		Util.onUserPlaybackPaused(this);
 		playWhenReady = false;
 		autoPlayStart = false;
 		setResumptionAllowed(false);
@@ -1577,6 +1587,7 @@ public class DownloadService extends MediaLibraryService {
 	}
 
 	public synchronized void start() {
+		Util.onUserPlaybackRequested(this);
 		playbackError = null;
 		playWhenReady = true;
 		setResumptionAllowed(true);
@@ -2571,7 +2582,7 @@ public class DownloadService extends MediaLibraryService {
 		}
 
 		if (wasEmpty && !downloadList.isEmpty()) {
-			play(0);
+			play(0, true);
 		}
 	}
 
@@ -2613,7 +2624,7 @@ public class DownloadService extends MediaLibraryService {
 		}
 
 		if (wasEmpty && !downloadList.isEmpty()) {
-			play(0);
+			play(0, true);
 		}
 	}
 

@@ -123,10 +123,13 @@ public final class Util {
 
 	private static OnAudioFocusChangeListener focusListener;
 	private static AudioFocusRequest audioFocusRequest;
+	private static boolean focusLost = false;
 	private static boolean pauseFocus = false;
 	private static boolean lowerFocus = false;
 	private static Handler mainHandler;
 	private static Runnable volumeFadeStep;
+	private static long volumeFadeGeneration;
+	private static final float NORMAL_VOLUME = 1.0f;
 	private static final float DUCK_VOLUME = 0.1f;
 	private static final int FADE_OUT_DURATION_MS = 250;
 	private static final int FADE_IN_DURATION_MS = 400;
@@ -1386,6 +1389,9 @@ public final class Util {
 	}
 
 	public static void requestAudioFocus(final Context context, final AudioManager audioManager) {
+		if(audioManager == null) {
+			return;
+		}
     	if(Build.VERSION.SDK_INT >= 26) {
     		if(audioFocusRequest == null) {
 				AudioAttributes playbackAttributes = new AudioAttributes.Builder()
@@ -1400,16 +1406,27 @@ public final class Util {
 						.setWillPauseWhenDucked(false)
 						.build();
 				int result = audioManager.requestAudioFocus(audioFocusRequest);
-				if (result != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+				if (result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+					focusLost = false;
+				} else if (result == AudioManager.AUDIOFOCUS_REQUEST_DELAYED) {
+					// The listener still receives AUDIOFOCUS_GAIN once focus becomes available.
+					focusLost = true;
+				} else {
 					Log.w(TAG, "Audio focus request not granted: " + result);
 					audioFocusRequest = null;
+					focusLost = true;
 				}
 			}
 		} else if (focusListener == null) {
     		int result = audioManager.requestAudioFocus(focusListener = getAudioFocusChangeListener(context, audioManager), AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN);
-			if (result != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+			if (result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+				focusLost = false;
+			} else if (Build.VERSION.SDK_INT >= 19 && result == AudioManager.AUDIOFOCUS_REQUEST_DELAYED) {
+				focusLost = true;
+			} else {
 				Log.w(TAG, "Audio focus request not granted: " + result);
 				focusListener = null;
+				focusLost = true;
 			}
     	}
     }
@@ -1418,74 +1435,137 @@ public final class Util {
 		return new OnAudioFocusChangeListener() {
 			public void onAudioFocusChange(int focusChange) {
 				DownloadService downloadService = (DownloadService)context;
-				if((focusChange == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT || focusChange == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK) && !downloadService.isRemoteEnabled()) {
-					if(downloadService.getPlayerState() == PlayerState.STARTED) {
-						Log.i(TAG, "Temporary loss of focus");
-						SharedPreferences prefs = getPreferences(context);
-						int lossPref = Integer.parseInt(prefs.getString(Constants.PREFERENCES_KEY_TEMP_LOSS, "1"));
-						if(lossPref == 2) {
-							// "Always lower volume": keep the track running at duck volume.
+				if(focusChange == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT || focusChange == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK) {
+					focusLost = true;
+					if(downloadService.isRemoteEnabled()) {
+						return;
+					}
+					PlayerState state = downloadService.getPlayerState();
+					if(state != PlayerState.STARTED && state != PlayerState.PREPARING) {
+						return;
+					}
+					Log.i(TAG, "Temporary loss of focus");
+					SharedPreferences prefs = getPreferences(context);
+					int lossPref = Integer.parseInt(prefs.getString(Constants.PREFERENCES_KEY_TEMP_LOSS, "1"));
+					if(lossPref == 2) {
+						// "Always lower volume": keep the track running at duck volume.
+						lowerFocus = true;
+						fadeVolume(downloadService, DUCK_VOLUME, FADE_OUT_DURATION_MS, null);
+					} else if(lossPref == 1) {
+						// "Pause, lower volume when requested": only duck when the other app
+						// allows ducking, otherwise pause cleanly instead of playing silently.
+						if(focusChange == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK) {
 							lowerFocus = true;
 							fadeVolume(downloadService, DUCK_VOLUME, FADE_OUT_DURATION_MS, null);
-						} else if(lossPref == 1) {
-							// "Pause, lower volume when requested": only duck when the other app
-							// allows ducking, otherwise pause cleanly instead of playing silently.
-							if(focusChange == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK) {
-								lowerFocus = true;
-								fadeVolume(downloadService, DUCK_VOLUME, FADE_OUT_DURATION_MS, null);
-							} else {
-								pauseFocus = true;
-								downloadService.pause(true);
-							}
-						} else if(lossPref == 0) {
+						} else {
 							pauseFocus = true;
 							downloadService.pause(true);
 						}
+					} else if(lossPref == 0) {
+						pauseFocus = true;
+						downloadService.pause(true);
 					}
 				} else if (focusChange == AudioManager.AUDIOFOCUS_GAIN) {
-					if(pauseFocus) {
-						pauseFocus = false;
-						downloadService.start();
+					focusLost = false;
+					boolean resume = pauseFocus;
+					boolean restoreVolume = lowerFocus;
+					pauseFocus = false;
+					lowerFocus = false;
+					if(restoreVolume) {
+						fadeVolume(downloadService, NORMAL_VOLUME, FADE_IN_DURATION_MS, null);
 					}
-					if(lowerFocus) {
-						lowerFocus = false;
-						fadeVolume(downloadService, 1.0f, FADE_IN_DURATION_MS, null);
+					if(resume) {
+						downloadService.start();
 					}
 				} else if(focusChange == AudioManager.AUDIOFOCUS_LOSS && !downloadService.isRemoteEnabled()) {
 					Log.i(TAG, "Permanently lost focus");
-					focusListener = null;
 					// Use temp pause to keep the notification visible so the
 					// foreground service is not stopped and the user can resume.
 					downloadService.pause(true);
-
-					if(audioFocusRequest != null && Build.VERSION.SDK_INT >= 26) {
-						audioManager.abandonAudioFocusRequest(audioFocusRequest);
-						audioFocusRequest = null;
-					} else {
-						audioManager.abandonAudioFocus(this);
-					}
+					// The pending gain will never arrive after abandoning focus, so drop
+					// any temporary duck/pause state and restore the baseline volume now.
+					clearFocusSuppression(downloadService);
+					focusLost = false;
+					abandonFocusRequest(audioManager);
 				}
 			}
 		};
+    }
+
+	/**
+	 * Re-asserts audio focus and restores the baseline volume for an explicit user playback
+	 * action (play, skip, pause). Otherwise a missing AUDIOFOCUS_GAIN from another app could
+	 * leave playback running silently until an unrelated focus event arrives.
+	 */
+	public static void onUserPlaybackRequested(DownloadService downloadService) {
+		boolean reassertFocus = focusLost || pauseFocus || lowerFocus;
+		clearFocusSuppression(downloadService);
+		AudioManager audioManager = (AudioManager) downloadService.getSystemService(Context.AUDIO_SERVICE);
+		boolean hasRequest = Build.VERSION.SDK_INT >= 26 ? audioFocusRequest != null : focusListener != null;
+		if(reassertFocus) {
+			abandonFocusRequest(audioManager);
+			hasRequest = false;
+		}
+		if(!hasRequest) {
+			requestAudioFocus(downloadService, audioManager);
+		}
+	}
+
+	/** Restores the baseline volume when the user pauses or stops playback explicitly. */
+	public static void onUserPlaybackPaused(DownloadService downloadService) {
+		clearFocusSuppression(downloadService);
+	}
+
+	private static void clearFocusSuppression(DownloadService downloadService) {
+		cancelVolumeFade();
+		pauseFocus = false;
+		lowerFocus = false;
+		if(downloadService != null && downloadService.getVolume() != NORMAL_VOLUME) {
+			downloadService.setVolume(NORMAL_VOLUME);
+		}
+	}
+
+	private static void abandonFocusRequest(AudioManager audioManager) {
+		if(Build.VERSION.SDK_INT >= 26) {
+			if(audioFocusRequest != null && audioManager != null) {
+				audioManager.abandonAudioFocusRequest(audioFocusRequest);
+				audioFocusRequest = null;
+			} else if(audioFocusRequest != null) {
+				audioFocusRequest = null;
+			}
+		}
+		if(focusListener != null) {
+			if(audioManager != null) {
+				audioManager.abandonAudioFocus(focusListener);
+			}
+			focusListener = null;
+		}
+	}
+
+	private static void cancelVolumeFade() {
+		volumeFadeGeneration++;
+		if(volumeFadeStep != null && mainHandler != null) {
+			mainHandler.removeCallbacks(volumeFadeStep);
+		}
+		volumeFadeStep = null;
 	}
 
 	private static void fadeVolume(final DownloadService downloadService, final float target, final int durationMs, final Runnable onComplete) {
 		if(mainHandler == null) {
 			mainHandler = new Handler(Looper.getMainLooper());
 		}
-		mainHandler.post(new Runnable() {
+		cancelVolumeFade();
+		final long generation = volumeFadeGeneration;
+		final Runnable start = new Runnable() {
 			@Override
 			public void run() {
-				// Cancel any in-flight fade so back-to-back focus events don't stack up.
-				if(volumeFadeStep != null) {
-					mainHandler.removeCallbacks(volumeFadeStep);
-					volumeFadeStep = null;
-				}
+				if(generation != volumeFadeGeneration) return;
 				final float start = downloadService.getVolume();
 				final long startTime = android.os.SystemClock.uptimeMillis();
 				volumeFadeStep = new Runnable() {
 					@Override
 					public void run() {
+						if(generation != volumeFadeGeneration) return;
 						long elapsed = android.os.SystemClock.uptimeMillis() - startTime;
 						float t = Math.min(1f, durationMs > 0 ? (float) elapsed / durationMs : 1f);
 						downloadService.setVolume(start + (target - start) * t);
@@ -1499,14 +1579,21 @@ public final class Util {
 				};
 				volumeFadeStep.run();
 			}
-		});
+		};
+		volumeFadeStep = start;
+		mainHandler.post(start);
 	}
 
 	public static void abandonAudioFocus(Context context) {
-		if(focusListener != null) {
+		cancelVolumeFade();
+		pauseFocus = false;
+		lowerFocus = false;
+		focusLost = false;
+		if(context != null) {
 			final AudioManager audioManager = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
-			audioManager.abandonAudioFocus(focusListener);
-			focusListener = null;
+			abandonFocusRequest(audioManager);
+		} else {
+			abandonFocusRequest(null);
 		}
 	}
 

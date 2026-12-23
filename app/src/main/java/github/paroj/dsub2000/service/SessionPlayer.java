@@ -284,6 +284,7 @@ public final class SessionPlayer extends SimpleBasePlayer implements DownloadSer
                 if (index == service.getCurrentPlayingIndex()) {
                     service.seekTo(millis);
                 } else if (index != C.INDEX_UNSET) {
+                    Util.onUserPlaybackRequested(service);
                     service.play(index, getPlayWhenReady(), millis);
                 }
         }
