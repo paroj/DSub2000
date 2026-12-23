@@ -1396,7 +1396,8 @@ public final class Util {
 				audioFocusRequest = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
 						.setAudioAttributes(playbackAttributes)
 						.setOnAudioFocusChangeListener(getAudioFocusChangeListener(context, audioManager))
-						.setWillPauseWhenDucked(true)
+						// The app handles ducking itself according to the user's temporary-loss preference.
+						.setWillPauseWhenDucked(false)
 						.build();
 				int result = audioManager.requestAudioFocus(audioFocusRequest);
 				if (result != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
@@ -1423,15 +1424,19 @@ public final class Util {
 						SharedPreferences prefs = getPreferences(context);
 						int lossPref = Integer.parseInt(prefs.getString(Constants.PREFERENCES_KEY_TEMP_LOSS, "1"));
 						if(lossPref == 2) {
+							// "Always lower volume": keep the track running at duck volume.
 							lowerFocus = true;
 							fadeVolume(downloadService, DUCK_VOLUME, FADE_OUT_DURATION_MS, null);
 						} else if(lossPref == 1) {
-							// Smooth ducking for both CAN_DUCK (to 10%) and TRANSIENT (to 0%).
-							// Avoids the pause/resume round-trip whose race left audio silently
-							// playing after GAIN. Track stays running so GAIN can just fade back in.
-							lowerFocus = true;
-							float target = (focusChange == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK) ? DUCK_VOLUME : 0f;
-							fadeVolume(downloadService, target, FADE_OUT_DURATION_MS, null);
+							// "Pause, lower volume when requested": only duck when the other app
+							// allows ducking, otherwise pause cleanly instead of playing silently.
+							if(focusChange == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK) {
+								lowerFocus = true;
+								fadeVolume(downloadService, DUCK_VOLUME, FADE_OUT_DURATION_MS, null);
+							} else {
+								pauseFocus = true;
+								downloadService.pause(true);
+							}
 						} else if(lossPref == 0) {
 							pauseFocus = true;
 							downloadService.pause(true);
