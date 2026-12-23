@@ -369,6 +369,7 @@ public class DownloadService extends MediaLibraryService {
 	public void onDestroy() {
 		super.onDestroy();
 		instance = null;
+		Util.abandonAudioFocus(this);
 
 		if(currentPlaying != null) currentPlaying.setPlaying(false);
 		if(sleepTimer != null){
