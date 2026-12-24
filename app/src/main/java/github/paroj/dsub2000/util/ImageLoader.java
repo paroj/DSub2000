@@ -230,11 +230,14 @@ public class ImageLoader {
 			task.execute();
 			return task;
 		} else if(entry != null && entry.getCoverArt() == null && entry.isDirectory() && !Util.isOffline(context)) {
-			// Try to lookup child cover art
-			MusicDirectory.Entry firstChild = FileUtil.lookupChild(context, entry, true);
-			if(firstChild != null) {
-				entry.setCoverArt(firstChild.getCoverArt());
+			// Resolve child cover art off the UI thread; lookupChild() reads the
+			// cache and needs server credentials.
+			if (!large) {
+				setImage(view, null, false);
 			}
+			ImageTask task = new ViewImageTask(view.getContext(), entry, size, imageSizeLarge, large, view, crossfade);
+			task.execute();
+			return task;
 		}
 
 		Bitmap bitmap;
@@ -447,8 +450,18 @@ public class ImageLoader {
 		@Override
 		protected Void doInBackground() throws Throwable {
 			try {
+				if (mEntry != null && mEntry.getCoverArt() == null && mEntry.isDirectory() && !Util.isOffline(mContext)) {
+					// Try to lookup child cover art
+					MusicDirectory.Entry firstChild = FileUtil.lookupChild(mContext, mEntry, true);
+					if (firstChild != null) {
+						mEntry.setCoverArt(firstChild.getCoverArt());
+					}
+				}
+
 				MusicService musicService = MusicServiceFactory.getMusicService(mContext);
-				Bitmap bitmap = musicService.getCoverArt(mContext, mEntry, mSize, null, this);
+				Bitmap bitmap = mEntry != null && mEntry.getCoverArt() != null
+						? musicService.getCoverArt(mContext, mEntry, mSize, null, this)
+						: null;
 				if(bitmap != null) {
 					String key = getKey(mEntry.getCoverArt(), mSize);
 					cache.put(key, bitmap);

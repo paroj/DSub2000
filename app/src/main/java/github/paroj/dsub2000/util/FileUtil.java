@@ -613,7 +613,7 @@ public class FileUtil {
         return dir;
     }
 
-	public static MusicDirectory.Entry lookupChild(Context context, MusicDirectory.Entry entry, boolean allowDir) {
+	public static synchronized MusicDirectory.Entry lookupChild(Context context, MusicDirectory.Entry entry, boolean allowDir) {
 		// Initialize lookupMap if first time called
 		String lookupName = Util.getCacheName(context, "entryLookup");
 		if(entryLookup == null) {
