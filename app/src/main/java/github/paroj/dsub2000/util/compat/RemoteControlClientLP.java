@@ -43,6 +43,9 @@ import com.google.common.collect.ImmutableList;
 import java.io.ByteArrayOutputStream;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
 
 import github.paroj.dsub2000.R;
 import github.paroj.dsub2000.activity.SubsonicActivity;
@@ -67,6 +70,11 @@ public class RemoteControlClientLP {
     private static final String ANDROID_AUTOMOTIVE_MEDIA_PACKAGE = "com.android.car.media";
     private static final String ANDROID_AUTOMOTIVE_LAUNCHER_PACKAGE = "com.android.car.carlauncher";
     private final Handler handler = new Handler(Looper.getMainLooper());
+    private final ExecutorService artworkExecutor = Executors.newSingleThreadExecutor(r -> {
+        Thread thread = new Thread(r, "RemoteControlArtwork");
+        thread.setDaemon(true);
+        return thread;
+    });
     private DownloadService service;
     private MediaLibrarySession session;
     private SessionPlayer player;
@@ -74,7 +82,7 @@ public class RemoteControlClientLP {
     private SessionLibrary library;
     private ImageLoader imageLoader;
     private MediaRouter router;
-    private boolean released;
+    private volatile boolean released;
     private final MediaRouter.Callback routeListener = new MediaRouter.Callback() {
         @Override public void onRouteVolumeChanged(MediaRouter router, MediaRouter.RouteInfo route) { refresh(); }
         @Override public void onRouteChanged(MediaRouter router, MediaRouter.RouteInfo route) { refresh(); }
@@ -105,6 +113,7 @@ public class RemoteControlClientLP {
     public void unregister(Context context) {
         released = true;
         handler.removeCallbacksAndMessages(null);
+        artworkExecutor.shutdownNow();
         if (router != null) {
             router.removeCallback(routeListener);
         }
@@ -128,15 +137,36 @@ public class RemoteControlClientLP {
     public void updatePlaylist(List<DownloadFile> playlist) { refresh(); }
 
     public void updateMetadata(Context context, Entry entry) {
-        if (entry != null && imageLoader != null) {
-            imageLoader.loadImage(context, this, entry);
-            updateAlbumArt(entry, imageLoader.getCachedImage(context, entry, false));
-        } else {
-            updateAlbumArt(entry, null);
+        if (released) return;
+        try {
+            artworkExecutor.execute(() -> {
+                if (released) return;
+                if (entry != null && imageLoader != null) {
+                    imageLoader.loadImage(context, this, entry);
+                    encodeAndPostArtwork(entry, imageLoader.getCachedImage(context, entry, false));
+                } else {
+                    encodeAndPostArtwork(entry, null);
+                }
+            });
+        } catch (RejectedExecutionException ignored) {
+            // The service was unregistered while this update was being scheduled.
         }
     }
 
     public void updateAlbumArt(Entry entry, Bitmap bitmap) {
+        if (released) return;
+        try {
+            artworkExecutor.execute(() -> {
+                if (!released) {
+                    encodeAndPostArtwork(entry, bitmap);
+                }
+            });
+        } catch (RejectedExecutionException ignored) {
+            // The service was unregistered while this update was being scheduled.
+        }
+    }
+
+    private void encodeAndPostArtwork(Entry entry, Bitmap bitmap) {
         byte[] artwork = null;
         if (bitmap != null) {
             ByteArrayOutputStream bytes = new ByteArrayOutputStream();
