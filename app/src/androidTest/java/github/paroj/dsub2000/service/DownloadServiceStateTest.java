@@ -1,5 +1,7 @@
 package github.paroj.dsub2000.service;
 
+import android.view.KeyEvent;
+
 import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.rule.ActivityTestRule;
 
@@ -69,6 +71,31 @@ public class DownloadServiceStateTest {
     public void tearDown() {
         onMain(() -> { service.clear(); return null; });
         assertTrue("Remove generated audio", audio.delete());
+    }
+
+    @Test
+    public void mediaButtonWaitsBehindEarlierPlaybackCommands() throws Exception {
+        CountDownLatch started = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        service.postPlaybackCommand(player -> {
+            started.countDown();
+            try {
+                release.await(5, TimeUnit.SECONDS);
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+            }
+        });
+        try {
+            assertTrue(started.await(5, TimeUnit.SECONDS));
+            onMain(() -> {
+                service.handleKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_PAUSE));
+                return null;
+            });
+            assertTrue("The media button bypassed the command queue", service.isPlayWhenReady());
+        } finally {
+            release.countDown();
+        }
+        awaitState(PlayerState.PAUSED);
     }
 
     @Test

@@ -12,6 +12,8 @@ import java.util.AbstractList;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 import github.paroj.dsub2000.activity.SubsonicFragmentActivity;
 import github.paroj.dsub2000.domain.MusicDirectory;
@@ -144,6 +146,39 @@ public class DownloadServiceTest {
 		} finally {
 			Util.setOffline(activity, offline);
 			downloadService.setRepeatMode(repeat);
+		}
+	}
+
+	@Test
+	public void slowQueueSaveDoesNotBlockPlaybackCommands() throws Exception {
+		CountDownLatch saving = new CountDownLatch(1);
+		CountDownLatch release = new CountDownLatch(1);
+		CountDownLatch command = new CountDownLatch(1);
+		DownloadFile file = new DownloadFile(activity, createSong(), false) {
+			@Override public boolean isCompleteFileAvailable() {
+				// Queue persistence checks the file after releasing the service lock.
+				if (!Thread.holdsLock(downloadService) && android.os.Looper.myLooper() != android.os.Looper.getMainLooper()) {
+					saving.countDown();
+					try {
+						release.await(10, TimeUnit.SECONDS);
+					} catch (InterruptedException interrupted) {
+						Thread.currentThread().interrupt();
+					}
+				}
+				return true;
+			}
+		};
+		try {
+			synchronized (downloadService) {
+				downloadService.getSongs().add(file);
+				downloadService.setCurrentPlaying(0, false);
+				downloadService.serializeQueue(false);
+			}
+			assertTrue("Queue writer did not reach the file check", saving.await(5, TimeUnit.SECONDS));
+			downloadService.postPlaybackCommand(player -> command.countDown());
+			assertTrue("Slow storage delayed playback", command.await(2, TimeUnit.SECONDS));
+		} finally {
+			release.countDown();
 		}
 	}
 

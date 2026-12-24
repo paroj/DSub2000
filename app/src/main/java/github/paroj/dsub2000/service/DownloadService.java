@@ -94,6 +94,7 @@ import android.media.audiofx.AudioEffect;
 import android.net.wifi.WifiManager;
 import android.os.Build;
 import android.os.Handler;
+import android.os.HandlerThread;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.PowerManager;
@@ -143,7 +144,6 @@ public class DownloadService extends MediaLibraryService {
 	private RemoteControlClientLP mRemoteControl;
 
 	private final IBinder binder = new SimpleServiceBinder<>(this);
-	private Looper mediaPlayerLooper;
 	private Context playbackContext;
 	private LocalPlayback mediaPlayer;
 	private int audioSessionId;
@@ -165,8 +165,11 @@ public class DownloadService extends MediaLibraryService {
 	private final List<DownloadFile> downloadList = new ArrayList<DownloadFile>();
 	private final List<DownloadFile> backgroundDownloadList = new ArrayList<DownloadFile>();
 	private final List<DownloadFile> toDelete = new ArrayList<DownloadFile>();
-	private final Handler handler = new Handler();
-	private Handler mediaPlayerHandler;
+	// Android services, UI listeners and Media3 run on main. Commands and timed
+	// playback work share one ordered queue, independent of transfers and disk writes.
+	private final Handler mainHandler = new Handler(Looper.getMainLooper());
+	private final HandlerThread playbackThread = new HandlerThread("DownloadService-playback");
+	private Handler playbackWorker;
 	private final DownloadServiceLifecycleSupport lifecycleSupport = new DownloadServiceLifecycleSupport(this);
 	private ShufflePlayBuffer shufflePlayBuffer;
 	private ArtistRadioBuffer artistRadioBuffer;
@@ -216,17 +219,13 @@ public class DownloadService extends MediaLibraryService {
 	private Timer sleepTimer;
 	private int timerDuration;
 	private long timerStart;
-	private boolean runListenersOnInit = false;
 
 	private IntentFilter audioNoisyIntent = new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY);
 	private AudioNoisyReceiver audioNoisyReceiver = null;
 
 	private MediaRouteManager mediaRouter;
 	
-	/**
-	 * Reference to precreated BASTP Object
-	 */
-	private BastpUtil mBastpUtil;
+	private final BastpUtil mBastpUtil = new BastpUtil();
 
 	@Override
 	public void onCreate() {
@@ -256,31 +255,12 @@ public class DownloadService extends MediaLibraryService {
 			}
 		});
 		audioSessionId = mediaPlayer.getAudioSessionId();
-		new Thread(new Runnable() {
-			public void run() {
-				Looper.prepare();
-
-				mBastpUtil = new BastpUtil();
-				effectsController = new AudioEffectsController(DownloadService.this, audioSessionId);
-				if(prefs.getBoolean(Constants.PREFERENCES_EQUALIZER_ON, false)) {
-					getEqualizerController();
-				}
-
-				mediaPlayerLooper = Looper.myLooper();
-				synchronized (DownloadService.this) {
-					mediaPlayerHandler = new Handler(mediaPlayerLooper);
-					if (playerState == STARTED) mediaPlayerHandler.post(progressUpdate);
-				}
-
-				if(runListenersOnInit) {
-					onSongsChanged();
-					onSongProgress();
-					onStateUpdate();
-				}
-
-				Looper.loop();
-			}
-		}, "DownloadService").start();
+		effectsController = new AudioEffectsController(this, audioSessionId);
+		playbackThread.start();
+		playbackWorker = new Handler(playbackThread.getLooper());
+		if (prefs.getBoolean(Constants.PREFERENCES_EQUALIZER_ON, false)) {
+			playbackWorker.post(this::getEqualizerController);
+		}
 
 		audioNoisyReceiver = new AudioNoisyReceiver();
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -316,10 +296,12 @@ public class DownloadService extends MediaLibraryService {
 
 		mediaRouter = new MediaRouteManager(this);
 
-		instance = this;
 		shufflePlayBuffer = new ShufflePlayBuffer(this);
 		artistRadioBuffer = new ArtistRadioBuffer(this);
-		lifecycleSupport.onCreate();
+		synchronized (this) {
+			lifecycleSupport.onCreate(playbackWorker);
+			instance = this;
+		}
 	}
 
 	@Override
@@ -381,6 +363,9 @@ public class DownloadService extends MediaLibraryService {
 			sleepTimer.purge();
 		}
 		lifecycleSupport.onDestroy();
+		playbackWorker.removeCallbacksAndMessages(null);
+		playbackWorker.post(effectsController::release);
+		playbackThread.quitSafely();
 		cleanupExecutor.shutdownNow();
 
 		try {
@@ -393,13 +378,11 @@ public class DownloadService extends MediaLibraryService {
 		}
 
 		mediaPlayer.release();
-		mediaPlayerLooper.quit();
 		shufflePlayBuffer.shutdown();
 		artistRadioBuffer.shutdown();
 		if (wifiLock != null && wifiLock.isHeld()) {
 			wifiLock.release();
 		}
-		effectsController.release();
 		if (mRemoteControl != null) {
 			mRemoteControl.unregister(this);
 			mRemoteControl = null;
@@ -440,7 +423,7 @@ public class DownloadService extends MediaLibraryService {
 	}
 	void runBoundCommand(Intent intent, Runnable release) {
 		lifecycleSupport.onStart(intent);
-		lifecycleSupport.post(() -> handler.postDelayed(release, 5000));
+		lifecycleSupport.post(() -> mainHandler.postDelayed(release, 5000));
 	}
 
 	public static DownloadService getInstance() {
@@ -485,10 +468,10 @@ public class DownloadService extends MediaLibraryService {
 	}
 
 	public void post(Runnable r) {
-		handler.post(r);
+		mainHandler.post(r);
 	}
 	public void postDelayed(Runnable r, long millis) {
-		handler.postDelayed(r, millis);
+		mainHandler.postDelayed(r, millis);
 	}
 
 	public synchronized void download(InternetRadioStation station) {
@@ -692,7 +675,7 @@ public class DownloadService extends MediaLibraryService {
 
 	private synchronized void restorePrepared(PreparedDownloads batch, List<MusicDirectory.Entry> toDelete, int currentPlayingIndex, int currentPlayingPosition, boolean resumable) {
 		// A user may already have queued music while the saved tracks were being resolved.
-		if (!downloadList.isEmpty()) return;
+		if (lifecycleSupport.isDestroyed() || !downloadList.isEmpty()) return;
 		SharedPreferences prefs = Util.getPreferences(this);
 		RemoteControlState newState = RemoteControlState.values()[prefs.getInt(Constants.PREFERENCES_KEY_CONTROL_MODE, 0)];
 		if(newState != LOCAL) {
@@ -903,7 +886,7 @@ public class DownloadService extends MediaLibraryService {
 		if (!runnable || backgroundPaused || backgroundDownloadList.isEmpty()) {
 			if (service != null) {
 				backgroundService = null;
-				handler.post(service::finishDownloads);
+				mainHandler.post(service::finishDownloads);
 			}
 			return;
 		}
@@ -916,7 +899,7 @@ public class DownloadService extends MediaLibraryService {
 			backgroundStartPending = true;
 			// Serialize starts with pending stops. A quick cancel/requeue must
 			// not let the previous stopSelf() consume the next start request.
-			handler.post(() -> {
+			mainHandler.post(() -> {
 				synchronized (DownloadService.this) {
 					if (backgroundPaused || backgroundDownloadList.isEmpty() || instance != this) {
 						backgroundStartPending = false;
@@ -926,7 +909,7 @@ public class DownloadService extends MediaLibraryService {
 				}
 			});
 		} else {
-			handler.post(() -> {
+			mainHandler.post(() -> {
 				if (getBackgroundService() == service) service.updateProgress(progress);
 			});
 		}
@@ -1199,7 +1182,7 @@ public class DownloadService extends MediaLibraryService {
 				index = 0;
 			}
 		}
-		handler.post(() -> Util.toast(this, R.string.download_playerstate_mobile_disabled));
+		mainHandler.post(() -> Util.toast(this, R.string.download_playerstate_mobile_disabled));
 		return -1;
 	}
 
@@ -1539,7 +1522,7 @@ public class DownloadService extends MediaLibraryService {
 			} else if (playerState == STARTED) {
 				remoteController.stop();
 				setPlayerState(STOPPED);
-				handler.post(() -> mediaRouter.setDefaultRoute());
+				mainHandler.post(() -> mediaRouter.setDefaultRoute());
 			} else if (playerState == PAUSED) {
 				setPlayerState(STOPPED);
 			}
@@ -1708,7 +1691,7 @@ public class DownloadService extends MediaLibraryService {
 		if (mRemoteControl != null) {
 			int index = getCurrentPlayingIndex();
 			int queueSize = size();
-			handler.post(() -> {
+			mainHandler.post(() -> {
 				if (mRemoteControl != null) {
 					mRemoteControl.setPlaybackState(state.getRemoteControlClientPlayState(), index, queueSize);
 				}
@@ -1734,10 +1717,8 @@ public class DownloadService extends MediaLibraryService {
 			scrobbler.scrobble(this, currentPlaying, true, true);
 		}
 
-		if (mediaPlayerHandler != null) {
-			mediaPlayerHandler.removeCallbacks(progressUpdate);
-			if (state == STARTED) mediaPlayerHandler.post(progressUpdate);
-		}
+		playbackWorker.removeCallbacks(progressUpdate);
+		if (state == STARTED) playbackWorker.post(progressUpdate);
 		updateWifiLock();
 		if ((state == PREPARING || state == IDLE) && remoteController != null && remoteController.isNextSupported()) {
 			nextPlayerState = IDLE;
@@ -1764,10 +1745,10 @@ public class DownloadService extends MediaLibraryService {
 	private synchronized void updateProgress() {
 		if (playerState != STARTED) return;
 		// A rapid pause/resume may have posted a new tick while this one waited for the lock.
-		mediaPlayerHandler.removeCallbacks(progressUpdate);
+		playbackWorker.removeCallbacks(progressUpdate);
 		try {
 			onSongProgress(remoteState != LOCAL || getPlayerPosition() < 2000);
-			mediaPlayerHandler.postDelayed(progressUpdate, delayUpdateProgress);
+			playbackWorker.postDelayed(progressUpdate, delayUpdateProgress);
 		} catch (RuntimeException e) {
 			Log.w(TAG, "Failed to update playback position", e);
 		}
@@ -1920,7 +1901,7 @@ public class DownloadService extends MediaLibraryService {
 		remoteState = newState;
 		switch(newState) {
 			case JUKEBOX_SERVER:
-				remoteController = new JukeboxController(this, handler);
+				remoteController = new JukeboxController(this, mainHandler);
 				break;
 			case CHROMECAST: case DLNA:
 				if(ref == null) {
@@ -1972,13 +1953,13 @@ public class DownloadService extends MediaLibraryService {
 				}
 			};
 
-			handler.post(new Runnable() {
+			mainHandler.post(new Runnable() {
 				@Override
 				public void run() {
 					mediaRouter.startScan();
 					RouteInfo info = mediaRouter.getRouteForId(routeId);
 					if(info == null) {
-						handler.postDelayed(delayedReconnect, 2000L);
+						mainHandler.postDelayed(delayedReconnect, 2000L);
 					} else if(newState == RemoteControlState.CHROMECAST) {
 						RemoteController controller = mediaRouter.getRemoteController(info);
 						if(controller != null) {
@@ -2172,7 +2153,7 @@ public class DownloadService extends MediaLibraryService {
 	}
 
 	public Handler getHandler() {
-		return handler;
+		return mainHandler;
 	}
 
 	public void reapplyVolume() {
@@ -2931,7 +2912,7 @@ public class DownloadService extends MediaLibraryService {
 	}
 
 	public void handleKeyEvent(KeyEvent keyEvent) {
-		lifecycleSupport.handleKeyEvent(keyEvent);
+		lifecycleSupport.post(() -> lifecycleSupport.handleKeyEvent(keyEvent));
 	}
 
 	public void addOnSongChangedListener(OnSongChangedListener listener) {
@@ -2940,20 +2921,13 @@ public class DownloadService extends MediaLibraryService {
 	public void addOnSongChangedListener(OnSongChangedListener listener, boolean run) {
 		onSongChangedListeners.addIfAbsent(listener);
 
-		if(run) {
-			if(mediaPlayerHandler != null) {
-				mediaPlayerHandler.post(new Runnable() {
-					@Override
-					public void run() {
-						onSongsChanged();
-						onSongProgress();
-						onStateUpdate();
-						onMetadataUpdate(METADATA_UPDATED_ALL);
-					}
-				});
-			} else {
-				runListenersOnInit = true;
-			}
+		if (run) {
+			playbackWorker.post(() -> {
+				onSongsChanged();
+				onSongProgress();
+				onStateUpdate();
+				onMetadataUpdate(METADATA_UPDATED_ALL);
+			});
 		}
 	}
 	public void removeOnSongChangeListener(OnSongChangedListener listener) {
@@ -2964,7 +2938,7 @@ public class DownloadService extends MediaLibraryService {
 		final long atRevision = revision;
 		final boolean shouldFastForward = shouldFastForward();
 		for (final OnSongChangedListener listener : onSongChangedListeners) {
-			handler.post(new Runnable() {
+			mainHandler.post(new Runnable() {
 				@Override
 				public void run() {
 					if (revision == atRevision && instance != null) {
@@ -2977,20 +2951,13 @@ public class DownloadService extends MediaLibraryService {
 			});
 		}
 
-		if (mediaPlayerHandler != null && !onSongChangedListeners.isEmpty()) {
-			mediaPlayerHandler.post(new Runnable() {
-				@Override
-				public void run() {
-					onSongProgress();
-				}
-			});
-		}
+		if (!onSongChangedListeners.isEmpty()) playbackWorker.post(this::onSongProgress);
 	}
 	private void onSongsChanged() {
 		final long atRevision = revision;
 		final boolean shouldFastForward = shouldFastForward();
 		for (final OnSongChangedListener listener : onSongChangedListeners) {
-			handler.post(new Runnable() {
+			mainHandler.post(new Runnable() {
 				@Override
 				public void run() {
 					if (revision == atRevision && instance != null) {
@@ -3016,7 +2983,7 @@ public class DownloadService extends MediaLibraryService {
 			if (!listener.wantsProgressUpdates()) {
 				continue;
 			}
-			handler.post(new Runnable() {
+			mainHandler.post(new Runnable() {
 				@Override
 				public void run() {
 					if (revision == atRevision && instance != null) {
@@ -3027,7 +2994,7 @@ public class DownloadService extends MediaLibraryService {
 		}
 
 		if(manual) {
-			handler.post(new Runnable() {
+			mainHandler.post(new Runnable() {
 				@Override
 				public void run() {
 					if(mRemoteControl != null) {
@@ -3047,7 +3014,7 @@ public class DownloadService extends MediaLibraryService {
 	private void onStateUpdate() {
 		final long atRevision = revision;
 		for (final OnSongChangedListener listener : onSongChangedListeners) {
-			handler.post(new Runnable() {
+			mainHandler.post(new Runnable() {
 				@Override
 				public void run() {
 					if (revision == atRevision && instance != null) {
@@ -3062,7 +3029,7 @@ public class DownloadService extends MediaLibraryService {
 	}
 	public void onMetadataUpdate(final int updateType) {
 		for (final OnSongChangedListener listener : onSongChangedListeners) {
-			handler.post(new Runnable() {
+			mainHandler.post(new Runnable() {
 				@Override
 				public void run() {
 					if (instance != null) {
@@ -3073,7 +3040,7 @@ public class DownloadService extends MediaLibraryService {
 			});
 		}
 
-		handler.post(new Runnable() {
+		mainHandler.post(new Runnable() {
 			@Override
 			public void run() {
 				if(currentPlaying != null && mRemoteControl != null) {
@@ -3147,15 +3114,7 @@ public class DownloadService extends MediaLibraryService {
 
 	/** Queues the next track in the player once its file is complete and playback has started. */
 	private void queueNextWhenReady() {
-		final Handler worker = mediaPlayerHandler;
-		if (worker != null) {
-			worker.post(new Runnable() {
-				@Override
-				public void run() {
-					queueNextNow();
-				}
-			});
-		}
+		playbackWorker.post(this::queueNextNow);
 	}
 
 	private synchronized void queueNextNow() {
