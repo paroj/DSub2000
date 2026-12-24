@@ -7,6 +7,7 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.ServiceInfo;
 import android.os.Build;
+import android.os.Looper;
 import android.service.notification.StatusBarNotification;
 import android.view.KeyEvent;
 
@@ -138,8 +139,15 @@ public class DownloadServiceNotificationTest {
     private class HeldDownload extends DownloadFile {
         volatile int starts;
         volatile boolean cancelled;
+        volatile boolean estimatedOffMain;
+        volatile boolean estimatedUnderLock;
 
         HeldDownload(Entry song) { super(service, song, false); }
+        @Override public long getEstimatedSize() {
+            estimatedOffMain = Looper.myLooper() != Looper.getMainLooper();
+            estimatedUnderLock |= Thread.holdsLock(service);
+            return super.getEstimatedSize();
+        }
         @Override public boolean isCompleteFileAvailable() { return true; }
         @Override public void download() { cancelled = false; starts++; }
         @Override public void cancelDownload() { cancelled = true; }
@@ -252,6 +260,28 @@ public class DownloadServiceNotificationTest {
         service.resumeBackgroundDownloads();
         await(() -> transfer.starts == 2 && downloadNotification() != null);
         assertEquals(400, partial.length());
+    }
+
+    @Test
+    public void requeueBeforeForegroundStartPublishesOnlyTheNewTransfer() throws Exception {
+        HeldDownload previous = newDownload();
+        transfer = newDownload();
+        onMain(() -> {
+            synchronized (service) {
+                service.getBackgroundDownloads().add(previous);
+                service.checkDownloads();
+                service.clearBackground();
+                service.getBackgroundDownloads().add(transfer);
+                service.checkDownloads();
+            }
+            return null;
+        });
+        await("Expected progress for the replacement transfer", this::downloadNotification,
+                n -> transfer.starts == 1 && n != null
+                        && n.extras.getString(Notification.EXTRA_TEXT).contains(transfer.getSong().getTitle()));
+        assertEquals(0, previous.starts);
+        assertTrue(transfer.estimatedOffMain);
+        assertFalse(transfer.estimatedUnderLock);
     }
 
     @Test

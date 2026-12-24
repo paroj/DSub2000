@@ -204,6 +204,7 @@ public class DownloadService extends MediaLibraryService {
 	private int cachedPosition = 0; // resume position while the player is not live (stopped, preparing, failed)
 	private BackgroundDownloadService backgroundService;
 	private boolean backgroundStartPending;
+	private DownloadProgress pendingProgress;
 	private boolean backgroundPaused;
 	private float volume = 1.0f;
 	private long delayUpdateProgress = DEFAULT_DELAY_UPDATE_PROGRESS;
@@ -854,6 +855,7 @@ public class DownloadService extends MediaLibraryService {
 
 	synchronized void pauseBackgroundDownloads() {
 		backgroundPaused = true;
+		cancelDownloadProgress();
 		backgroundService = null;
 		backgroundStartPending = false;
 		cancelBackgroundTransfer();
@@ -874,37 +876,50 @@ public class DownloadService extends MediaLibraryService {
 		return true;
 	}
 
+	private void cancelDownloadProgress() {
+		if (pendingProgress != null) {
+			playbackWorker.removeCallbacks(pendingProgress);
+			pendingProgress = null;
+		}
+	}
+
 	private void updateBackgroundService(boolean runnable) {
-		BackgroundDownloadService service = backgroundService;
+		cancelDownloadProgress();
 		if (!runnable || backgroundPaused || backgroundDownloadList.isEmpty()) {
-			if (service != null) {
+			if (backgroundService != null) {
+				mainHandler.post(backgroundService::finishDownloads);
 				backgroundService = null;
-				mainHandler.post(service::finishDownloads);
 			}
-			return;
+		} else if (!backgroundStartPending) {
+			pendingProgress = new DownloadProgress();
+			playbackWorker.post(pendingProgress);
+		}
+	}
+
+	/** Snapshot under the queue lock, then do file and notification work without it. */
+	private final class DownloadProgress implements Runnable {
+		private final DownloadFile first = backgroundDownloadList.get(0);
+		private final int count = backgroundDownloadList.size();
+
+		@Override public void run() {
+			Notification progress = Notifications.buildDownloadingNotification(DownloadService.this,
+					first.getSong().getTitle(), first.getEstimatedSize(), count);
+			mainHandler.post(() -> publish(progress));
 		}
 
-		if (backgroundStartPending) return;
-		DownloadFile first = backgroundDownloadList.get(0);
-		Notification progress = Notifications.buildDownloadingNotification(this,
-				first.getSong().getTitle(), first.getEstimatedSize(), backgroundDownloadList.size());
-		if (service == null) {
-			backgroundStartPending = true;
-			// Serialize starts with pending stops. A quick cancel/requeue must
-			// not let the previous stopSelf() consume the next start request.
-			mainHandler.post(() -> {
-				synchronized (DownloadService.this) {
-					if (backgroundPaused || backgroundDownloadList.isEmpty() || instance != this) {
-						backgroundStartPending = false;
-						return;
-					}
-					BackgroundDownloadService.start(this, progress);
-				}
-			});
-		} else {
-			mainHandler.post(() -> {
-				if (getBackgroundService() == service) service.updateProgress(progress);
-			});
+		private void publish(Notification progress) {
+			BackgroundDownloadService service;
+			synchronized (DownloadService.this) {
+				// Cancellation or a newer queue may have superseded a running build.
+				if (pendingProgress != this || instance != DownloadService.this) return;
+				pendingProgress = null;
+				service = backgroundService;
+				backgroundStartPending = service == null;
+			}
+
+			// Serialize starts with pending stops so stopSelf cannot consume a new start.
+			if (service == null) BackgroundDownloadService.start(DownloadService.this, progress);
+			else service.updateProgress(progress);
 		}
 	}
 
