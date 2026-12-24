@@ -1,8 +1,7 @@
 #!/bin/sh
 # android-emulator-runner's heap-size input writes hw.heapSize, which the
-# emulator ignores; the AVD's vm.heapSize is what limits the test process
-# heap. avdmanager gives the API 29 AVD a heap that is too small for the
-# instrumented suite, so raise it before the emulator boots.
+# emulator ignores; vm.heapSize feeds dalvik.vm.heapsize and lets largeHeap
+# processes exceed the default growth limit, so set it before boot.
 set -eu
 
 config="${ANDROID_AVD_HOME}/test.avd/config.ini"

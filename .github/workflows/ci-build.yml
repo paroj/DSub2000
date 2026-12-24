@@ -42,4 +42,6 @@ jobs:
       with:
         api-level: 29
         pre-emulator-launch-script: .github/scripts/set-emulator-heap.sh
-        script: ./gradlew app:connectedFlossDebugAndroidTest
+        script: |
+          .github/scripts/restart-emulator-zygote.sh
+          ./gradlew app:connectedFlossDebugAndroidTest
