@@ -23,6 +23,9 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.TimeUnit;
 
 import github.paroj.dsub2000.util.SilentBackgroundTask;
 
@@ -92,6 +95,66 @@ public class DownloadFileTest {
 			assertEquals(1000, file.getCompleteFile().length());
 			assertEquals(Long.valueOf(1000), file.getContentLength());
 		} finally {
+			file.delete();
+		}
+	}
+
+	@Test
+	public void completedDownloadAndPinWaitForPlaybackToReleaseTheFile() throws Exception {
+		DownloadFile file = partialTrack();
+		try {
+			AudioServer server = new AudioServer();
+			file.setPlaying(true);
+			file.downloadNow(server);
+			assertTrue(file.isWorkDone());
+			assertFalse(file.isCompleteFileAvailable());
+			assertEquals(1000, file.getPartialFile().length());
+			file.setPlaying(false);
+			assertTrue(file.isCompleteFileAvailable());
+
+			DownloadFile pin = new DownloadFile(file.getContext(), file.getSong(), true);
+			pin.setPlaying(true);
+			pin.downloadNow(server);
+			assertTrue(pin.isWorkDone());
+			assertFalse(pin.isSaved());
+			pin.setPlaying(false);
+			assertTrue(pin.isSaved());
+			assertEquals(1000, pin.getSaveFile().length());
+			assertEquals(1, server.attempts);
+		} finally {
+			file.delete();
+		}
+	}
+
+	@Test
+	public void playbackCanReleaseTheFileDuringABlockedTransfer() throws Exception {
+		DownloadFile file = partialTrack();
+		CountDownLatch started = new CountDownLatch(1);
+		CountDownLatch resume = new CountDownLatch(1);
+		AudioServer server = new AudioServer() {
+			@Override public HttpURLConnection getDownloadInputStream(Context context, MusicDirectory.Entry song,
+					long offset, int maxBitrate, SilentBackgroundTask task) throws IOException {
+				started.countDown();
+				try {
+					if (!resume.await(5, TimeUnit.SECONDS)) throw new IOException("Playback did not release file");
+				} catch (InterruptedException interrupted) {
+					throw new IOException(interrupted);
+				}
+				return super.getDownloadInputStream(context, song, offset, maxBitrate, task);
+			}
+		};
+		file.setPlaying(true);
+		FutureTask<Void> transfer = new FutureTask<>(() -> file.downloadNow(server), null);
+		new Thread(transfer).start();
+		try {
+			assertTrue(started.await(5, TimeUnit.SECONDS));
+			file.setPlaying(false);
+			resume.countDown();
+			transfer.get(5, TimeUnit.SECONDS);
+			assertEquals(1000, file.getCompleteFile().length());
+			assertFalse(file.getPartialFile().exists());
+		} finally {
+			resume.countDown();
 			file.delete();
 		}
 	}
