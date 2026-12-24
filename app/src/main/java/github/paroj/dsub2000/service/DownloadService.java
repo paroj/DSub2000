@@ -72,13 +72,11 @@ import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
-import java.util.Timer;
-import java.util.TimerTask;
 import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 
@@ -98,6 +96,7 @@ import android.os.HandlerThread;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.PowerManager;
+import android.os.SystemClock;
 import androidx.mediarouter.media.MediaRouteSelector;
 import androidx.mediarouter.media.MediaRouter;
 import android.util.Log;
@@ -188,8 +187,6 @@ public class DownloadService extends MediaLibraryService {
 	private int currentPlayingIndex = -1;
 	private DownloadFile nextPlaying;
 	private DownloadFile currentDownloading;
-	// A buffer wait must never occupy a worker needed to download its own audio.
-	private static final Executor BUFFER_WAITS = Executors.newSingleThreadExecutor();
 	private BufferTask bufferTask;
 	private volatile PlayerState playerState = IDLE;
 	private volatile PlayerState nextPlayerState = IDLE;
@@ -216,9 +213,9 @@ public class DownloadService extends MediaLibraryService {
 	private final Runnable progressUpdate = this::updateProgress;
 	private BufferProxy proxy;
 
-	private Timer sleepTimer;
+	private final Runnable sleepTimer = this::expireSleepTimer;
 	private int timerDuration;
-	private long timerStart;
+	private long sleepDeadline;
 
 	private IntentFilter audioNoisyIntent = new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY);
 	private AudioNoisyReceiver audioNoisyReceiver = null;
@@ -290,7 +287,6 @@ public class DownloadService extends MediaLibraryService {
 		} catch(Throwable e) {
 			timerDuration = 5;
 		}
-		sleepTimer = null;
 
 		keepScreenOn = prefs.getBoolean(Constants.PREFERENCES_KEY_KEEP_SCREEN_ON, false);
 
@@ -358,10 +354,8 @@ public class DownloadService extends MediaLibraryService {
 		Util.abandonAudioFocus(this);
 
 		if(currentPlaying != null) currentPlaying.setPlaying(false);
-		if(sleepTimer != null){
-			sleepTimer.cancel();
-			sleepTimer.purge();
-		}
+		stopSleepTimer();
+		cancelBufferTask();
 		lifecycleSupport.onDestroy();
 		playbackWorker.removeCallbacksAndMessages(null);
 		playbackWorker.post(effectsController::release);
@@ -388,7 +382,6 @@ public class DownloadService extends MediaLibraryService {
 			mRemoteControl = null;
 		}
 
-		cancelBufferTask();
 		if(remoteController != null) {
 			remoteController.stop();
 			remoteController.shutdown();
@@ -1558,7 +1551,7 @@ public class DownloadService extends MediaLibraryService {
 
 	private synchronized void cancelBufferTask() {
 		if (bufferTask != null) {
-			bufferTask.cancel();
+			playbackWorker.removeCallbacks(bufferTask);
 			bufferTask = null;
 		}
 	}
@@ -2004,7 +1997,7 @@ public class DownloadService extends MediaLibraryService {
 			setPlayerState(DOWNLOADING);
 			if (currentPlaying.isFailedMax()) currentPlaying.resetFailures();
 			bufferTask = new BufferTask(currentPlaying, position);
-			bufferTask.execute();
+			playbackWorker.post(bufferTask);
 			setNextPlaying();
 		} else {
 			// Skip unavailable files directly. The Next command seeks within a single track.
@@ -2099,45 +2092,35 @@ public class DownloadService extends MediaLibraryService {
 		}
 	}
 
-	public void setSleepTimerDuration(int duration){
+	public synchronized void setSleepTimerDuration(int duration) {
 		timerDuration = duration;
 	}
 
-	public void startSleepTimer(){
-		if(sleepTimer != null){
-			sleepTimer.cancel();
-			sleepTimer.purge();
-		}
-
-		sleepTimer = new Timer();
-
-		sleepTimer.schedule(new TimerTask() {
-			@Override
-			public void run() {
-				pause();
-				sleepTimer.cancel();
-				sleepTimer.purge();
-				sleepTimer = null;
-			}
-
-		}, timerDuration * 60 * 1000);
-		timerStart = System.currentTimeMillis();
+	public synchronized void startSleepTimer() {
+		stopSleepTimer();
+		// Use the same monotonic clock as Handler so wall-clock changes cannot move the deadline.
+		sleepDeadline = SystemClock.uptimeMillis() + TimeUnit.MINUTES.toMillis(timerDuration);
+		playbackWorker.postAtTime(sleepTimer, sleepDeadline);
 	}
 
-	public int getSleepTimeRemaining() {
-		return (int) (timerStart + (timerDuration * 60 * 1000) - System.currentTimeMillis()) / 1000;
+	private synchronized void expireSleepTimer() {
+		// A previously dispatched callback may have waited for a restart or cancellation.
+		if (!getSleepTimer() || SystemClock.uptimeMillis() < sleepDeadline) return;
+		sleepDeadline = 0;
+		pause();
 	}
 
-	public void stopSleepTimer() {
-		if(sleepTimer != null){
-			sleepTimer.cancel();
-			sleepTimer.purge();
-		}
-		sleepTimer = null;
+	public synchronized int getSleepTimeRemaining() {
+		return (int) TimeUnit.MILLISECONDS.toSeconds(Math.max(0, sleepDeadline - SystemClock.uptimeMillis()));
 	}
 
-	public boolean getSleepTimer() {
-		return sleepTimer != null;
+	public synchronized void stopSleepTimer() {
+		playbackWorker.removeCallbacks(sleepTimer);
+		sleepDeadline = 0;
+	}
+
+	public synchronized boolean getSleepTimer() {
+		return sleepDeadline != 0;
 	}
 
 	public void setVolume(float volume) {
@@ -3050,14 +3033,14 @@ public class DownloadService extends MediaLibraryService {
 		});
 	}
 
-	private class BufferTask extends SilentBackgroundTask<Void> {
+	/** Poll a growing file without tying up a thread between checks. */
+	private final class BufferTask implements Runnable {
 		private final DownloadFile downloadFile;
 		private final int position;
 		private final long expectedFileSize;
 		private final File partialFile;
 
 		BufferTask(DownloadFile downloadFile, int position) {
-			super(instance, BUFFER_WAITS);
 			this.downloadFile = downloadFile;
 			this.position = position;
 			partialFile = downloadFile.getPartialFile();
@@ -3072,43 +3055,21 @@ public class DownloadService extends MediaLibraryService {
 		}
 
 		@Override
-		public Void doInBackground() throws InterruptedException {
-			while (!bufferComplete()) {
-				Thread.sleep(1000L);
-				if (isCancelled()) return null;
-				if (downloadFile.isFailedMax()) {
-					synchronized (DownloadService.this) {
-						if (bufferTask == this && currentPlaying == downloadFile) {
-							bufferTask = null;
-							handleError(new IOException("Download failed"));
-						}
-					}
-					return null;
-				}
-				if (!downloadFile.isDownloading()) {
-					checkDownloads();
-				}
-			}
+		public void run() {
+			// Storage can be slow. Recheck ownership under the lock after reading the file.
+			boolean ready = downloadFile.isWorkDone() || partialFile.length() >= expectedFileSize;
 			synchronized (DownloadService.this) {
-				if (bufferTask != this) return null;
-				bufferTask = null;
-				doPlay(downloadFile, position, false);
+				if (bufferTask != this || currentPlaying != downloadFile || instance != DownloadService.this) return;
+				if (ready) {
+					bufferTask = null;
+					doPlay(downloadFile, position, false);
+				} else if (downloadFile.isFailedMax()) {
+					handleError(new IOException("Download failed"));
+				} else {
+					if (!downloadFile.isDownloading()) checkDownloads();
+					if (bufferTask == this) playbackWorker.postDelayed(this, 1000);
+				}
 			}
-
-			return null;
-		}
-
-		private boolean bufferComplete() {
-			boolean completeFileAvailable = downloadFile.isWorkDone();
-			long size = partialFile.length();
-
-			Log.i(TAG, "Buffering " + partialFile + " (" + size + "/" + expectedFileSize + ", " + completeFileAvailable + ")");
-			return completeFileAvailable || size >= expectedFileSize;
-		}
-
-		@Override
-		public String toString() {
-			return "BufferTask (" + downloadFile + ")";
 		}
 	}
 

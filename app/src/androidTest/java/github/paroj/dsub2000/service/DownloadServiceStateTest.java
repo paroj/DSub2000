@@ -25,6 +25,7 @@ import java.util.function.Supplier;
 import github.paroj.dsub2000.activity.SubsonicFragmentActivity;
 import github.paroj.dsub2000.domain.MusicDirectory.Entry;
 import github.paroj.dsub2000.domain.PlayerState;
+import github.paroj.dsub2000.util.Constants;
 import github.paroj.dsub2000.util.Util;
 
 import static org.junit.Assert.assertEquals;
@@ -169,6 +170,36 @@ public class DownloadServiceStateTest {
     }
 
     @Test
+    public void restartingAndCancellingSleepTimerInvalidatesOldDeadline() throws Exception {
+        CountDownLatch drained = new CountDownLatch(1);
+        try {
+            service.postPlaybackCommand(player -> {
+                player.setSleepTimerDuration(0);
+                player.startSleepTimer();
+                player.setSleepTimerDuration(1);
+                player.startSleepTimer();
+                player.postPlaybackCommand(ignored -> drained.countDown());
+            });
+            assertTrue(drained.await(5, TimeUnit.SECONDS));
+            assertTrue(service.getSleepTimer());
+            assertTrue(service.getSleepTimeRemaining() > 0);
+            assertTrue(service.isPlayWhenReady());
+            service.stopSleepTimer();
+            assertFalse(service.getSleepTimer());
+            assertEquals(0, service.getSleepTimeRemaining());
+
+            service.setSleepTimerDuration(0);
+            service.startSleepTimer();
+            awaitState(PlayerState.PAUSED);
+            assertFalse(service.getSleepTimer());
+        } finally {
+            service.stopSleepTimer();
+            service.setSleepTimerDuration(Integer.parseInt(Util.getPreferences(service)
+                    .getString(Constants.PREFERENCES_KEY_SLEEP_TIMER_DURATION, "5")));
+        }
+    }
+
+    @Test
     public void temporaryPauseAndSeekSurviveWaitingForDownload() throws Exception {
         assumeTrue(Util.isAllowedToDownload(service));
         AtomicBoolean available = new AtomicBoolean();
@@ -183,12 +214,19 @@ public class DownloadServiceStateTest {
                 service.getSongs().set(0, delayed);
                 service.play(0);
                 assertEquals(PlayerState.DOWNLOADING, service.getPlayerState());
-                service.pause(true);
-                service.seekTo(12000);
-                available.set(true);
             }
             return null;
         });
+        // The first buffer check is queued ahead of this command. Waiting for
+        // bytes must leave the worker free to handle a pause and a seek.
+        CountDownLatch commands = new CountDownLatch(1);
+        service.postPlaybackCommand(player -> {
+            player.pause(true);
+            player.seekTo(12000);
+            commands.countDown();
+        });
+        assertTrue(commands.await(5, TimeUnit.SECONDS));
+        available.set(true);
         awaitState(PlayerState.PAUSED_TEMP);
         assertEquals(12000, position(), 200);
         assertPositionHeld();
