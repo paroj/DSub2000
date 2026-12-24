@@ -1,5 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <changelog>
+	<release version="5.8.3" versioncode="224" releasedate="24/12/2026">
+		<change>Match the USB output sample rate to the source stream when supported, and show the active output rate in About</change>
+		<change>Keep downloads independent of playback and resume interrupted downloads after service restarts</change>
+		<change>Restore artist biographies when browsing the Library by folder</change>
+		<change>Fix playback staying silent or failing to resume after another app takes audio focus</change>
+		<change>Fix play, pause, seek and queue restore actions being lost or applied out of order</change>
+		<change>Fix playback stalling when background downloads are busy or the server is unreachable</change>
+		<change>Fix offline queues resuming the wrong track after tracks are removed</change>
+		<change>Fix resumed downloads retrying indefinitely and incomplete audio being accepted</change>
+		<change>Fix misdecoded offline tags showing the wrong artist, album or title</change>
+		<change>Fix freezes and crashes from artwork loading, password decryption and progress updates on slow devices</change>
+		<change>Fix download notifications and foreground downloads on Android 10 and newer</change>
+		<change>Fix artist rows collapsing when no image is available and align Library artist cache indicators</change>
+	</release>
 	<release version="5.8.2" versioncode="223" releasedate="04/12/2026">
 		<change>Show artist images in artist lists</change>
 		<change>Show each song's own embedded cover art on servers that provide per-song art</change>
