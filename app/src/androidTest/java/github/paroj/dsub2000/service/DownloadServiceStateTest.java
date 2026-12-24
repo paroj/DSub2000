@@ -15,6 +15,7 @@ import java.io.FileOutputStream;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.Collections;
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -72,6 +73,58 @@ public class DownloadServiceStateTest {
     public void tearDown() {
         onMain(() -> { service.clear(); return null; });
         assertTrue("Remove generated audio", audio.delete());
+    }
+
+    private static class Listener implements DownloadService.OnSongChangedListener {
+        List<DownloadFile> queue;
+        boolean metadata;
+        boolean staleProgress;
+
+        @Override public void onSongChanged(DownloadFile file, int index, boolean seek) {}
+        @Override public void onSongsChanged(List<DownloadFile> songs, DownloadFile file, int index, boolean seek) {
+            queue = songs;
+        }
+        @Override public void onSongProgress(DownloadFile file, int position, Integer duration, boolean seekable) {
+            if (file == null && duration != null && duration > 0) staleProgress = true;
+        }
+        @Override public void onStateUpdate(DownloadFile file, PlayerState state) {}
+        @Override public void onMetadataUpdate(Entry entry, int field) { metadata = true; }
+    }
+
+    @Test
+    public void detachedListenerSkipsPendingMetadataAndOldProgressDoesNotFollowClear() {
+        Listener detached = new Listener();
+        Listener active = new Listener();
+        onMain(() -> {
+            service.addOnSongChangedListener(detached);
+            service.onMetadataUpdate();
+            service.removeOnSongChangeListener(detached);
+            service.addOnSongChangedListener(active);
+            service.seekTo(5000);
+            service.clear();
+            return null;
+        });
+        onMain(() -> { service.removeOnSongChangeListener(active); return null; });
+        assertFalse(detached.metadata);
+        assertFalse(active.staleProgress);
+        assertTrue(active.metadata);
+    }
+
+    @Test
+    public void backgroundQueueChangesDoNotSuppressPlaybackQueueSnapshot() {
+        Listener listener = new Listener();
+        onMain(() -> {
+            service.addOnSongChangedListener(listener);
+            service.shuffle();
+            service.clearBackground();
+            return null;
+        });
+        onMain(() -> {
+            service.removeOnSongChangeListener(listener);
+            service.clear();
+            return null;
+        });
+        assertEquals(1, listener.queue.size());
     }
 
     @Test

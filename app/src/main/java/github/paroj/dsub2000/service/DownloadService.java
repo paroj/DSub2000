@@ -183,7 +183,7 @@ public class DownloadService extends MediaLibraryService {
 	private final AtomicBoolean cleanupScheduled = new AtomicBoolean();
 	private final Scrobbler scrobbler = new Scrobbler();
 	private RemoteController remoteController;
-	private DownloadFile currentPlaying;
+	private volatile DownloadFile currentPlaying;
 	private int currentPlayingIndex = -1;
 	private DownloadFile nextPlaying;
 	private DownloadFile currentDownloading;
@@ -194,7 +194,7 @@ public class DownloadService extends MediaLibraryService {
 	private boolean shufflePlay;
 	private boolean artistRadio;
 	private final CopyOnWriteArrayList<OnSongChangedListener> onSongChangedListeners = new CopyOnWriteArrayList<>();
-	private long revision;
+	private volatile long revision;
 	private static volatile DownloadService instance;
 	private String suggestedPlaylistName;
 	private String suggestedPlaylistId;
@@ -1026,6 +1026,7 @@ public class DownloadService extends MediaLibraryService {
 
 		reset();
 		downloadList.clear();
+		revision++;
 		onSongsChanged();
 		if (currentDownloading != null && !backgroundDownloadList.contains(currentDownloading)) {
 			currentDownloading.cancelDownload();
@@ -2932,72 +2933,75 @@ public class DownloadService extends MediaLibraryService {
 		onSongChangedListeners.remove(listener);
 	}
 
+	// One main-thread dispatch per event. A listener can detach or playback can
+	// switch tracks while the event waits in the main queue.
+	private void postToListeners(DownloadFile track, Consumer<OnSongChangedListener> event) {
+		var listeners = onSongChangedListeners.iterator();
+		mainHandler.post(() -> {
+			while (listeners.hasNext()) {
+				if (instance != this || currentPlaying != track) return;
+				OnSongChangedListener listener = listeners.next();
+				if (onSongChangedListeners.contains(listener)) event.accept(listener);
+			}
+		});
+	}
+
 	private void onSongChanged() {
-		final long atRevision = revision;
-		final boolean shouldFastForward = shouldFastForward();
-		for (final OnSongChangedListener listener : onSongChangedListeners) {
-			mainHandler.post(new Runnable() {
-				@Override
-				public void run() {
-					if (revision == atRevision && instance != null) {
-						listener.onSongChanged(currentPlaying, currentPlayingIndex, shouldFastForward);
-
-						MusicDirectory.Entry entry = currentPlaying != null ? currentPlaying.getSong() : null;
-						listener.onMetadataUpdate(entry, METADATA_UPDATED_ALL);
-					}
-				}
-			});
-		}
-
+		DownloadFile track = currentPlaying;
+		int index = currentPlayingIndex;
+		boolean fastForward = shouldFastForward();
+		postToListeners(track, listener -> {
+			listener.onSongChanged(track, index, fastForward);
+			listener.onMetadataUpdate(track != null ? track.getSong() : null, METADATA_UPDATED_ALL);
+		});
 		if (!onSongChangedListeners.isEmpty()) playbackWorker.post(this::onSongProgress);
 	}
+
+	// Queue edits can change the selection later in the same synchronized operation.
+	// Take one snapshot after the edit, independent of background download revisions.
+	private final Runnable queueUpdate = this::publishQueue;
+
 	private void onSongsChanged() {
-		final long atRevision = revision;
-		final boolean shouldFastForward = shouldFastForward();
-		for (final OnSongChangedListener listener : onSongChangedListeners) {
-			mainHandler.post(new Runnable() {
-				@Override
-				public void run() {
-					if (revision == atRevision && instance != null) {
-						listener.onSongsChanged(downloadList, currentPlaying, currentPlayingIndex, shouldFastForward);
-					}
-				}
-			});
+		mainHandler.removeCallbacks(queueUpdate);
+		mainHandler.post(queueUpdate);
+	}
+
+	private void publishQueue() {
+		if (instance != this) return;
+		List<DownloadFile> songs;
+		DownloadFile track;
+		int index;
+		boolean fastForward;
+		synchronized (this) {
+			songs = Collections.unmodifiableList(new ArrayList<>(downloadList));
+			track = currentPlaying;
+			index = currentPlayingIndex;
+			fastForward = shouldFastForward();
+		}
+		for (OnSongChangedListener listener : onSongChangedListeners) {
+			listener.onSongsChanged(songs, track, index, fastForward);
 		}
 	}
 
 	private void onSongProgress() {
 		onSongProgress(true);
 	}
+
 	private synchronized void onSongProgress(boolean manual) {
-		final long atRevision = revision;
-		final Integer duration = getPlayerDuration();
-		final boolean isSeekable = isSeekable();
-		final int position = getPlayerPosition();
-		final int index = getCurrentPlayingIndex();
-		final int queueSize = size();
+		DownloadFile track = currentPlaying;
+		Integer duration = getPlayerDuration();
+		boolean seekable = isSeekable();
+		int position = getPlayerPosition();
+		postToListeners(track, listener -> {
+			if (listener.wantsProgressUpdates()) listener.onSongProgress(track, position, duration, seekable);
+		});
 
-		for (final OnSongChangedListener listener : onSongChangedListeners) {
-			if (!listener.wantsProgressUpdates()) {
-				continue;
-			}
-			mainHandler.post(new Runnable() {
-				@Override
-				public void run() {
-					if (revision == atRevision && instance != null) {
-						listener.onSongProgress(currentPlaying, position, duration, isSeekable);
-					}
-				}
-			});
-		}
-
-		if(manual) {
-			mainHandler.post(new Runnable() {
-				@Override
-				public void run() {
-					if(mRemoteControl != null) {
-						mRemoteControl.setPlaybackState(playerState.getRemoteControlClientPlayState(), index, queueSize);
-					}
+		if (manual) {
+			int index = getCurrentPlayingIndex();
+			int queueSize = size();
+			mainHandler.post(() -> {
+				if (instance == this && currentPlaying == track && mRemoteControl != null) {
+					mRemoteControl.setPlaybackState(playerState.getRemoteControlClientPlayState(), index, queueSize);
 				}
 			});
 		}
@@ -3010,40 +3014,21 @@ public class DownloadService extends MediaLibraryService {
 		}
 	}
 	private void onStateUpdate() {
-		final long atRevision = revision;
-		for (final OnSongChangedListener listener : onSongChangedListeners) {
-			mainHandler.post(new Runnable() {
-				@Override
-				public void run() {
-					if (revision == atRevision && instance != null) {
-						listener.onStateUpdate(currentPlaying, playerState);
-					}
-				}
-			});
-		}
+		DownloadFile track = currentPlaying;
+		postToListeners(track, listener -> listener.onStateUpdate(track, playerState));
 	}
+
 	public void onMetadataUpdate() {
 		onMetadataUpdate(METADATA_UPDATED_ALL);
 	}
-	public void onMetadataUpdate(final int updateType) {
-		for (final OnSongChangedListener listener : onSongChangedListeners) {
-			mainHandler.post(new Runnable() {
-				@Override
-				public void run() {
-					if (instance != null) {
-						MusicDirectory.Entry entry = currentPlaying != null ? currentPlaying.getSong() : null;
-						listener.onMetadataUpdate(entry, updateType);
-					}
-				}
-			});
-		}
 
-		mainHandler.post(new Runnable() {
-			@Override
-			public void run() {
-				if(currentPlaying != null && mRemoteControl != null) {
-					mRemoteControl.metadataChanged(currentPlaying.getSong());
-				}
+	public void onMetadataUpdate(int updateType) {
+		DownloadFile track = currentPlaying;
+		MusicDirectory.Entry entry = track != null ? track.getSong() : null;
+		postToListeners(track, listener -> listener.onMetadataUpdate(entry, updateType));
+		mainHandler.post(() -> {
+			if (instance == this && currentPlaying == track && entry != null && mRemoteControl != null) {
+				mRemoteControl.metadataChanged(entry);
 			}
 		});
 	}
