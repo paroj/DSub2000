@@ -92,7 +92,6 @@ import github.paroj.dsub2000.util.Sliders;
 import github.paroj.dsub2000.util.Util;
 
 import static github.paroj.dsub2000.domain.MusicDirectory.Entry;
-import static github.paroj.dsub2000.domain.PlayerState.*;
 import github.paroj.dsub2000.util.*;
 import github.paroj.dsub2000.view.AutoRepeatButton;
 import java.util.ArrayList;
@@ -327,10 +326,7 @@ public class NowPlayingFragment extends SubsonicFragment implements OnGestureLis
 		stopButton.setOnClickListener(view -> sendCommand(DownloadService::stop));
 		startButton.setOnClickListener(view -> {
 			warnIfStorageUnavailable();
-			sendCommand(service -> {
-				if (service.getPlayerState() == IDLE) service.play();
-				else service.start();
-			});
+			sendCommand(DownloadService::start);
 		});
 
 		repeatButton.setOnClickListener(new View.OnClickListener() {
