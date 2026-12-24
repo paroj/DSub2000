@@ -154,19 +154,15 @@ final class LocalPlayback {
     }
 
     void release() {
-        execute(() -> {
-            released = true;
-            handler.removeCallbacksAndMessages(null);
-            player.release();
-        });
+        released = true;
+        handler.removeCallbacksAndMessages(null);
+        player.release();
     }
 
     private void execute(Runnable action) {
-        if (Looper.myLooper() == handler.getLooper()) {
-            if (!released) action.run();
-        } else {
-            handler.post(() -> { if (!released) action.run(); });
-        }
+        // A main-thread pause or stop must not overtake a prepare posted by the
+        // service worker. Submit commands from both threads to the same FIFO.
+        handler.post(() -> { if (!released) action.run(); });
     }
 
     private Source source(DownloadFile file, String uri, float gain) {

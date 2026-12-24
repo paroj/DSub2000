@@ -25,6 +25,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import github.paroj.dsub2000.domain.MusicDirectory.Entry;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
@@ -100,7 +101,15 @@ public class LocalPlaybackTest {
                     ready.countDown();
                 }
             });
-            playback.prepare(song, audio.getPath(), 2000, true, 1f, 1.5f);
+            // The worker has submitted prepare, but the main looper has not run it yet.
+            Thread worker = new Thread(() -> playback.prepare(song, audio.getPath(), 2000, true, 1f, 1.5f));
+            worker.start();
+            try {
+                worker.join(2000);
+            } catch (InterruptedException interrupted) {
+                throw new AssertionError(interrupted);
+            }
+            assertFalse("Prepare was posted", worker.isAlive());
             playback.pause();
         });
         assertTrue(ready.await(10, TimeUnit.SECONDS));
