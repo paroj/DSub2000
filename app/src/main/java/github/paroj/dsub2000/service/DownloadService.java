@@ -187,7 +187,7 @@ public class DownloadService extends MediaLibraryService {
 	private DownloadFile currentDownloading;
 	// A buffer wait must never occupy a worker needed to download its own audio.
 	private static final Executor BUFFER_WAITS = Executors.newSingleThreadExecutor();
-	private SilentBackgroundTask bufferTask;
+	private BufferTask bufferTask;
 	private volatile PlayerState playerState = IDLE;
 	private PlayerState nextPlayerState = IDLE;
 	private boolean removePlayed;
@@ -1339,8 +1339,7 @@ public class DownloadService extends MediaLibraryService {
 		cachedPosition = position;
 		setCurrentPlaying(index, start);
 		if (remoteState == LOCAL) {
-			bufferAndPlay(position, start);
-			setNextPlaying();
+			bufferAndPlay(position);
 		} else {
 			remoteController.prepareTrack(index, currentPlaying, start, position / 1000);
 		}
@@ -1365,9 +1364,14 @@ public class DownloadService extends MediaLibraryService {
 		try {
 			if (remoteState != LOCAL) {
 				remoteController.changePosition(position / 1000);
-			} else {
+			} else if (playerState == DOWNLOADING) {
+				cancelBufferTask();
+				cachedPosition = position;
+				bufferAndPlay(position);
+				return;
+			} else if (!playerState.needsPreparation()) {
 				if(proxy != null && currentPlaying.isCompleteFileAvailable()) {
-					doPlay(currentPlaying, position, playerState == STARTED, true);
+					doPlay(currentPlaying, position, true);
 					return;
 				}
 
@@ -2096,31 +2100,24 @@ public class DownloadService extends MediaLibraryService {
 		mediaRouter.stopScan();
 	}
 
-	private synchronized void bufferAndPlay() {
-		bufferAndPlay(0);
-	}
-	private synchronized void bufferAndPlay(int position) {
-		bufferAndPlay(position, true);
-	}
-	private synchronized void bufferAndPlay(int position, boolean start) {
-		if(!currentPlaying.isCompleteFileAvailable() && !currentPlaying.isStream()) {
-			if(Util.isAllowedToDownload(this)) {
-				mediaPlayer.reset();
-
-				// A new playback request can retry a track that exhausted its automatic retries.
-				if (currentPlaying.isFailedMax()) currentPlaying.resetFailures();
-				cachedPosition = position;
-				bufferTask = new BufferTask(currentPlaying, position, start);
-				bufferTask.execute();
-			} else {
-				next(false, start);
-			}
+	private void bufferAndPlay(int position) {
+		if (currentPlaying.isCompleteFileAvailable() || currentPlaying.isStream()) {
+			doPlay(currentPlaying, position, false);
+		} else if (Util.isAllowedToDownload(this)) {
+			mediaPlayer.reset();
+			// Publish before dispatch so a cancelled worker cannot undo a later stop.
+			setPlayerState(DOWNLOADING);
+			if (currentPlaying.isFailedMax()) currentPlaying.resetFailures();
+			bufferTask = new BufferTask(currentPlaying, position);
+			bufferTask.execute();
+			setNextPlaying();
 		} else {
-			doPlay(currentPlaying, position, start, false);
+			// Skip unavailable files directly. The Next command seeks within a single track.
+			openTrack(getNextPlayingIndex(), localReadyState, 0);
 		}
 	}
 
-	private synchronized void doPlay(final DownloadFile downloadFile, final int position, final boolean start, final boolean fromSeek) {
+	private void doPlay(DownloadFile downloadFile, int position, boolean fromSeek) {
 		if (downloadFile != currentPlaying || remoteState != LOCAL) return;
 		try {
 			String dataSource;
@@ -3177,14 +3174,12 @@ public class DownloadService extends MediaLibraryService {
 		private final int position;
 		private final long expectedFileSize;
 		private final File partialFile;
-		private final boolean start;
 
-		public BufferTask(DownloadFile downloadFile, int position, boolean start) {
+		BufferTask(DownloadFile downloadFile, int position) {
 			super(instance, BUFFER_WAITS);
 			this.downloadFile = downloadFile;
 			this.position = position;
 			partialFile = downloadFile.getPartialFile();
-			this.start = start;
 
 			// Calculate roughly how many bytes BUFFER_LENGTH_SECONDS corresponds to.
 			int bitRate = downloadFile.getBitRate();
@@ -3197,14 +3192,13 @@ public class DownloadService extends MediaLibraryService {
 
 		@Override
 		public Void doInBackground() throws InterruptedException {
-			setPlayerState(DOWNLOADING);
-
 			while (!bufferComplete()) {
 				Thread.sleep(1000L);
 				if (isCancelled()) return null;
 				if (downloadFile.isFailedMax()) {
 					synchronized (DownloadService.this) {
-						if (!isCancelled() && currentPlaying == downloadFile) {
+						if (bufferTask == this && currentPlaying == downloadFile) {
+							bufferTask = null;
 							handleError(new IOException("Download failed"));
 						}
 					}
@@ -3215,7 +3209,9 @@ public class DownloadService extends MediaLibraryService {
 				}
 			}
 			synchronized (DownloadService.this) {
-				if (!isCancelled()) doPlay(downloadFile, position, start, false);
+				if (bufferTask != this) return null;
+				bufferTask = null;
+				doPlay(downloadFile, position, false);
 			}
 
 			return null;

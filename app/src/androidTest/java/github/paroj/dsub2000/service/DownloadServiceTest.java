@@ -112,6 +112,23 @@ public class DownloadServiceTest {
 		}
 	}
 
+	@Test
+	public void unavailableSingleTrackDoesNotSeekOrLeavePlayPending() {
+		boolean offline = Util.isOffline(activity);
+		try {
+			Util.setOffline(activity, true);
+			queueSongs(createSongs(1), false);
+			assertTrue(downloadService.getCurrentPlaying().getSaveFile().delete());
+			downloadService.start();
+			assertEquals(IDLE, downloadService.getPlayerState());
+			assertEquals(0, downloadService.getCachedPosition());
+			assertFalse(downloadService.isPlayWhenReady());
+			assertFalse(downloadService.isResumptionAllowed());
+		} finally {
+			Util.setOffline(activity, offline);
+		}
+	}
+
 	@Test(timeout = 10000)
 	public void repeatAllStopsAfterOnePassOverMissingTracks() {
 		boolean offline = Util.isOffline(activity);

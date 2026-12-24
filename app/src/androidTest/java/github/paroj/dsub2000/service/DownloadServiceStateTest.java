@@ -16,17 +16,20 @@ import java.util.Collections;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 
 import github.paroj.dsub2000.activity.SubsonicFragmentActivity;
 import github.paroj.dsub2000.domain.MusicDirectory.Entry;
 import github.paroj.dsub2000.domain.PlayerState;
+import github.paroj.dsub2000.util.Util;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assume.assumeTrue;
 
 /** Pins the externally visible local playback states, including back-to-back transport commands. */
 public class DownloadServiceStateTest {
@@ -135,6 +138,32 @@ public class DownloadServiceStateTest {
         onMain(() -> { service.start(); service.pause(); return null; });
         Thread.sleep(800);
         assertEquals(PlayerState.PAUSED, onMain(service::getPlayerState));
+        assertPositionHeld();
+    }
+
+    @Test
+    public void temporaryPauseAndSeekSurviveWaitingForDownload() throws Exception {
+        assumeTrue(Util.isAllowedToDownload(service));
+        AtomicBoolean available = new AtomicBoolean();
+        // Hold the existing local file back until the commands have been issued.
+        DownloadFile delayed = new DownloadFile(service, service.getCurrentPlaying().getSong(), false) {
+            @Override public boolean isCompleteFileAvailable() { return available.get(); }
+            @Override public boolean isWorkDone() { return available.get(); }
+            @Override public void download(boolean highPerformanceWifi) { }
+        };
+        onMain(() -> {
+            synchronized (service) {
+                service.getSongs().set(0, delayed);
+                service.play(0);
+                assertEquals(PlayerState.DOWNLOADING, service.getPlayerState());
+                service.pause(true);
+                service.seekTo(12000);
+                available.set(true);
+            }
+            return null;
+        });
+        awaitState(PlayerState.PAUSED_TEMP);
+        assertEquals(12000, position(), 200);
         assertPositionHeld();
     }
 
