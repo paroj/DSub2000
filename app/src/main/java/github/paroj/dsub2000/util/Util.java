@@ -1440,8 +1440,7 @@ public final class Util {
 					if(downloadService.isRemoteEnabled()) {
 						return;
 					}
-					PlayerState state = downloadService.getPlayerState();
-					if(state != PlayerState.STARTED && state != PlayerState.PREPARING) {
+					if (!downloadService.isPlayWhenReady()) {
 						return;
 					}
 					Log.i(TAG, "Temporary loss of focus");
@@ -1474,7 +1473,7 @@ public final class Util {
 					if(restoreVolume) {
 						fadeVolume(downloadService, NORMAL_VOLUME, FADE_IN_DURATION_MS, null);
 					}
-					if(resume) {
+					if (resume && downloadService.isPlayWhenReady()) {
 						downloadService.start();
 					}
 				} else if(focusChange == AudioManager.AUDIOFOCUS_LOSS && !downloadService.isRemoteEnabled()) {

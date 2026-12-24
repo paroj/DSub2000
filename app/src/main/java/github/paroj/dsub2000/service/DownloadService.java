@@ -147,7 +147,9 @@ public class DownloadService extends MediaLibraryService {
 	private Context playbackContext;
 	private LocalPlayback mediaPlayer;
 	private int audioSessionId;
-	private boolean playWhenReady;
+	// Target once the local decoder is ready. PAUSED_TEMP keeps Media3's play intent
+	// while suppressing actual output until focus returns or the user presses play.
+	private PlayerState localReadyState = PAUSED;
 	/**
 	 * Whether an automatic request (Android Auto, System UI) may resume this queue. It follows
 	 * the user's intent: playing and automatic pauses are resumable, an explicit pause/stop is
@@ -214,7 +216,6 @@ public class DownloadService extends MediaLibraryService {
 	private Timer sleepTimer;
 	private int timerDuration;
 	private long timerStart;
-	private boolean autoPlayStart = false;
 	private boolean runListenersOnInit = false;
 
 	private IntentFilter audioNoisyIntent = new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY);
@@ -245,7 +246,7 @@ public class DownloadService extends MediaLibraryService {
 			}
 			@Override public void onError(DownloadFile file, PlaybackException error) {
 				synchronized (DownloadService.this) {
-					if (remoteState == LOCAL && file == currentPlaying) {
+					if (acceptsLocalEvents(file)) {
 						if (error.getCause() instanceof androidx.media3.exoplayer.source.UnrecognizedInputFormatException) {
 							logUnreadableSource(file);
 						}
@@ -401,10 +402,7 @@ public class DownloadService extends MediaLibraryService {
 			mRemoteControl = null;
 		}
 
-		if(bufferTask != null) {
-			bufferTask.cancel();
-			bufferTask = null;
-		}
+		cancelBufferTask();
 		if(remoteController != null) {
 			remoteController.stop();
 			remoteController.shutdown();
@@ -716,8 +714,7 @@ public class DownloadService extends MediaLibraryService {
 		}
 		boolean canResume = resumable && currentPlayingIndex != -1;
 		if (canResume) {
-			play(currentPlayingIndex, autoPlayStart, currentPlayingPosition);
-			autoPlayStart = false;
+			play(currentPlayingIndex, false, currentPlayingPosition);
 		} else {
 			// Restore the queue and its resume point, but without a current item. Automatic
 			// resumption (Android Auto, System UI) then has nothing to start, while an explicit
@@ -1124,7 +1121,8 @@ public class DownloadService extends MediaLibraryService {
 		}
 		this.currentPlaying = currentPlaying;
 		if(currentPlaying == null) {
-			playWhenReady = false;
+			localReadyState = PAUSED;
+			cachedPosition = 0;
 			currentPlayingIndex = -1;
 			setResumptionAllowed(false);
 			setPlayerState(IDLE);
@@ -1299,16 +1297,9 @@ public class DownloadService extends MediaLibraryService {
 	/** Plays either the current song (resume) or the first/next one in queue. */
 	public synchronized void play() {
 		Util.onUserPlaybackRequested(this);
-		int current = getCurrentPlayingIndex();
-		if (current == -1) {
-			play(0, true);
-		} else if (getCurrentPlaying() == null && cachedPosition > 0) {
-			// A queue restored without a current item keeps its resume point. Automatic
-			// resumption is still refused, but an explicit play continues where the user left off.
-			play(current, true, cachedPosition);
-		} else {
-			play(current, true);
-		}
+		// A restored queue may have a resume point without a live current item.
+		int position = currentPlaying == null && currentPlayingIndex >= 0 ? cachedPosition : 0;
+		play(Math.max(0, currentPlayingIndex), true, position);
 	}
 
 	public synchronized void play(int index) {
@@ -1322,15 +1313,15 @@ public class DownloadService extends MediaLibraryService {
 		play(index, start, 0);
 	}
 	synchronized void play(int index, boolean start, int position) {
+		openTrack(index, start ? STARTED : PAUSED, position);
+	}
+
+	private void openTrack(int index, PlayerState readyState, int position) {
 		playbackError = null;
-		playWhenReady = start;
-		if(start) {
-			setResumptionAllowed(true);
-		}
 		int size = this.size();
-		cachedPosition = 0;
 		if (index < 0 || index >= size) {
-			playWhenReady = false;
+			cachedPosition = 0;
+			setResumptionAllowed(false);
 			reset();
 			if(index >= size && size != 0) {
 				setCurrentPlaying(0, false);
@@ -1338,31 +1329,32 @@ public class DownloadService extends MediaLibraryService {
 				setCurrentPlaying(null, false);
 			}
 			lifecycleSupport.serializeDownloadQueue();
-		} else {
-			setCurrentPlaying(index, start);
-			if (remoteState != LOCAL) {
-				remoteController.prepareTrack(index, currentPlaying, start, position / 1000);
-			}
-			if (remoteState == LOCAL) {
-				bufferAndPlay(position, start);
-				checkDownloads();
-				setNextPlaying();
-			} else {
-				checkDownloads();
-			}
+			return;
 		}
+
+		cancelBufferTask();
+		localReadyState = readyState;
+		boolean start = readyState == STARTED;
+		if (start) setResumptionAllowed(true);
+		cachedPosition = position;
+		setCurrentPlaying(index, start);
+		if (remoteState == LOCAL) {
+			bufferAndPlay(position, start);
+			setNextPlaying();
+		} else {
+			remoteController.prepareTrack(index, currentPlaying, start, position / 1000);
+		}
+		checkDownloads();
 	}
 
-	/** Plays or resumes the playback, depending on the current player state. */
+	/** A temporary pause keeps the session resumable but the button should offer Play. */
+	public synchronized boolean shouldShowPause() {
+		return remoteState == LOCAL ? localReadyState == STARTED : isPlayWhenReady();
+	}
+
 	public synchronized void togglePlayPause() {
-		if (playerState == PAUSED || playerState == PAUSED_TEMP || playerState == COMPLETED || playerState == STOPPED) {
-			start();
-		} else if (playerState == IDLE) {
-			autoPlayStart = true;
-			play();
-		} else if (playerState == STARTED) {
-			pause();
-		}
+		if (shouldShowPause()) pause();
+		else start();
 	}
 
 	public synchronized void seekTo(int position) {
@@ -1436,7 +1428,7 @@ public class DownloadService extends MediaLibraryService {
 				index = size();
 			}
 
-			play(index - 1, playerState != PAUSED && playerState != STOPPED && playerState != IDLE);
+			play(index - 1, isPlayWhenReady());
 		}
 	}
 
@@ -1484,7 +1476,7 @@ public class DownloadService extends MediaLibraryService {
 			nextPlayingIndex++;
 		}
 		if (index != -1 && nextPlayingIndex < size()) {
-			play(nextPlayingIndex, playerState != PAUSED && playerState != STOPPED && playerState != IDLE || forceStart);
+			play(nextPlayingIndex, isPlayWhenReady() || forceStart);
 		}
 	}
 
@@ -1515,22 +1507,17 @@ public class DownloadService extends MediaLibraryService {
 		pause(false, true);
 	}
 	private synchronized void pause(boolean temp, boolean resumable) {
-		if (!temp) {
-			Util.onUserPlaybackPaused(this);
-		}
-		playWhenReady = temp;
-		autoPlayStart = false;
+		if (resumable && !isPlayWhenReady()) return;
+		if (!temp) Util.onUserPlaybackPaused(this);
+		PlayerState paused = temp ? PAUSED_TEMP : PAUSED;
+		localReadyState = paused;
 		setResumptionAllowed(resumable);
 		try {
-			PlayerState paused = temp ? PAUSED_TEMP : PAUSED;
 			if (remoteState == LOCAL) {
-				if (playerState == STARTED || playerState == PREPARING) {
-					// ExoPlayer's events publish PAUSED/PAUSED_TEMP once it has actually paused.
-					mediaPlayer.pause();
-				} else if (playerState == PAUSED || playerState == PAUSED_TEMP) {
-					// Also cancels a play() that is still queued; no player event follows an unchanged state.
-					mediaPlayer.pause();
-					if (playerState != paused) setPlayerState(paused);
+				if (playerState.isReady() || playerState == PREPARING) mediaPlayer.pause();
+				// Changing the reason for an existing pause emits no decoder event.
+				if ((playerState == PAUSED_TEMP || playerState == PAUSED) && playerState != paused) {
+					setPlayerState(paused);
 				}
 			} else if (playerState == STARTED) {
 				remoteController.stop();
@@ -1548,35 +1535,19 @@ public class DownloadService extends MediaLibraryService {
 
 	public synchronized void stop() {
 		Util.onUserPlaybackPaused(this);
-		playWhenReady = false;
-		autoPlayStart = false;
+		localReadyState = PAUSED;
 		setResumptionAllowed(false);
-		if (bufferTask != null) {
-			bufferTask.cancel();
-			bufferTask = null;
-		}
+		cancelBufferTask();
 		try {
 			if (remoteState == LOCAL) {
-				cachedPosition = mediaPlayer.getCurrentPosition();
+				if (playerState.isReady()) cachedPosition = mediaPlayer.getCurrentPosition();
 				mediaPlayer.stop();
 				setPlayerState(STOPPED);
-				return;
-			}
-			if (playerState == STARTED) {
-				if (remoteState != LOCAL) {
-					remoteController.stop();
-					setPlayerState(STOPPED);
-					handler.post(new Runnable() {
-						@Override
-						public void run() {
-							mediaRouter.setDefaultRoute();
-						}
-					});
-				} else {
-					mediaPlayer.pause();
-					setPlayerState(STOPPED);
-				}
-			} else if(playerState == PAUSED) {
+			} else if (playerState == STARTED) {
+				remoteController.stop();
+				setPlayerState(STOPPED);
+				handler.post(() -> mediaRouter.setDefaultRoute());
+			} else if (playerState == PAUSED) {
 				setPlayerState(STOPPED);
 			}
 		} catch(Exception x) {
@@ -1587,33 +1558,39 @@ public class DownloadService extends MediaLibraryService {
 	public synchronized void start() {
 		Util.onUserPlaybackRequested(this);
 		playbackError = null;
-		playWhenReady = true;
-		setResumptionAllowed(true);
 		try {
-			if (remoteState != LOCAL) {
-				remoteController.start();
-			} else {
-				if (playerState == IDLE || playerState == STOPPED || playerState == COMPLETED) {
-					play(getCurrentPlayingIndex(), true, cachedPosition);
-				} else if (playerState != DOWNLOADING) {
-					mediaPlayer.play();
-					applyPlaybackParamsMain();
-				}
-				onStateUpdate();
+			if (playerState == IDLE || (remoteState == LOCAL && playerState.needsPreparation())) {
+				play(Math.max(0, currentPlayingIndex), true, cachedPosition);
 				return;
 			}
-			setPlayerState(STARTED);
+			setResumptionAllowed(true);
+			if (remoteState != LOCAL) {
+				remoteController.start();
+				setPlayerState(STARTED);
+				return;
+			}
+			localReadyState = STARTED;
+			if (playerState != DOWNLOADING) {
+				mediaPlayer.play();
+				applyPlaybackParamsMain();
+			}
+			onStateUpdate();
 		} catch (Exception x) {
 			handleError(x);
 		}
 	}
 
-	public synchronized void reset() {
-		playbackError = null;
+	private synchronized void cancelBufferTask() {
 		if (bufferTask != null) {
 			bufferTask.cancel();
 			bufferTask = null;
 		}
+	}
+
+	public synchronized void reset() {
+		playbackError = null;
+		localReadyState = PAUSED;
+		cancelBufferTask();
 		try {
 			// Only set to idle if it's not being killed to start RemoteController
 			if(remoteState == LOCAL) {
@@ -1680,7 +1657,7 @@ public class DownloadService extends MediaLibraryService {
 	}
 
 	public synchronized boolean isPlayWhenReady() {
-		return currentPlaying != null && (remoteState == LOCAL ? playWhenReady
+		return currentPlaying != null && (remoteState == LOCAL ? localReadyState != PAUSED
 				: remoteController != null && remoteController.isPlayWhenReady());
 	}
 
@@ -2054,12 +2031,6 @@ public class DownloadService extends MediaLibraryService {
 				currentDownloading.cancelDownload();
 			}
 
-			// Cancels current setup tasks
-			if(bufferTask != null && bufferTask.isRunning()) {
-				bufferTask.cancel();
-				bufferTask = null;
-			}
-
 			if(nextPlayerState != IDLE) {
 				setNextPlayerState(IDLE);
 			}
@@ -2134,7 +2105,7 @@ public class DownloadService extends MediaLibraryService {
 	private synchronized void bufferAndPlay(int position, boolean start) {
 		if(!currentPlaying.isCompleteFileAvailable() && !currentPlaying.isStream()) {
 			if(Util.isAllowedToDownload(this)) {
-				reset();
+				mediaPlayer.reset();
 
 				// A new playback request can retry a track that exhausted its automatic retries.
 				if (currentPlaying.isFailedMax()) currentPlaying.resetFailures();
@@ -2181,9 +2152,8 @@ public class DownloadService extends MediaLibraryService {
 			if (!fromSeek) setPlayerState(PREPARING);
 
 			cachedPosition = position;
-			mediaPlayer.prepare(downloadFile, dataSource, position, playWhenReady || autoPlayStart,
+			mediaPlayer.prepare(downloadFile, dataSource, position, localReadyState == STARTED,
 					replayGain(downloadFile), getPlaybackSpeed());
-			autoPlayStart = false;
 			setNextPlaying();
 		} catch (Exception x) {
 			handleError(x);
@@ -2202,28 +2172,30 @@ public class DownloadService extends MediaLibraryService {
 		}
 	}
 
-	private synchronized void onLocalState(DownloadFile file, int state, boolean playWhenReadyNow) {
-		if (remoteState != LOCAL || file != currentPlaying) return;
+	private boolean acceptsLocalEvents(DownloadFile file) {
+		return remoteState == LOCAL && file == currentPlaying
+				&& (playerState == PREPARING || playerState.isReady());
+	}
+
+	private synchronized void onLocalState(DownloadFile file, int state, boolean decoderWantsPlay) {
+		if (!acceptsLocalEvents(file)) return;
 		if (state == Player.STATE_ENDED) {
 			onSongCompleted();
-		} else if (state == Player.STATE_BUFFERING) {
-			// A seek never downgrades the reported state: report PREPARING only for
-			// cold starts, not for transient re-buffers of established playback.
-			if (playerState != PREPARING && playerState != STARTED && playerState != PAUSED && playerState != PAUSED_TEMP) setPlayerState(PREPARING);
-		} else if (state == Player.STATE_READY) {
-			// The service-level playWhenReady flag distinguishes a temporary pause from a user pause.
-			PlayerState updated = playWhenReadyNow ? STARTED : playWhenReady ? PAUSED_TEMP : PAUSED;
-			if (playerState != updated) {
-				setPlayerState(updated);
-				updateRemotePlaylist();
-				lifecycleSupport.serializeDownloadQueue();
-				queueNextWhenReady();
-			}
+			return;
 		}
+		// Preparation is published when opening a source. Seeks and re-buffers keep
+		// the established state. Ignore acknowledgements of superseded commands.
+		if (state != Player.STATE_READY || decoderWantsPlay != (localReadyState == STARTED)
+				|| playerState == localReadyState) return;
+
+		setPlayerState(localReadyState);
+		updateRemotePlaylist();
+		lifecycleSupport.serializeDownloadQueue();
+		queueNextWhenReady();
 	}
 
 	private synchronized void onLocalTransition(DownloadFile previous, DownloadFile current) {
-		if (remoteState != LOCAL || previous != currentPlaying) return;
+		if (!acceptsLocalEvents(previous)) return;
 		onNextStarted(current);
 		applyPlaybackParamsMain();
 		setNextPlaying();
@@ -2340,7 +2312,8 @@ public class DownloadService extends MediaLibraryService {
 	}
 
 	synchronized void handleError(Exception x) {
-		playWhenReady = false;
+		cancelBufferTask();
+		localReadyState = PAUSED;
 		setResumptionAllowed(false);
 		Log.w(TAG, "Media player error: " + x, x);
 		if(mediaPlayer != null) {

@@ -24,6 +24,7 @@ import github.paroj.dsub2000.domain.MusicDirectory.Entry;
 import github.paroj.dsub2000.domain.PlayerState;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 /** Drives the production queue through two cached tracks and checks the native transition. */
@@ -76,6 +77,9 @@ public class DownloadServiceGaplessTest {
             Thread.sleep(20);
         }
         assertTrue("Second track played", sawSecondPlaying);
+        assertEquals(PlayerState.IDLE, onMain(service::getPlayerState));
+        assertFalse(onMain(service::isPlayWhenReady));
+        assertFalse("A finished queue should not restart automatically", onMain(service::isResumptionAllowed));
         // Index 0 is the restart after the queue ends; no other index may appear.
         assertEquals(Arrays.asList(0, 1), indexes.subList(0, 2));
         assertTrue("Queue wraps to start without replaying", indexes.size() <= 3);
