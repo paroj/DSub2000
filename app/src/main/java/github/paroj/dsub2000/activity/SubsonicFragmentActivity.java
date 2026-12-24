@@ -50,6 +50,7 @@ import com.sothree.slidinguppanel.SlidingUpPanelLayout;
 import java.io.File;
 import java.util.Date;
 import java.util.List;
+import java.util.function.Consumer;
 
 import github.paroj.dsub2000.R;
 import github.paroj.dsub2000.domain.MusicDirectory;
@@ -293,99 +294,22 @@ public class SubsonicFragmentActivity extends SubsonicActivity implements Downlo
 			trans.commit();
 		}
 
-		rewindButton = (ImageButton) findViewById(R.id.download_rewind);
-		rewindButton.setOnClickListener(new View.OnClickListener() {
-			@Override
-			public void onClick(View v) {
-				new SilentBackgroundTask<Void>(SubsonicFragmentActivity.this) {
-					@Override
-					protected Void doInBackground() throws Throwable {
-						if (getDownloadService() == null) {
-							return null;
-						}
+		rewindButton = findViewById(R.id.download_rewind);
+		previousButton = findViewById(R.id.download_previous);
+		startButton = findViewById(R.id.download_start);
+		nextButton = findViewById(R.id.download_next);
+		fastforwardButton = findViewById(R.id.download_fastforward);
 
-						getDownloadService().rewind();
-						return null;
-					}
-				}.execute();
-			}
-		});
+		rewindButton.setOnClickListener(v -> sendCommand(DownloadService::rewind));
+		previousButton.setOnClickListener(v -> sendCommand(DownloadService::previous));
+		startButton.setOnClickListener(v -> sendCommand(DownloadService::togglePlayPause));
+		nextButton.setOnClickListener(v -> sendCommand(DownloadService::next));
+		fastforwardButton.setOnClickListener(v -> sendCommand(DownloadService::fastForward));
+	}
 
-		previousButton = (ImageButton) findViewById(R.id.download_previous);
-		previousButton.setOnClickListener(new View.OnClickListener() {
-			@Override
-			public void onClick(View v) {
-				new SilentBackgroundTask<Void>(SubsonicFragmentActivity.this) {
-					@Override
-					protected Void doInBackground() throws Throwable {
-						if(getDownloadService() == null) {
-							return null;
-						}
-
-						getDownloadService().previous();
-						return null;
-					}
-				}.execute();
-			}
-		});
-
-		startButton = (ImageButton) findViewById(R.id.download_start);
-		startButton.setOnClickListener(new View.OnClickListener() {
-			@Override
-			public void onClick(View v) {
-				new SilentBackgroundTask<Void>(SubsonicFragmentActivity.this) {
-					@Override
-					protected Void doInBackground() throws Throwable {
-						PlayerState state = getDownloadService().getPlayerState();
-						if(state == PlayerState.STARTED) {
-							getDownloadService().pause();
-						} else if(state == PlayerState.IDLE) {
-							getDownloadService().play();
-						} else {
-							getDownloadService().start();
-						}
-
-						return null;
-					}
-				}.execute();
-			}
-		});
-
-		nextButton = (ImageButton) findViewById(R.id.download_next);
-		nextButton.setOnClickListener(new View.OnClickListener() {
-			@Override
-			public void onClick(View v) {
-				new SilentBackgroundTask<Void>(SubsonicFragmentActivity.this) {
-					@Override
-					protected Void doInBackground() throws Throwable {
-						if(getDownloadService() == null) {
-							return null;
-						}
-
-						getDownloadService().next();
-						return null;
-					}
-				}.execute();
-			}
-		});
-
-		fastforwardButton = (ImageButton) findViewById(R.id.download_fastforward);
-		fastforwardButton.setOnClickListener(new View.OnClickListener() {
-			@Override
-			public void onClick(View v) {
-				new SilentBackgroundTask<Void>(SubsonicFragmentActivity.this) {
-					@Override
-					protected Void doInBackground() throws Throwable {
-						if (getDownloadService() == null) {
-							return null;
-						}
-
-						getDownloadService().fastForward();
-						return null;
-					}
-				}.execute();
-			}
-		});
+	private void sendCommand(Consumer<DownloadService> command) {
+		DownloadService service = getDownloadService();
+		if (service != null) service.postPlaybackCommand(command);
 	}
 
 	@Override
@@ -1083,7 +1007,8 @@ public class SubsonicFragmentActivity extends SubsonicActivity implements Downlo
 
 	@Override
 	public void onStateUpdate(DownloadFile downloadFile, PlayerState playerState) {
-		int[] attrs = new int[]{(playerState == PlayerState.STARTED) ? R.attr.actionbar_pause : R.attr.actionbar_start};
+		DownloadService service = getDownloadService();
+		int[] attrs = new int[]{service != null && service.shouldShowPause() ? R.attr.actionbar_pause : R.attr.actionbar_start};
 		TypedArray typedArray = this.obtainStyledAttributes(attrs);
 		startButton.setImageResource(typedArray.getResourceId(0, 0));
 		typedArray.recycle();

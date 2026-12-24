@@ -41,7 +41,6 @@ import android.view.KeyEvent;
 import github.paroj.dsub2000.domain.InternetRadioStation;
 import github.paroj.dsub2000.domain.MusicDirectory;
 import github.paroj.dsub2000.domain.PlayerQueue;
-import github.paroj.dsub2000.domain.PlayerState;
 import github.paroj.dsub2000.domain.ServerInfo;
 import github.paroj.dsub2000.util.CacheCleaner;
 import github.paroj.dsub2000.util.Constants;
@@ -435,7 +434,7 @@ public class DownloadServiceLifecycleSupport {
 					break;
 				case RemoteControlClient.FLAG_KEY_MEDIA_PLAY:
 				case KeyEvent.KEYCODE_MEDIA_PLAY:
-					if(downloadService.getPlayerState() != PlayerState.STARTED) {
+					if (!downloadService.shouldShowPause()) {
 						downloadService.start();
 					}
 					break;
