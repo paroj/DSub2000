@@ -139,6 +139,65 @@ public class DownloadServiceStateTest {
     }
 
     @Test
+    public void toggleDuringPreparationCancelsPendingPlay() throws Exception {
+        onMain(() -> {
+            service.play(0, true, 12000);
+            service.togglePlayPause();
+            return null;
+        });
+        awaitState(PlayerState.PAUSED);
+        assertFalse(onMain(service::isPlayWhenReady));
+        assertFalse(onMain(service::isResumptionAllowed));
+        assertEquals(12000, position(), 200);
+        assertPositionHeld();
+    }
+
+    @Test
+    public void temporaryPauseDuringPreparationSuppressesPlaybackUntilResume() throws Exception {
+        onMain(() -> {
+            service.play(0, true, 12000);
+            service.pause(true);
+            return null;
+        });
+        awaitState(PlayerState.PAUSED_TEMP);
+        assertTrue(onMain(service::isPlayWhenReady));
+        assertTrue(onMain(service::isResumptionAllowed));
+        assertPositionHeld();
+        onMain(() -> { service.togglePlayPause(); return null; });
+        awaitState(PlayerState.STARTED);
+    }
+
+    @Test
+    public void focusLossCannotUndoAnExplicitPauseOrStop() throws Exception {
+        onMain(() -> { service.pause(); return null; });
+        awaitState(PlayerState.PAUSED);
+        onMain(() -> { service.pause(true); return null; });
+        assertEquals(PlayerState.PAUSED, onMain(service::getPlayerState));
+        assertFalse(onMain(service::isPlayWhenReady));
+        assertFalse(onMain(service::isResumptionAllowed));
+
+        onMain(() -> { service.stop(); service.pause(true); return null; });
+        assertEquals(PlayerState.STOPPED, onMain(service::getPlayerState));
+        assertFalse(onMain(service::isPlayWhenReady));
+        assertFalse(onMain(service::isResumptionAllowed));
+    }
+
+    @Test
+    public void stopDuringPreparationKeepsRequestedPosition() throws Exception {
+        onMain(() -> {
+            service.play(0, true, 12000);
+            service.stop();
+            service.stop();
+            return null;
+        });
+        assertEquals(PlayerState.STOPPED, onMain(service::getPlayerState));
+        assertEquals(12000, position());
+        onMain(() -> { service.start(); return null; });
+        awaitState(PlayerState.STARTED);
+        assertTrue(position() >= 11900);
+    }
+
+    @Test
     public void stopThenStartResumesPlayback() throws Exception {
         onMain(() -> { service.stop(); return null; });
         awaitState(PlayerState.STOPPED);
