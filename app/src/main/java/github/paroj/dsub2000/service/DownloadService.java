@@ -189,7 +189,7 @@ public class DownloadService extends MediaLibraryService {
 	private static final Executor BUFFER_WAITS = Executors.newSingleThreadExecutor();
 	private BufferTask bufferTask;
 	private volatile PlayerState playerState = IDLE;
-	private PlayerState nextPlayerState = IDLE;
+	private volatile PlayerState nextPlayerState = IDLE;
 	private boolean removePlayed;
 	private boolean shufflePlay;
 	private boolean artistRadio;
@@ -210,7 +210,7 @@ public class DownloadService extends MediaLibraryService {
 
 	private AudioEffectsController effectsController;
 	private RemoteControlState remoteState = LOCAL;
-	private PositionCache positionCache;
+	private final Runnable progressUpdate = this::updateProgress;
 	private BufferProxy proxy;
 
 	private Timer sleepTimer;
@@ -267,7 +267,10 @@ public class DownloadService extends MediaLibraryService {
 				}
 
 				mediaPlayerLooper = Looper.myLooper();
-				mediaPlayerHandler = new Handler(mediaPlayerLooper);
+				synchronized (DownloadService.this) {
+					mediaPlayerHandler = new Handler(mediaPlayerLooper);
+					if (playerState == STARTED) mediaPlayerHandler.post(progressUpdate);
+				}
 
 				if(runListenersOnInit) {
 					onSongsChanged();
@@ -1143,39 +1146,20 @@ public class DownloadService extends MediaLibraryService {
 	}
 
 	synchronized void setNextPlaying() {
-		SharedPreferences prefs = Util.getPreferences(DownloadService.this);
-
-		// Only obey gapless playback for local
-		if(remoteState == LOCAL) {
-			boolean gaplessPlayback = prefs.getBoolean(Constants.PREFERENCES_KEY_GAPLESS_PLAYBACK, true);
-			if (!gaplessPlayback) {
-				resetNext();
-				nextPlaying = null;
-				nextPlayerState = IDLE;
-				return;
-			}
-		}
+		resetNext();
 		setNextPlayerState(IDLE);
+		nextPlaying = null;
+		if (remoteState == LOCAL && !Util.getPreferences(this)
+				.getBoolean(Constants.PREFERENCES_KEY_GAPLESS_PLAYBACK, true)) return;
 
 		int index = getNextPlayingIndex();
-
-		resetNext();
-
-		if(index < size() && index != -1 && index != currentPlayingIndex) {
+		if (index >= 0 && index < size() && index != currentPlayingIndex) {
 			nextPlaying = downloadList.get(index);
-
-			if(remoteState == LOCAL) {
-				queueNextWhenReady();
-			} else if(remoteController != null && remoteController.isNextSupported()) {
-				remoteController.changeNextTrack(nextPlaying);
-			}
-		} else {
-			if(remoteState == LOCAL) {
-				// resetNext();
-			} else if(remoteController != null && remoteController.isNextSupported()) {
-				remoteController.changeNextTrack(nextPlaying);
-			}
-			nextPlaying = null;
+		}
+		if (remoteState == LOCAL) {
+			if (nextPlaying != null) queueNextWhenReady();
+		} else if (remoteController != null && remoteController.isNextSupported()) {
+			remoteController.changeNextTrack(nextPlaying);
 		}
 	}
 
@@ -1484,17 +1468,22 @@ public class DownloadService extends MediaLibraryService {
 		}
 	}
 
-	public void onSongCompleted() {
-		setPlayerStateCompleted();
-		postPlayCleanup();
-		play(getNextPlayingIndex(), true);
+	public synchronized void onSongCompleted() {
+		finishTrack();
+		openTrack(getNextPlayingIndex(), remoteState == LOCAL ? localReadyState : STARTED, 0);
 	}
-	public void onNextStarted(DownloadFile nextPlaying) {
-		setPlayerStateCompleted();
-		postPlayCleanup();
+
+	public synchronized void onNextStarted(DownloadFile nextPlaying) {
+		finishTrack();
 		setCurrentPlaying(nextPlaying, true);
-		setPlayerState(STARTED);
+		setPlayerState(remoteState == LOCAL ? localReadyState : STARTED);
 		setNextPlayerState(IDLE);
+	}
+
+	private void finishTrack() {
+		// Track boundaries are internal. Avoid broadcasting a spurious stop between songs.
+		applyPlayerState(COMPLETED);
+		postPlayCleanup();
 	}
 
 	public synchronized void pause() {
@@ -1713,69 +1702,46 @@ public class DownloadService extends MediaLibraryService {
 		return nextPlayerState;
 	}
 
-	public synchronized void setPlayerState(final PlayerState playerState) {
-		Log.i(TAG, this.playerState.name() + " -> " + playerState.name() + " (" + currentPlaying + ")");
-
-		if (playerState == PAUSED) {
-			lifecycleSupport.serializeDownloadQueue();
-			if(!isPastCutoff()) {
-				checkAddBookmark(true);
-			}
+	public synchronized void setPlayerState(PlayerState state) {
+		Util.broadcastPlaybackStatusChange(this, currentPlaying != null ? currentPlaying.getSong() : null, state);
+		applyPlayerState(state);
+		if (mRemoteControl != null) {
+			int index = getCurrentPlayingIndex();
+			int queueSize = size();
+			handler.post(() -> {
+				if (mRemoteControl != null) {
+					mRemoteControl.setPlaybackState(state.getRemoteControlClientPlayState(), index, queueSize);
+				}
+			});
 		}
+	}
 
-		Util.broadcastPlaybackStatusChange(this, (currentPlaying != null) ? currentPlaying.getSong() : null, playerState);
-
-		this.playerState = playerState;
-
-		if(playerState == STARTED) {
+	private void applyPlayerState(PlayerState state) {
+		Log.i(TAG, playerState.name() + " -> " + state.name() + " (" + currentPlaying + ")");
+		playerState = state;
+		if (state == STARTED) {
 			mediaButtonStarted = false;
 			setResumptionAllowed(true);
 			AudioManager audioManager = (AudioManager) playbackContext.getSystemService(Context.AUDIO_SERVICE);
 			Util.requestAudioFocus(this, audioManager);
-		}
-
-		if(mRemoteControl != null) {
-			final int state = playerState.getRemoteControlClientPlayState();
-			final int index = getCurrentPlayingIndex();
-			final int queueSize = size();
-			handler.post(new Runnable() {
-				@Override
-				public void run() {
-					if(mRemoteControl != null) {
-						mRemoteControl.setPlaybackState(state, index, queueSize);
-					}
-				}
-			});
-		}
-
-		if (playerState == STARTED) {
 			scrobbler.scrobble(this, currentPlaying, false, false);
-		} else if (playerState == COMPLETED) {
+		} else if (state == PAUSED) {
+			lifecycleSupport.serializeDownloadQueue();
+			if (!isPastCutoff()) checkAddBookmark(true);
+		} else if (state == COMPLETED) {
+			// The scrobble request is dispatched asynchronously.
+			if (Util.isScrobblingEnabled(this)) acquireWakelock();
 			scrobbler.scrobble(this, currentPlaying, true, true);
 		}
 
-		if(playerState == STARTED && positionCache == null) {
-			if(remoteState == LOCAL) {
-				positionCache = new LocalPositionCache();
-			} else {
-				positionCache = new PositionCache();
-			}
-			Thread thread = new Thread(positionCache, "PositionCache");
-			thread.start();
-		} else if(playerState != STARTED && positionCache != null) {
-			positionCache.stop();
-			positionCache = null;
+		if (mediaPlayerHandler != null) {
+			mediaPlayerHandler.removeCallbacks(progressUpdate);
+			if (state == STARTED) mediaPlayerHandler.post(progressUpdate);
 		}
-
-
 		updateWifiLock();
-
-		if(remoteController != null && remoteController.isNextSupported()) {
-			if(playerState == PREPARING || playerState == IDLE) {
-				nextPlayerState = IDLE;
-			}
+		if ((state == PREPARING || state == IDLE) && remoteController != null && remoteController.isNextSupported()) {
+			nextPlayerState = IDLE;
 		}
-
 		onStateUpdate();
 	}
 
@@ -1794,68 +1760,16 @@ public class DownloadService extends MediaLibraryService {
 		}
 	}
 
-	public void setPlayerStateCompleted() {
-		setResumptionAllowed(false);
-		if (Util.isScrobblingEnabled(this)) {
-			// The scrobble request is dispatched asynchronously after this method returns.
-			acquireWakelock();
-		}
-
-		Log.i(TAG, this.playerState.name() + " -> " + PlayerState.COMPLETED + " (" + currentPlaying + ")");
-		this.playerState = PlayerState.COMPLETED;
-		updateWifiLock();
-		if(positionCache != null) {
-			positionCache.stop();
-			positionCache = null;
-		}
-		scrobbler.scrobble(this, currentPlaying, true, true);
-
-		onStateUpdate();
-	}
-
-	private class PositionCache implements Runnable {
-		boolean isRunning = true;
-
-		public void stop() {
-			isRunning = false;
-		}
-
-		@Override
-		public void run() {
-			// Stop checking position before the song reaches completion
-			while(isRunning) {
-				try {
-					onSongProgress();
-					Thread.sleep(delayUpdateProgress);
-				}
-				catch(Exception e) {
-					isRunning = false;
-					positionCache = null;
-				}
-			}
-		}
-	}
-	private class LocalPositionCache extends PositionCache {
-		boolean isRunning = true;
-
-		public void stop() {
-			isRunning = false;
-		}
-
-		@Override
-		public void run() {
-			// Stop checking position before the song reaches completion
-			while(isRunning) {
-				try {
-					onSongProgress(getPlayerPosition() < 2000);
-					Thread.sleep(delayUpdateProgress);
-				}
-				catch(Exception e) {
-					Log.w(TAG, "Crashed getting current position", e);
-					isRunning = false;
-					positionCache = null;
-				}
-			}
+	/** Run on the playback worker. A pause or stop removes the next scheduled update. */
+	private synchronized void updateProgress() {
+		if (playerState != STARTED) return;
+		// A rapid pause/resume may have posted a new tick while this one waited for the lock.
+		mediaPlayerHandler.removeCallbacks(progressUpdate);
+		try {
+			onSongProgress(remoteState != LOCAL || getPlayerPosition() < 2000);
+			mediaPlayerHandler.postDelayed(progressUpdate, delayUpdateProgress);
+		} catch (RuntimeException e) {
+			Log.w(TAG, "Failed to update playback position", e);
 		}
 	}
 
@@ -3247,7 +3161,7 @@ public class DownloadService extends MediaLibraryService {
 	private synchronized void queueNextNow() {
 		DownloadFile next = nextPlaying;
 		if (remoteState != LOCAL || next == null || mediaPlayer.isQueued(next) || !next.isWorkDone()
-				|| (playerState != STARTED && playerState != PAUSED)) {
+				|| !playerState.isReady()) {
 			return;
 		}
 		setupNext(next);
