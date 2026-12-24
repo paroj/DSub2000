@@ -24,6 +24,10 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.atomic.AtomicReference;
 
 import android.annotation.SuppressLint;
 import android.content.BroadcastReceiver;
@@ -34,7 +38,6 @@ import android.content.SharedPreferences;
 import android.media.RemoteControlClient;
 import android.os.Build;
 import android.os.Handler;
-import android.os.HandlerThread;
 import android.util.Log;
 import android.view.KeyEvent;
 
@@ -59,14 +62,17 @@ public class DownloadServiceLifecycleSupport {
 	private static final int DEBOUNCE_TIME = 200;
 
 	private final DownloadService downloadService;
-	private final HandlerThread events = new HandlerThread("DownloadServiceLifecycleSupport");
+	// A replacement service must read the queue after its predecessor's last write.
+	// Keep disk work off the playback worker once restoration has finished.
+	private static final ExecutorService QUEUE_IO = Executors.newSingleThreadExecutor(
+			r -> new Thread(r, "DownloadService-queue"));
 	private Handler eventHandler;
 	private BroadcastReceiver ejectEventReceiver;
-	private boolean externalStorageAvailable= true;
+	private volatile boolean externalStorageAvailable = true;
 	private volatile boolean destroyed;
 	private volatile boolean initialized;
 	private long lastPressTime = 0;
-	private SilentBackgroundTask<Void> currentSavePlayQueueTask = null;
+	private final AtomicReference<SilentBackgroundTask<Void>> remoteSave = new AtomicReference<>();
 	private volatile Date lastChange;
 
 	/**
@@ -105,13 +111,19 @@ public class DownloadServiceLifecycleSupport {
 	}
 
 	@SuppressLint("UnspecifiedRegisterReceiverFlag")
-    public void onCreate() {
-		events.start();
-		eventHandler = new Handler(events.getLooper());
-		// Restore first. Commands posted during startup stay queued behind this work.
-		eventHandler.post(() -> {
+	public void onCreate(Handler playbackWorker) {
+		eventHandler = playbackWorker;
+		Future<PlayerQueue> saved = QUEUE_IO.submit(() ->
+				FileUtil.deserialize(downloadService, FILENAME_DOWNLOADS_SER, PlayerQueue.class));
+		// Commands wait behind restoration. Never wait for disk on the main thread.
+		post(() -> {
 			try {
-				deserializeDownloadQueueNow();
+				PlayerQueue state = saved.get();
+				if (destroyed) return;
+				restoreQueue(state);
+			} catch (InterruptedException interrupted) {
+				Thread.currentThread().interrupt();
+				return;
 			} catch (Exception e) {
 				// Media3 may tear down a stale self-start during restoration.
 				// A released player does not mean the saved queue is corrupt.
@@ -230,12 +242,13 @@ public class DownloadServiceLifecycleSupport {
 		}
 	}
 
-	public void onDestroy() {
-		destroyed = true;
+	boolean isDestroyed() {
+		return destroyed;
+	}
+
+	public synchronized void onDestroy() {
 		serializeDownloadQueue();
-		// quitSafely lets the queued serialization above run; quit() would drop it and
-		// leave the saved queue (and its changed timestamp) stale.
-		events.quitSafely();
+		destroyed = true;
 		downloadService.unregisterReceiver(ejectEventReceiver);
 		downloadService.unregisterReceiver(intentReceiver);
 	}
@@ -247,12 +260,10 @@ public class DownloadServiceLifecycleSupport {
 	public void serializeDownloadQueue() {
 		serializeDownloadQueue(true);
 	}
-	public void serializeDownloadQueue(final boolean serializeRemote) {
-		if(!initialized) {
-			return;
+	public synchronized void serializeDownloadQueue(boolean serializeRemote) {
+		if (initialized && !destroyed) {
+			QUEUE_IO.execute(() -> serializeDownloadQueueNow(serializeRemote));
 		}
-
-		eventHandler.post(() -> serializeDownloadQueueNow(serializeRemote));
 	}
 
 	private void serializeDownloadQueueNow(boolean serializeRemote) {
@@ -281,12 +292,7 @@ public class DownloadServiceLifecycleSupport {
 		}
 		// If we are on Subsonic 5.2+, save play queue
 		if(serializeRemote && ServerInfo.canSavePlayQueue(downloadService) && !Util.isOffline(downloadService) && state.songs.size() > 0 && !(state.songs.get(0) instanceof InternetRadioStation)) {
-			// Cancel any currently running tasks
-			if(currentSavePlayQueueTask != null) {
-				currentSavePlayQueueTask.cancel();
-			}
-
-			currentSavePlayQueueTask = new SilentBackgroundTask<Void>(downloadService) {
+			SilentBackgroundTask<Void> task = new SilentBackgroundTask<Void>(downloadService) {
 				@Override
 				protected Void doInBackground() throws Throwable {
 					try {
@@ -325,27 +331,27 @@ public class DownloadServiceLifecycleSupport {
 					} catch (Exception e) {
 						Log.e(TAG, "Failed to save playing queue to server", e);
 					} finally {
-						eventHandler.post(() -> {
-							if (currentSavePlayQueueTask == this) currentSavePlayQueueTask = null;
-						});
+						remoteSave.compareAndSet(this, null);
 					}
 
 					return null;
 				}
 
 			};
-			currentSavePlayQueueTask.execute();
+			SilentBackgroundTask<Void> previous = remoteSave.getAndSet(task);
+			if (previous != null) previous.cancel();
+			task.execute();
 		}
 	}
 
 	public void post(Runnable runnable) {
+		if (destroyed) return;
 		eventHandler.post(() -> {
 			if (!destroyed) runnable.run();
 		});
 	}
 
-	private void deserializeDownloadQueueNow() {
-		PlayerQueue state = FileUtil.deserialize(downloadService, FILENAME_DOWNLOADS_SER, PlayerQueue.class);
+	private void restoreQueue(PlayerQueue state) {
 		if (state == null) {
 			Util.getPreferences(downloadService).edit()
 					.putBoolean(Constants.PREFERENCES_KEY_PLAYBACK_RESUMABLE, false).apply();

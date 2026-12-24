@@ -35,18 +35,20 @@ public class AudioEffectsController {
 		this.audioSessionId = audioSessionId;
     }
 
-	public boolean isAvailable() {
+	public synchronized boolean isAvailable() {
 		return available;
 	}
 
-	public void release() {
+	public synchronized void release() {
+		available = false;
 		if(equalizerController != null) {
 			equalizerController.release();
 		}
 	}
 
-	public EqualizerController getEqualizerController() {
-		if (available && equalizerController == null) {
+	public synchronized EqualizerController getEqualizerController() {
+		if (!available) return null;
+		if (equalizerController == null) {
 			equalizerController = new EqualizerController(context, audioSessionId);
 			if (!equalizerController.isAvailable()) {
 				equalizerController = null;
