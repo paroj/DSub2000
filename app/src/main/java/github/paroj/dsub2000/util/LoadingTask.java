@@ -10,57 +10,41 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import github.paroj.dsub2000.R;
 
-import github.paroj.dsub2000.activity.SubsonicActivity;
+public abstract class LoadingTask<T> extends ProgressTask<T> {
+    private final boolean cancellable;
+    private AlertDialog loading;
+    private TextView loadingMessage;
 
-/**
- * @author Sindre Mehus
- * @version $Id$
- */
-public abstract class LoadingTask<T> extends BackgroundTask<T> {
+    public LoadingTask(Activity activity) {
+        this(activity, true);
+    }
 
-    private final Activity tabActivity;
-	private AlertDialog loading;
-	private TextView loadingMessage;
-	private final boolean cancellable;
-
-	public LoadingTask(Activity activity) {
-		super(activity);
-		tabActivity = activity;
-		this.cancellable = true;
-	}
-    public LoadingTask(Activity activity, final boolean cancellable) {
+    public LoadingTask(Activity activity, boolean cancellable) {
         super(activity);
-        tabActivity = activity;
-		this.cancellable = cancellable;
+        this.cancellable = cancellable;
     }
 
-    @Override
-    public void execute() {
-		View view = tabActivity.getLayoutInflater().inflate(R.layout.dialog_loading, null);
-		loadingMessage = (TextView) view.findViewById(R.id.loading_message);
-		loading = new MaterialAlertDialogBuilder(tabActivity)
-				.setView(view)
-				.setCancelable(cancellable)
-				.setOnCancelListener(dialog -> cancel())
-				.show();
-
-		super.execute();
+    @Override protected boolean canDeliver() {
+        Activity activity = getActivity();
+        return activity != null && !activity.isFinishing() && !activity.isDestroyed();
     }
 
-    @Override
-    protected void hideProgress() {
+    @Override protected void showProgress() {
+        Activity activity = getActivity();
+        View view = activity.getLayoutInflater().inflate(R.layout.dialog_loading, null);
+        loadingMessage = view.findViewById(R.id.loading_message);
+        loading = new MaterialAlertDialogBuilder(activity)
+                .setView(view)
+                .setCancelable(cancellable)
+                .setOnCancelListener(dialog -> cancel())
+                .show();
+    }
+
+    @Override protected void dismissProgress() {
         if (loading.isShowing()) loading.dismiss();
     }
 
-	@Override
-    public boolean isCancelled() {
-        return (tabActivity instanceof SubsonicActivity && ((SubsonicActivity) tabActivity).isDestroyedCompat()) || cancelled.get();
-    }
-	
-	@Override
-    public void updateProgress(final String message) {
-        getHandler().post(() -> {
-            if (!isCancelled()) loadingMessage.setText(message);
-        });
+    @Override protected void showMessage(String message) {
+        loadingMessage.setText(message);
     }
 }
