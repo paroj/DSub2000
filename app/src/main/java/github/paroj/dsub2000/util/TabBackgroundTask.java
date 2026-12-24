@@ -2,12 +2,7 @@ package github.paroj.dsub2000.util;
 
 import github.paroj.dsub2000.fragments.SubsonicFragment;
 
-/**
- * @author Sindre Mehus
- * @version $Id$
- */
-public abstract class TabBackgroundTask<T> extends BackgroundTask<T> {
-
+public abstract class TabBackgroundTask<T> extends ProgressTask<T> {
     private final SubsonicFragment tabFragment;
 
     public TabBackgroundTask(SubsonicFragment fragment) {
@@ -15,27 +10,19 @@ public abstract class TabBackgroundTask<T> extends BackgroundTask<T> {
         tabFragment = fragment;
     }
 
-    @Override
-    public void execute() {
-        tabFragment.setProgressVisible(true);
-
-        super.execute();
+    @Override protected boolean canDeliver() {
+        return tabFragment.isAdded();
     }
 
-    @Override
-    protected void hideProgress() {
+    @Override protected void showProgress() {
+        tabFragment.setProgressVisible(true);
+    }
+
+    @Override protected void dismissProgress() {
         tabFragment.setProgressVisible(false);
     }
 
-	@Override
-    public boolean isCancelled() {
-        return !tabFragment.isAdded() || cancelled.get();
-    }
-
-    @Override
-    public void updateProgress(final String message) {
-        getHandler().post(() -> {
-            if (!isCancelled()) tabFragment.updateProgress(message);
-        });
+    @Override protected void showMessage(String message) {
+        tabFragment.updateProgress(message);
     }
 }

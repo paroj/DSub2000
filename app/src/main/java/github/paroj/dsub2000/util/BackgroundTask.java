@@ -87,8 +87,11 @@ public abstract class BackgroundTask<T> implements ProgressListener {
         executor.execute(work);
     }
 
+    /** UI owners are inspected on main, never by the worker. */
+    protected boolean canDeliver() { return true; }
+
     private void finish(T result, Throwable failure) {
-        if (isCancelled()) return;
+        if (isCancelled() || !canDeliver()) return;
         try {
             hideProgress();
             if (failure == null) {
