@@ -1122,9 +1122,6 @@ public class DownloadService extends MediaLibraryService {
 		if(this.currentPlaying != null) {
 			this.currentPlaying.setPlaying(false);
 		}
-		if(delayUpdateProgress != DEFAULT_DELAY_UPDATE_PROGRESS && !isNextPlayingSameAlbum(currentPlaying, this.currentPlaying)) {
-//			resetPlaybackSpeed();
-		}
 		this.currentPlaying = currentPlaying;
 		if(currentPlaying == null) {
 			playWhenReady = false;
@@ -1634,12 +1631,12 @@ public class DownloadService extends MediaLibraryService {
 
 	public int getPlayerPosition() {
 		try {
-			if (playerState == IDLE || playerState == DOWNLOADING || playerState == PREPARING) {
+			if (playerState == IDLE || playerState.isBuffering()) {
 				return 0;
 			}
 			if (remoteState != LOCAL) {
 				return remoteController.getRemotePosition() * 1000;
-			} else if (playerState == STARTED || playerState == PAUSED || playerState == PAUSED_TEMP) {
+			} else if (playerState.isReady()) {
 				return Math.max(0, mediaPlayer.getCurrentPosition());
 			} else {
 				return Math.max(0, cachedPosition);
@@ -1651,7 +1648,7 @@ public class DownloadService extends MediaLibraryService {
 	}
 
 	public synchronized int getPlayerDuration() {
-		if (playerState != IDLE && playerState != DOWNLOADING && playerState != PlayerState.PREPARING) {
+		if (playerState != IDLE && !playerState.isBuffering()) {
 			int duration = 0;
 			if(remoteState == LOCAL) {
 				try {
@@ -1699,7 +1696,7 @@ public class DownloadService extends MediaLibraryService {
 	/** The decoder has no live position yet while a restored track is opening. */
 	synchronized int getResumePosition() {
 		if (getCurrentPlaying() == null) return getCurrentPlayingIndex() < 0 ? 0 : getCachedPosition();
-		if (getPlayerState() == PREPARING || getPlayerState() == DOWNLOADING) {
+		if (getPlayerState().isBuffering()) {
 			return getCachedPosition();
 		}
 		return getPlayerPosition();
@@ -2947,18 +2944,13 @@ public class DownloadService extends MediaLibraryService {
 			Util.getPreferences(this).edit().putFloat(Constants.PREFERENCES_KEY_SONG_PLAYBACK_SPEED, playbackSpeed).commit();
 		else
 			Util.getPreferences(this).edit().putFloat(Constants.PREFERENCES_KEY_PLAYBACK_SPEED, playbackSpeed).commit();
-		if(mediaPlayer != null && (playerState == STARTED || playerState == PAUSED || playerState == PAUSED_TEMP)) {
+		if(mediaPlayer != null && playerState.isReady()) {
 			applyPlaybackParamsMain();
 		}
 
 		delayUpdateProgress = Math.round(DEFAULT_DELAY_UPDATE_PROGRESS / playbackSpeed);
 		onStateUpdate();
 	}
-	private void resetPlaybackSpeed() {
-		Util.getPreferences(this).edit().remove(Constants.PREFERENCES_KEY_PLAYBACK_SPEED).commit();
-		Util.getPreferences(this).edit().remove(Constants.PREFERENCES_KEY_SONG_PLAYBACK_SPEED).commit();
-	}
-
 	public float getPlaybackSpeed() {
 		if (remoteState != LOCAL) return remoteController == null ? 1f : remoteController.getPlaybackSpeed();
 		if (currentPlaying == null)
@@ -2974,17 +2966,6 @@ public class DownloadService extends MediaLibraryService {
 	private synchronized void applyPlaybackParamsMain() {
 		if (remoteState == LOCAL) mediaPlayer.setSpeed(getPlaybackSpeed());
 	}
-	private synchronized boolean isNextPlayingSameAlbum() {
-		return isNextPlayingSameAlbum(currentPlaying, nextPlaying);
-	}
-	private synchronized boolean isNextPlayingSameAlbum(DownloadFile currentPlaying, DownloadFile nextPlaying) {
-		if(currentPlaying == null || nextPlaying == null) {
-			return false;
-		} else {
-			return currentPlaying.getSong().getAlbum().equals(nextPlaying.getSong().getAlbum());
-		}
-	}
-
 	public void toggleStarred() {
 		final DownloadFile currentPlaying = this.currentPlaying;
 		if(currentPlaying == null) {
