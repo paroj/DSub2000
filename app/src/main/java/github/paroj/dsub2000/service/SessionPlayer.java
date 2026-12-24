@@ -152,15 +152,9 @@ public final class SessionPlayer extends SimpleBasePlayer implements DownloadSer
         int currentIndex = files.indexOf(current);
         int playbackState = STATE_IDLE;
         if (!playlist.isEmpty()) {
-            switch (state) {
-                case DOWNLOADING:
-                case PREPARING: playbackState = STATE_BUFFERING; break;
-                case COMPLETED: playbackState = STATE_ENDED; break;
-                case STARTED:
-                case PAUSED:
-                case PAUSED_TEMP: playbackState = STATE_READY; break;
-                default: break;
-            }
+            if (state.isBuffering()) playbackState = STATE_BUFFERING;
+            else if (state.isReady()) playbackState = STATE_READY;
+            else if (state == PlayerState.COMPLETED) playbackState = STATE_ENDED;
         }
         Commands.Builder commands = new Commands.Builder().addAll(
                 COMMAND_GET_CURRENT_MEDIA_ITEM, COMMAND_GET_TIMELINE, COMMAND_GET_METADATA,
@@ -244,8 +238,7 @@ public final class SessionPlayer extends SimpleBasePlayer implements DownloadSer
             return Futures.immediateVoidFuture();
         }
         PlayerState state = service.getPlayerState();
-        if (service.getCurrentPlaying() != null
-                && (state == PlayerState.IDLE || state == PlayerState.STOPPED || state == PlayerState.COMPLETED)) {
+        if (service.getCurrentPlaying() != null && state.needsPreparation()) {
             service.play(service.getCurrentPlayingIndex(), false, service.getPlayerPosition());
         }
         return Futures.immediateVoidFuture();

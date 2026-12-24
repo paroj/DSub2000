@@ -28,6 +28,7 @@ public enum PlayerState {
 	IDLE(RemoteControlClient.PLAYSTATE_STOPPED),
     DOWNLOADING(RemoteControlClient.PLAYSTATE_BUFFERING),
     PREPARING(RemoteControlClient.PLAYSTATE_BUFFERING),
+    // Used only by the remote renderer for the queued next track.
     PREPARED(RemoteControlClient.PLAYSTATE_STOPPED),
     STARTED(RemoteControlClient.PLAYSTATE_PLAYING),
     STOPPED(RemoteControlClient.PLAYSTATE_STOPPED),
@@ -35,6 +36,18 @@ public enum PlayerState {
 	PAUSED_TEMP(RemoteControlClient.PLAYSTATE_PAUSED),
     COMPLETED(RemoteControlClient.PLAYSTATE_STOPPED);
     
+    public boolean isBuffering() {
+        return this == DOWNLOADING || this == PREPARING;
+    }
+
+    public boolean isReady() {
+        return this == STARTED || this == PAUSED || this == PAUSED_TEMP;
+    }
+
+    public boolean needsPreparation() {
+        return this == IDLE || this == STOPPED || this == COMPLETED;
+    }
+
     private final int mRemoteControlClientPlayState;
     
     private PlayerState(int playState) {
