@@ -16,6 +16,8 @@ import java.security.NoSuchAlgorithmException;
 import java.security.NoSuchProviderException;
 import java.security.UnrecoverableEntryException;
 import java.security.cert.CertificateException;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 import javax.crypto.Cipher;
 import javax.crypto.KeyGenerator;
@@ -28,8 +30,19 @@ public class KeyStoreUtil {
     private static final String KEYSTORE_CIPHER_PROVIDER = "AndroidKeyStoreBCWorkaround";
     private static final String KEYSTORE_TRANSFORM = "AES/CBC/PKCS7Padding";
     private static final String KEYSTORE_BYTE_ENCODING = "UTF-8";
+    private static final int DECRYPTION_CACHE_SIZE = 4;
 
-    public static void loadKeyStore() throws KeyStoreException, IOException,
+    // Keystore operations are expensive and serialized by keystore2. Decrypting the
+    // same stored password for every request can starve the UI thread, so keep the
+    // most recent plaintexts in memory, keyed by their encrypted representation.
+    private static final Map<String, String> decryptedStrings = new LinkedHashMap<String, String>(16, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<String, String> eldest) {
+            return size() > DECRYPTION_CACHE_SIZE;
+        }
+    };
+
+    public static synchronized void loadKeyStore() throws KeyStoreException, IOException,
             CertificateException, NoSuchAlgorithmException {
 
         // Load keystore
@@ -72,7 +85,7 @@ public class KeyStoreUtil {
         return keyStore.getKey(KEYSTORE_ALIAS, null);
     }
 
-    public static String encrypt(@NonNull String plainTextString) {
+    public static synchronized String encrypt(@NonNull String plainTextString) {
         Log.d(TAG, "Encrypting password...");
         try {
             // Retrieve secret key
@@ -110,7 +123,16 @@ public class KeyStoreUtil {
         }
     }
 
-    public static String decrypt(@NonNull String encryptedString) {
+    public static synchronized String decrypt(@NonNull String encryptedString) {
+        if (encryptedString == null) {
+            return null;
+        }
+
+        String cached = decryptedStrings.get(encryptedString);
+        if (cached != null) {
+            return cached;
+        }
+
         try {
             // Retrieve secret key
             final Key key = getKey();
@@ -135,6 +157,7 @@ public class KeyStoreUtil {
 
             // Decrypt the password
             String decryptedString = new String(cipher.doFinal(encryptedBytes));
+            decryptedStrings.put(encryptedString, decryptedString);
 
             // Return the decrypted password string
             return decryptedString;
