@@ -60,18 +60,20 @@ public class DownloadFile implements BufferFile {
 
     private final MediaStoreService mediaStoreService;
     private DownloadTask downloadTask;
-    private boolean save;
+    private final boolean save;
 	private volatile boolean failedDownload = false;
     private volatile int failed = 0;
     // Looking up the maximum bit rate asks the system for the active network, which is
     // too slow to repeat for every song while a large playlist is queued (issue #135).
     private static final int UNKNOWN_BITRATE = -1;
     private int bitRate = UNKNOWN_BITRATE;
-	private boolean isPlaying = false;
-	private boolean saveWhenDone = false;
-	private boolean completeWhenDone = false;
+	// downloadNow holds the task monitor during network I/O. Playback must be
+	// able to release its file independently of a transfer still in progress.
+	private final Object playbackLock = new Object();
+	private boolean isPlaying;
+	private File pendingPromotion;
 	private volatile Long contentLength = null;
-	private long currentSpeed = 0;
+	private volatile long currentSpeed = 0;
 	private boolean rateLimit = false;
 
     public DownloadFile(Context context, MusicDirectory.Entry song, boolean save) {
@@ -148,9 +150,8 @@ public class DownloadFile implements BufferFile {
 
 	@Override
 	public long getEstimatedSize() {
-		if(contentLength != null) {
-			return contentLength;
-		}
+		Long length = contentLength;
+		if (length != null) return length;
 
 		File file = getCompleteFile();
 		if(file.exists()) {
@@ -250,8 +251,10 @@ public class DownloadFile implements BufferFile {
     }
 
 	@Override
-    public synchronized boolean isWorkDone() {
-        return saveFile.exists() || (completeFile.exists() && !save) || saveWhenDone || completeWhenDone;
+    public boolean isWorkDone() {
+        synchronized (playbackLock) {
+            return pendingPromotion != null || saveFile.exists() || (!save && completeFile.exists());
+        }
     }
 
 	@Override
@@ -344,21 +347,28 @@ public class DownloadFile implements BufferFile {
         }
     }
 	
-	public void setPlaying(boolean isPlaying) {
-		try {
-			if(saveWhenDone && !isPlaying) {
-				promote(completeFile, saveFile);
-				saveWhenDone = false;
-			} else if(completeWhenDone && !isPlaying) {
-				promote(partialFile, save ? saveFile : completeFile);
-				completeWhenDone = false;
-			}
-		} catch(IOException ex) {
-			Log.w(TAG, "Failed to rename file for " + song, ex);
+	// Either the transfer or the player may finish first. The last one to
+	// finish renames the file, never while the decoder is reading it.
+	private void finishDownload(File source) throws IOException {
+		synchronized (playbackLock) {
+			if (isPlaying) pendingPromotion = source;
+			else promote(source, save ? saveFile : completeFile);
 		}
-		
-		this.isPlaying = isPlaying;
 	}
+
+	public void setPlaying(boolean playing) {
+		synchronized (playbackLock) {
+			isPlaying = playing;
+			if (playing || pendingPromotion == null) return;
+			try {
+				promote(pendingPromotion, save ? saveFile : completeFile);
+				pendingPromotion = null;
+			} catch (IOException ex) {
+				Log.w(TAG, "Failed to rename file for " + song, ex);
+			}
+		}
+	}
+
 	public void renamePartial() {
 		try {
 			promote(partialFile, completeFile);
@@ -367,7 +377,9 @@ public class DownloadFile implements BufferFile {
 		}
 	}
 	public boolean getPlaying() {
-		return isPlaying;
+		synchronized (playbackLock) {
+			return isPlaying;
+		}
 	}
 	
 	private void deleteFromStore() {
@@ -470,11 +482,7 @@ public class DownloadFile implements BufferFile {
                 }
                 if (completeFile.exists()) {
                     if (save) {
-						if(isPlaying) {
-							saveWhenDone = true;
-						} else {
-							promote(completeFile, saveFile);
-						}
+						finishDownload(completeFile);
                     } else {
                         Log.i(TAG, completeFile + " already exists. Skipping.");
                     }
@@ -489,11 +497,7 @@ public class DownloadFile implements BufferFile {
 				downloadAudio(partialFile.length());
 				downloadAndSaveCoverArt(musicService);
 
-				if(isPlaying) {
-					completeWhenDone = true;
-				} else {
-					promote(partialFile, save ? saveFile : completeFile);
-				}
+				finishDownload(partialFile);
 
             } catch(InterruptedException x) {
 				throw x;
