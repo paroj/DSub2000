@@ -45,6 +45,7 @@ import github.paroj.dsub2000.provider.DSubWidgetProvider;
 import github.paroj.dsub2000.receiver.AudioNoisyReceiver;
 import github.paroj.dsub2000.util.ArtistRadioBuffer;
 import github.paroj.dsub2000.util.FileUtil;
+import github.paroj.dsub2000.util.SharedMusic;
 import github.paroj.dsub2000.util.ImageLoader;
 import github.paroj.dsub2000.util.Notifications;
 import github.paroj.dsub2000.util.SilentBackgroundTask;
@@ -84,6 +85,7 @@ import android.app.Activity;
 import android.app.Notification;
 import android.content.ComponentCallbacks2;
 import android.content.Context;
+import android.net.Uri;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
@@ -299,6 +301,12 @@ public class DownloadService extends MediaLibraryService {
 			lifecycleSupport.onCreate(playbackWorker);
 			instance = this;
 		}
+		SharedMusic.initialize(this).thenRun(() -> playbackWorker.post(() -> {
+			if (getInstance() == this) {
+				checkDownloads();
+				UpdateView.triggerUpdate();
+			}
+		}));
 	}
 
 	@Override
@@ -2005,6 +2013,22 @@ public class DownloadService extends MediaLibraryService {
 	}
 
 	private void bufferAndPlay(int position) {
+		var musicReady = SharedMusic.initialize(this);
+		if (!musicReady.isDone()) {
+			DownloadFile pending = currentPlaying;
+			mediaPlayer.reset();
+			setPlayerState(DOWNLOADING);
+			musicReady.thenRun(() -> playbackWorker.post(() -> {
+				synchronized (DownloadService.this) {
+					if (getInstance() == this && pending != null && pending == currentPlaying
+							&& remoteState == LOCAL && playerState == DOWNLOADING && cachedPosition == position
+							&& bufferTask == null) {
+						bufferAndPlay(position);
+					}
+				}
+			}));
+			return;
+		}
 		if (currentPlaying.isCompleteFileAvailable() || currentPlaying.isStream()) {
 			doPlay(currentPlaying, position, false);
 		} else if (Util.isAllowedToDownload(this)) {
@@ -2029,6 +2053,13 @@ public class DownloadService extends MediaLibraryService {
 			if(downloadFile.isStream()) {
 				dataSource = downloadFile.getStream();
 				Log.i(TAG, "Data Source: " + dataSource);
+			} else if (downloadFile.getSharedUri() != null) {
+				downloadFile.setPlaying(true);
+				dataSource = downloadFile.getSharedUri().toString();
+				if (proxy != null) {
+					proxy.close();
+					proxy = null;
+				}
 			} else {
 				downloadFile.setPlaying(true);
 				final File file = downloadFile.isCompleteFileAvailable() ? downloadFile.getCompleteFile() : downloadFile.getPartialFile();
@@ -2067,7 +2098,8 @@ public class DownloadService extends MediaLibraryService {
 			if (remoteState != LOCAL || downloadFile != nextPlaying || !downloadFile.isCompleteFileAvailable()) {
 				return;
 			}
-			mediaPlayer.setNext(currentPlaying, downloadFile, file.getPath(), replayGain(downloadFile));
+			mediaPlayer.setNext(currentPlaying, downloadFile, downloadFile.getSharedUri() == null
+					? file.getPath() : downloadFile.getSharedUri().toString(), replayGain(downloadFile));
 		} catch (Exception x) {
 			handleErrorNext(x);
 		}
@@ -2222,6 +2254,10 @@ public class DownloadService extends MediaLibraryService {
 	private void logUnreadableSource(DownloadFile file) {
 		try {
 			MusicDirectory.Entry song = file.getSong();
+			if (file.getSharedUri() != null) {
+				Log.w(TAG, "Unrecognized format from shared Music");
+				return;
+			}
 			if (file.isStream()) {
 				Log.w(TAG, "Unrecognized format from a stream; suffix=" + song.getSuffix());
 				return;
@@ -2263,6 +2299,9 @@ public class DownloadService extends MediaLibraryService {
 	}
 
 	public synchronized void checkDownloads() {
+		if (!SharedMusic.initialize(this).isDone()) {
+			return;
+		}
 		boolean runnable = checkDownloadQueues();
 		updateBackgroundService(runnable || (currentDownloading != null
 				&& currentDownloading.isDownloading() && !currentDownloading.isFailed()
@@ -2719,7 +2758,10 @@ public class DownloadService extends MediaLibraryService {
 		try {
 			float adjust = 0f;
 			if (prefs.getBoolean(Constants.PREFERENCES_KEY_REPLAY_GAIN, false)) {
-				BastpUtil.GainValues rg = mBastpUtil.getReplayGainValues(downloadFile.getFile().getCanonicalPath()); /* track, album */
+				Uri uri = downloadFile.getSharedUri();
+				BastpUtil.GainValues rg = uri == null
+						? mBastpUtil.getReplayGainValues(downloadFile.getFile().getCanonicalPath())
+						: mBastpUtil.getReplayGainValues(this, uri);
 				boolean singleAlbum = false;
 				
 				String replayGainType = prefs.getString(Constants.PREFERENCES_KEY_REPLAY_GAIN_TYPE, "1");

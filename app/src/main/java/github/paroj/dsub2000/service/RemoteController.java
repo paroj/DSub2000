@@ -28,6 +28,7 @@ import java.util.concurrent.LinkedBlockingQueue;
 import github.paroj.dsub2000.domain.MusicDirectory;
 import github.paroj.dsub2000.domain.RemoteStatus;
 import github.paroj.dsub2000.util.Constants;
+import github.paroj.dsub2000.util.SharedMusic;
 import github.paroj.dsub2000.util.Util;
 import github.paroj.serverproxy.FileProxy;
 import github.paroj.serverproxy.ServerProxy;
@@ -143,6 +144,16 @@ public abstract class RemoteController {
 		// In offline mode or playing offline song
 		if(downloadFile.isStream()) {
 			url = downloadFile.getStream();
+		} else if (downloadFile.getSharedTrack() != null) {
+			if (!(proxy instanceof FileProxy)) {
+				if (proxy != null) {
+					proxy.close();
+				}
+				proxy = new FileProxy(downloadService);
+				proxy.start();
+			}
+			SharedMusic.Track track = downloadFile.getSharedTrack();
+			url = ((FileProxy) proxy).getPublicMediaAddress(track.uri(), track.file().getName(), track.size());
 		} else if(Util.isOffline(downloadService) || song.getId().indexOf(rootLocation) != -1) {
 			if(proxy == null) {
 				proxy = new FileProxy(downloadService);

@@ -67,6 +67,12 @@
 			android:title="@string/settings.cache_location"
 			android:key="cacheLocation"/>
 
+		<github.paroj.dsub2000.view.MaterialSwitchPreference
+			android:key="saveToMusic"
+			android:title="@string/settings_shared_music"
+			android:summary="@string/settings_shared_music_warning"
+			android:defaultValue="false"/>
+
 		<ListPreference
 			android:title="@string/settings.preload_wifi"
 			android:key="preloadCountWifi"

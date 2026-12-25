@@ -78,6 +78,7 @@ import github.paroj.dsub2000.service.OfflineException;
 import github.paroj.dsub2000.service.ServerTooOldException;
 import github.paroj.dsub2000.util.Constants;
 import github.paroj.dsub2000.util.FileUtil;
+import github.paroj.dsub2000.util.SharedMusic;
 import github.paroj.dsub2000.util.ImageLoader;
 import github.paroj.dsub2000.util.MenuUtil;
 import github.paroj.dsub2000.util.ProgressListener;
@@ -100,6 +101,8 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.Date;
 import java.util.Iterator;
+import java.util.LinkedHashSet;
+import java.util.Set;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Random;
@@ -321,6 +324,16 @@ public class SubsonicFragment extends Fragment implements SwipeRefreshLayout.OnR
 				}
 				else {
 					menuInflater.inflate(R.menu.select_video_context, menu);
+				}
+			}
+
+			MenuItem deleteMenu = menu.findItem(R.id.song_menu_delete);
+			if (deleteMenu != null && entry.getId() != null) {
+				File shared = Util.isOffline(context)
+						? new File(entry.getId())
+						: SharedMusic.find(context, SharedMusic.key(Util.getRestUrlHash(context), entry));
+				if (SharedMusic.contains(shared)) {
+					deleteMenu.setTitle(R.string.shared_music_remove);
 				}
 			}
 
@@ -1316,14 +1329,20 @@ public class SubsonicFragment extends Fragment implements SwipeRefreshLayout.OnR
 			try {
 				DownloadFile downloadFile = new DownloadFile(context, song, false);
 				File file = downloadFile.getCompleteFile();
-				if(file.exists()) {
+				SharedMusic.Track track = downloadFile.getSharedTrack();
+				if (track != null || file.exists()) {
 					MediaMetadataRetriever metadata = new MediaMetadataRetriever();
-					metadata.setDataSource(file.getAbsolutePath());
+					if (track == null) {
+						metadata.setDataSource(file.getAbsolutePath());
+					} else {
+						metadata.setDataSource(context, track.uri());
+						file = track.file();
+					}
 
 					String tmp = metadata.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION);
 					duration = Integer.parseInt((tmp != null) ? tmp : "0") / 1000;
 					format = FileUtil.getExtension(file.getName());
-					size = file.length();
+					size = track == null ? file.length() : track.size();
 
 					// If no duration try to read bitrate tag
 					if(duration == null) {
@@ -1473,7 +1492,13 @@ public class SubsonicFragment extends Fragment implements SwipeRefreshLayout.OnR
 			File file = check.getCompleteFile();
 
 			Intent intent = new Intent(Intent.ACTION_VIEW);
-			intent.setDataAndType(Uri.fromFile(file), "video/*");
+			Uri shared = check.getSharedUri();
+			if (shared == null) {
+				intent.setDataAndType(Uri.fromFile(file), "video/*");
+			} else {
+				intent.setDataAndType(shared, "audio/*");
+				intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+			}
 			intent.putExtra(Intent.EXTRA_TITLE, entry.getTitle());
 
 			List<ResolveInfo> intents = context.getPackageManager()
@@ -1533,31 +1558,59 @@ public class SubsonicFragment extends Fragment implements SwipeRefreshLayout.OnR
 	}
 
 	public void deleteRecursively(Artist artist) {
-		deleteRecursively(artist, FileUtil.getArtistDirectory(context, artist));
+		File dir = Util.isOffline(context) && artist.getId() != null ? new File(artist.getId()) : FileUtil.getArtistDirectory(context, artist);
+		deleteRecursively(artist, dir);
 	}
 
 	public void deleteRecursively(Entry album) {
-		deleteRecursively(album, FileUtil.getAlbumDirectory(context, album));
+		File dir = Util.isOffline(context) && album.getId() != null ? new File(album.getId()) : FileUtil.getAlbumDirectory(context, album);
+		deleteRecursively(album, dir);
 	}
 
 	public void deleteRecursively(final Object remove, final File dir) {
-		if(dir == null) {
+		if (dir == null) {
 			return;
 		}
 
-		new LoadingTask<Void>(context) {
+		new LoadingTask<Set<File>>(context) {
 			@Override
-			protected Void doInBackground() throws Throwable {
-				MediaStoreService mediaStore = new MediaStoreService(context);
-				FileUtil.recursiveDelete(dir, mediaStore);
-				return null;
+			protected Set<File> doInBackground() throws Throwable {
+				if (SharedMusic.contains(dir)) {
+					Set<File> files = SharedMusic.savedFiles(context);
+					files.removeIf(file -> !file.toPath().startsWith(dir.toPath()));
+					return files;
+				}
+
+				Set<File> shared = new LinkedHashSet<>();
+				if (!Util.isOffline(context)) {
+					SharedMusic.awaitLoaded(context);
+					int server = Util.getRestUrlHash(context);
+					if (SharedMusic.hasTracks(server)) {
+						MusicService service = MusicServiceFactory.getMusicService(context);
+						boolean tags = Util.isTagBrowsing(context);
+						MusicDirectory directory;
+						if (remove instanceof Artist artist) {
+							directory = tags ? service.getArtist(artist.getId(), artist.getName(), false, context, this)
+									: service.getMusicDirectory(artist.getId(), artist.getName(), false, context, this);
+						} else {
+							Entry album = (Entry) remove;
+							directory = tags ? service.getAlbum(album.getId(), album.getTitle(), false, context, this)
+									: service.getMusicDirectory(album.getId(), album.getTitle(), false, context, this);
+						}
+						collectSharedMusic(service, directory, server, tags, shared, new LinkedHashSet<>(), this);
+					}
+				}
+				FileUtil.recursiveDelete(dir, new MediaStoreService(context));
+				return shared;
 			}
 
 			@Override
-			protected void done(Void result) {
-				if(Util.isOffline(context)) {
+			protected void done(Set<File> files) {
+				if (!files.isEmpty()) {
+					confirmRemoveFromMusic(files);
+				} else if (Util.isOffline(context)) {
 					SectionAdapter adapter = getCurrentAdapter();
-					if(adapter != null) {
+					if (adapter != null) {
 						adapter.removeItem(remove);
 					} else {
 						refresh();
@@ -1568,20 +1621,54 @@ public class SubsonicFragment extends Fragment implements SwipeRefreshLayout.OnR
 			}
 		}.execute();
 	}
+
+	private void collectSharedMusic(MusicService service, MusicDirectory directory, int server, boolean tags,
+			Set<File> shared, Set<String> visited, ProgressListener progress) throws Exception {
+		for (Entry entry : directory.getChildren()) {
+			if (!entry.isDirectory()) {
+				SharedMusic.Track track = SharedMusic.track(SharedMusic.key(server, entry));
+				if (track != null) {
+					shared.add(track.file());
+				}
+			} else if (visited.add(entry.getId())) {
+				MusicDirectory child = tags ? service.getAlbum(entry.getId(), entry.getTitle(), false, context, progress)
+						: service.getMusicDirectory(entry.getId(), entry.getTitle(), false, context, progress);
+				collectSharedMusic(service, child, server, tags, shared, visited, progress);
+			}
+		}
+	}
+
 	public void deleteSongs(final List<Entry> songs) {
-		new LoadingTask<Void>(context) {
+		new LoadingTask<List<Entry>>(context) {
+			private final Set<File> sharedFiles = new LinkedHashSet<>();
+
 			@Override
-			protected Void doInBackground() throws Throwable {
-				getDownloadService().delete(songs);
-				return null;
+			protected List<Entry> doInBackground() throws Throwable {
+				SharedMusic.awaitLoaded(context);
+				List<Entry> localSongs = new ArrayList<>();
+				for (Entry song : songs) {
+					DownloadFile download = new DownloadFile(context, song, false);
+					SharedMusic.Track track = download.getSharedTrack();
+					if (track != null) {
+						sharedFiles.add(track.file());
+					} else {
+						localSongs.add(song);
+					}
+				}
+				DownloadService service = getDownloadService();
+				if (service == null) {
+					return Collections.emptyList();
+				}
+				service.delete(localSongs);
+				return localSongs;
 			}
 
 			@Override
-			protected void done(Void result) {
-				if(Util.isOffline(context)) {
+			protected void done(List<Entry> deleted) {
+				if (Util.isOffline(context)) {
 					SectionAdapter adapter = getCurrentAdapter();
-					if(adapter != null) {
-						for(Entry song: songs) {
+					if (adapter != null) {
+						for (Entry song : deleted) {
 							adapter.removeItem(song);
 						}
 					} else {
@@ -1590,8 +1677,53 @@ public class SubsonicFragment extends Fragment implements SwipeRefreshLayout.OnR
 				} else {
 					UpdateView.triggerUpdate();
 				}
+				confirmRemoveFromMusic(sharedFiles);
 			}
 		}.execute();
+	}
+
+	private void confirmRemoveFromMusic(Set<File> files) {
+		if (files.isEmpty()) {
+			return;
+		}
+
+		new MaterialAlertDialogBuilder(context)
+				.setTitle(R.string.shared_music_remove)
+				.setMessage(getResources().getQuantityString(R.plurals.shared_music_remove_confirmation,
+						files.size(), files.size()))
+				.setNegativeButton(R.string.common_cancel, null)
+				.setPositiveButton(R.string.shared_music_remove, (dialog, which) -> new LoadingTask<Boolean>(context) {
+					@Override
+					protected Boolean doInBackground() {
+						boolean removedAll = true;
+						for (File file : files) {
+							try {
+								removedAll &= SharedMusic.remove(context, file);
+							} catch (RuntimeException e) {
+								Log.w(TAG, "Failed to remove shared music", e);
+								removedAll = false;
+							}
+						}
+						return removedAll;
+					}
+
+					@Override
+					protected void done(Boolean removedAll) {
+						if (!removedAll) {
+							Util.toast(context, R.string.shared_music_remove_failed, false);
+						}
+						refreshAfterSharedMusicRemoval();
+					}
+				}.execute())
+				.show();
+	}
+
+	private void refreshAfterSharedMusicRemoval() {
+		if (Util.isOffline(context)) {
+			refresh();
+		} else {
+			UpdateView.triggerUpdate();
+		}
 	}
 
 	public void showAlbumArtist(Entry entry) {
@@ -2052,11 +2184,8 @@ public class SubsonicFragment extends Fragment implements SwipeRefreshLayout.OnR
 
 	protected void delete() {
 		List<Entry> songs = getSelectedEntries();
-		if(!songs.isEmpty()) {
-			DownloadService downloadService = getDownloadService();
-			if(downloadService != null) {
-				downloadService.delete(songs);
-			}
+		if (!songs.isEmpty()) {
+			deleteSongs(songs);
 		}
 	}
 
