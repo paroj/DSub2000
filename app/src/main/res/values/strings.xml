@@ -773,4 +773,8 @@
     <string name="server_login_failed">Check your username and password or API key.</string>
     <string name="server_unreachable">Could not connect. Check the address and network, then try again.</string>
     <string name="server_save_error">Could not securely save the password. Try again.</string>
+    <string name="welcome_title">Welcome to DSub2000</string>
+    <string name="welcome_description">Connect to a Subsonic or Navidrome server to listen to your music, or try the shared demo library.</string>
+    <string name="welcome_connect">Connect to my server</string>
+    <string name="welcome_demo">Explore demo</string>
 </resources>

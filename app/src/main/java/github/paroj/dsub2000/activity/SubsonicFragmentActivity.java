@@ -86,13 +86,14 @@ import github.paroj.dsub2000.util.SilentBackgroundTask;
 import github.paroj.dsub2000.util.UserUtil;
 import github.paroj.dsub2000.util.Util;
 import github.paroj.dsub2000.view.ChangeLog;
+import github.paroj.dsub2000.fragments.AddServerDialog;
 
 /**
  * Created by Scott on 10/14/13.
  */
 public class SubsonicFragmentActivity extends SubsonicActivity implements DownloadService.OnSongChangedListener {
 	private static String TAG = SubsonicFragmentActivity.class.getSimpleName();
-	private static boolean infoDialogDisplayed;
+	private static final String DEMO_URL = "https://demo.navidrome.org";
 	private static boolean sessionInitialized = false;
 	private static long ALLOWED_SKEW = 30000L;
 
@@ -317,13 +318,15 @@ public class SubsonicFragmentActivity extends SubsonicActivity implements Downlo
 	protected void onPostCreate(Bundle bundle) {
 		super.onPostCreate(bundle);
 
-		showInfoDialog();
 		checkUpdates();
 
 		ChangeLog changeLog = new ChangeLog(this, Util.getPreferences(this));
 		if(changeLog.isFirstRun()) {
 			if(changeLog.isFirstRunEver()) {
 				changeLog.updateVersionInPreferences();
+				if (!isFinishing() && !getIntent().hasExtra(Constants.INTENT_EXTRA_NAME_DOWNLOAD_VIEW)) {
+					new WelcomeDialog().show(getSupportFragmentManager(), "welcome");
+				}
 			} else {
 				Dialog log = changeLog.getLogDialog();
 				if (log != null) {
@@ -732,7 +735,7 @@ public class SubsonicFragmentActivity extends SubsonicActivity implements Downlo
 			editor.putBoolean(Constants.PREFERENCES_KEY_OFFLINE, false);
 
 			editor.putString(Constants.PREFERENCES_KEY_SERVER_NAME + 1, "Demo Server");
-			editor.putString(Constants.PREFERENCES_KEY_SERVER_URL + 1, "https://demo.navidrome.org");
+			editor.putString(Constants.PREFERENCES_KEY_SERVER_URL + 1, DEMO_URL);
 			editor.putString(Constants.PREFERENCES_KEY_USERNAME + 1, "demo");
 			// Attempt to encrypt password
 			String encryptedDefaultPassword = KeyStoreUtil.encrypt("demo");
@@ -787,7 +790,10 @@ public class SubsonicFragmentActivity extends SubsonicActivity implements Downlo
 		}.execute();
 	}
 	private void loadRemotePlayQueue() {
-		if(Util.getPreferences(this).getBoolean(Constants.PREFERENCES_KEY_RESUME_PLAY_QUEUE_NEVER, false)) {
+		SharedPreferences prefs = Util.getPreferences(this);
+		// The demo account is shared. Its queue can belong to another listener.
+		if (prefs.getBoolean(Constants.PREFERENCES_KEY_RESUME_PLAY_QUEUE_NEVER, false)
+				|| DEMO_URL.equals(prefs.getString(Constants.PREFERENCES_KEY_SERVER_URL + Util.getActiveServer(this), ""))) {
 			return;
 		}
 
@@ -921,12 +927,17 @@ public class SubsonicFragmentActivity extends SubsonicActivity implements Downlo
 		}.execute();
 	}
 
-	private void showInfoDialog() {
-		if (!infoDialogDisplayed) {
-			infoDialogDisplayed = true;
-			if (Util.getRestUrl(this, null).contains("demo.subsonic.org")) {
-				Util.info(this, R.string.main_welcome_title, R.string.main_welcome_text);
-			}
+	public static class WelcomeDialog extends androidx.fragment.app.DialogFragment {
+		@Override
+		public Dialog onCreateDialog(Bundle state) {
+			MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(requireContext());
+			View content = View.inflate(builder.getContext(), R.layout.welcome, null);
+			content.findViewById(R.id.connect_server).setOnClickListener(v -> {
+				new AddServerDialog().show(getParentFragmentManager(), AddServerDialog.RESULT);
+				dismiss();
+			});
+			content.findViewById(R.id.explore_demo).setOnClickListener(v -> dismiss());
+			return builder.setView(content).create();
 		}
 	}
 
@@ -1011,6 +1022,7 @@ public class SubsonicFragmentActivity extends SubsonicActivity implements Downlo
 	public void onStateUpdate(DownloadFile downloadFile, PlayerState playerState) {
 		DownloadService service = getDownloadService();
 		boolean pause = service != null && service.shouldShowPause();
+		if (pause) requestPlaybackNotifications();
 		startButton.setContentDescription(getString(pause ? R.string.player_pause : R.string.menu_play));
 		int[] attrs = new int[]{pause ? R.attr.actionbar_pause : R.attr.actionbar_start};
 		TypedArray typedArray = this.obtainStyledAttributes(attrs);
