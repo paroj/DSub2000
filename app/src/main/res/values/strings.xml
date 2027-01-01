@@ -9,9 +9,9 @@
     <string name="common.play_now">Play Now</string>
 	<string name="common.play_shuffled">Play Shuffled</string>
     <string name="common.play_next">Play Next</string>
-    <string name="common.play_last">Play Last</string>
+    <string name="common.play_last">Add to queue</string>
 	<string name="common.download">Cache</string>
-    <string name="common.pin">Permanent Cache</string>
+    <string name="common.pin">Keep offline</string>
     <string name="common.delete">Delete</string>
 	<string name="common.star">Star</string>
 	<string name="common.unstar">Unstar</string>
@@ -52,8 +52,8 @@
 	<string name="main.faq_title">FAQ</string>
 	<string name="main.faq_text">
 	<![CDATA[
-		<font color="red">Cache vs Permanent Cache</font>:
-		<br/>When songs are downloaded by DSub2000, they can be deleted to make room for new downloads.  Permanently cached music on the other hand will never be automatically deleted.
+		<font color="red">Cache vs Keep offline</font>:
+		<br/>When songs are downloaded by DSub2000, they can be deleted to make room for new downloads.  Choose Keep offline to prevent automatic removal.
 		<p/><font color="red">ChromeCast fails</font>:
 		<br/>Try setting the option Settings -> Playback -> Use device proxy.  It is a work around for Chromecast not accepting self-signed certificates.
 		<p/><font color="red">First level in Library are actually groups of artists</font>:
@@ -96,7 +96,7 @@
 	<string name="menu.refresh">Refresh</string>
 	<string name="menu.reverse_sort">Newest first</string>
 	<string name="menu.play">Play</string>
-	<string name="menu.play_last">Play Last</string>
+	<string name="menu.play_last">Add to queue</string>
     <string name="menu.exit">Exit</string>
     <string name="menu.settings">Settings</string>
     <string name="menu.help">Help</string>
@@ -462,9 +462,9 @@
 	<string name="settings.menu_options.play_now_summary">Show Now in menus</string>
 	<string name="settings.menu_options.play_shuffled_summary">Show Shuffled in menus</string>
 	<string name="settings.menu_options.play_next_summary">Show Play Next in menus</string>
-	<string name="settings.menu_options.play_last_summary">Show Play Last in menus</string>
+	<string name="settings.menu_options.play_last_summary">Show Add to queue in menus</string>
 	<string name="settings.menu_options.download_summary">Show Download in menus</string>
-	<string name="settings.menu_options.pin_summary">Show Permanent Cache in menus</string>
+	<string name="settings.menu_options.pin_summary">Show Keep offline in menus</string>
 	<string name="settings.menu_options.delete_summary">Show Delete in menus</string>
 	<string name="settings.menu_options.star_summary">Show Star in menus</string>
 	<string name="settings.menu_options.shared_summary">Show Share in menus</string>
@@ -760,4 +760,8 @@
     <string name="empty_bookmarks">No bookmarks yet. Tap the bookmark icon in Now Playing to save your place.</string>
     <string name="load_failed">Couldn’t load this list</string>
     <string name="retry_loading">Retry</string>
+    <string name="album_rate">Rate</string>
+    <string name="rating_value">%1$d/5</string>
+    <string name="rating_description">Rated %1$d out of 5</string>
+    <string name="more_actions">More actions</string>
 </resources>

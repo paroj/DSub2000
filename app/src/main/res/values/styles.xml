@@ -76,6 +76,8 @@
 	</style>
 
 	<style name="MoreButton" parent="@style/BasicButton">
+		<item name="android:contentDescription">@string/more_actions</item>
+		<item name="android:minHeight">48dp</item>
 		<item name="android:paddingRight">2dp</item>
 	</style>
 
