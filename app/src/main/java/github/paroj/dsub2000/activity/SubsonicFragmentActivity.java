@@ -53,6 +53,7 @@ import java.util.List;
 import java.util.function.Consumer;
 
 import github.paroj.dsub2000.R;
+import github.paroj.dsub2000.donation.DonationProvider;
 import github.paroj.dsub2000.domain.MusicDirectory;
 import github.paroj.dsub2000.domain.PlayerQueue;
 import github.paroj.dsub2000.domain.PlayerState;
@@ -376,6 +377,8 @@ public class SubsonicFragmentActivity extends SubsonicActivity implements Downlo
 	@Override
 	public void onResume() {
 		super.onResume();
+
+		DonationProvider.refresh(getApplicationContext());
 
 		if(getIntent().hasExtra(Constants.INTENT_EXTRA_VIEW_ALBUM)) {
 			SubsonicFragment fragment = new SelectDirectoryFragment();

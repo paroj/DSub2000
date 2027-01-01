@@ -33,20 +33,25 @@
 package github.paroj.dsub2000.view;
 
 
+import android.app.Activity;
 import android.content.Context;
+import android.content.ContextWrapper;
 import android.content.DialogInterface;
 import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager.NameNotFoundException;
+import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.content.res.XmlResourceParser;
 import android.preference.PreferenceManager;
 import android.util.Log;
 import android.util.SparseArray;
+import android.view.Gravity;
+import android.view.View;
 import android.view.ViewGroup;
-import android.view.ViewTreeObserver;
 import android.webkit.WebView;
-import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
 
 import androidx.appcompat.app.AlertDialog;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -60,6 +65,8 @@ import java.util.Collections;
 import java.util.List;
 
 import github.paroj.dsub2000.R;
+import github.paroj.dsub2000.donation.DonationController;
+import github.paroj.dsub2000.donation.DonationProvider;
 
 
 /**
@@ -284,21 +291,49 @@ public class ChangeLog {
      * @return A dialog containing the (partial) change log.
      */
     protected AlertDialog getDialog(boolean full) {
-        WebView wv = new WebView(mContext);
-        //wv.setBackgroundColor(0); // transparent
-		String log = getLog(full);
-		// No changes to show
-		if(log == null) {
-			return null;
-		}
+        String log = getLog(full);
+        if (log == null) {
+            return null;
+        }
 
+        WebView wv = new WebView(mContext);
         wv.loadDataWithBaseURL(null, log, "text/html", "UTF-8", null);
+
+        LinearLayout content = new LinearLayout(mContext);
+        final FrameLayout donationContainer = new FrameLayout(mContext);
+        donationContainer.setVisibility(View.GONE);
+
+        // A stacked footer can leave less than a line of notes on a landscape phone.
+        Resources resources = mContext.getResources();
+        Configuration config = resources.getConfiguration();
+        boolean sideBySide = config.screenHeightDp < 480 && config.screenWidthDp >= 540;
+        content.setOrientation(sideBySide ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+        content.setGravity(Gravity.CENTER_VERTICAL);
+
+        // Give the WebView a nonzero height while loading. Only the notes should shrink
+        // when Play makes the donation action visible.
+        int notesHeight = (int) (resources.getDisplayMetrics().heightPixels * 0.6f);
+        if (sideBySide) {
+            // In a row the weight only controls width, so reserve height even without a footer.
+            content.setMinimumHeight(notesHeight);
+            notesHeight = ViewGroup.LayoutParams.MATCH_PARENT;
+        }
+        content.addView(wv, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, notesHeight, 1f));
+        float density = resources.getDisplayMetrics().density;
+        int inset = Math.round(24 * density);
+        int footerWidth = sideBySide ? Math.round(184 * density) : ViewGroup.LayoutParams.MATCH_PARENT;
+        LinearLayout.LayoutParams footerParams = new LinearLayout.LayoutParams(
+                footerWidth, ViewGroup.LayoutParams.WRAP_CONTENT);
+        footerParams.setMarginStart(sideBySide ? 0 : inset);
+        footerParams.setMarginEnd(inset);
+        content.addView(donationContainer, footerParams);
 
         AlertDialog.Builder builder = new MaterialAlertDialogBuilder(mContext);
         builder.setTitle(
                 mContext.getResources().getString(
                         full ? R.string.changelog_full_title : R.string.changelog_title))
-                .setView(wv)
+                .setView(content)
                 .setCancelable(false)
                 // OK button
                 .setPositiveButton(
@@ -323,40 +358,28 @@ public class ChangeLog {
                     });
         }
 
-        AlertDialog mDialog =  builder.create();
-
-        wv.setWebViewClient(new WebViewClient() {
-            @Override
-            public void onPageFinished(WebView view, String url) {
-                super.onPageFinished(view, url);
-                view.post(new Runnable() {
-                    @Override
-                    public void run() {
-                        // Attach listener to get final layout height
-                        wv.getViewTreeObserver().addOnGlobalLayoutListener(new ViewTreeObserver.OnGlobalLayoutListener() {
-                            @Override
-                            public void onGlobalLayout() {
-                                if (wv == null) return; // Safety check
-
-                                wv.getViewTreeObserver().removeOnGlobalLayoutListener(this);
-
-                                // Calculate and set WebView's height based on content
-                                int contentHeight = (int) Math.ceil(wv.getContentHeight() * wv.getScale());
-                                int screenHeight = mContext.getResources().getDisplayMetrics().heightPixels;
-                                int maxHeight = (int) (screenHeight * 0.7f); // 70% of screen height
-                                int finalHeight = Math.min(contentHeight, maxHeight);
-
-                                ViewGroup.LayoutParams params = wv.getLayoutParams();
-                                params.height = finalHeight;
-                                wv.setLayoutParams(params);
-                            }
-                        });
-                    }
-                });
+        final AlertDialog mDialog =  builder.create();
+        final DonationController donationController = DonationProvider.create(mContext);
+        mDialog.setOnShowListener(dialog -> {
+            Activity activity = findActivity(mContext);
+            if (activity != null) {
+                donationController.attach(activity, donationContainer);
             }
         });
+        mDialog.setOnDismissListener(dialog -> donationController.detach());
 
         return mDialog;
+    }
+
+    private static Activity findActivity(Context context) {
+        Context current = context;
+        while (current instanceof ContextWrapper) {
+            if (current instanceof Activity) {
+                return (Activity) current;
+            }
+            current = ((ContextWrapper) current).getBaseContext();
+        }
+        return null;
     }
 
     /**
