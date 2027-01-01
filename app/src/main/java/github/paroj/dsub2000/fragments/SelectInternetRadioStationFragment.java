@@ -38,7 +38,6 @@ import github.paroj.dsub2000.service.DownloadService;
 import github.paroj.dsub2000.service.MusicService;
 import github.paroj.dsub2000.util.ProgressListener;
 import github.paroj.dsub2000.util.TabBackgroundTask;
-import github.paroj.dsub2000.util.Util;
 import github.paroj.dsub2000.view.UpdateView;
 
 public class SelectInternetRadioStationFragment extends SelectRecyclerFragment<InternetRadioStation> {
@@ -155,6 +154,6 @@ public class SelectInternetRadioStationFragment extends SelectRecyclerFragment<I
 		headers.add(R.string.details_stream_url);
 		details.add(station.getStreamUrl());
 
-		Util.showDetailsDialog(context, R.string.details_title_internet_radio_station, headers, details);
+		DetailsDialog.show(this, R.string.details_title_internet_radio_station, headers, details);
 	}
 }

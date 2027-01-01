@@ -282,7 +282,7 @@ public class SelectPlaylistFragment extends SelectRecyclerFragment<Playlist> {
 			details.add(Util.formatDate(playlist.getChanged()));
 		}
 
-		Util.showDetailsDialog(context, R.string.details_title_playlist, headers, details);
+		DetailsDialog.show(this, R.string.details_title_playlist, headers, details);
 	}
 
 	private void updatePlaylistInfo(Playlist playlist) {

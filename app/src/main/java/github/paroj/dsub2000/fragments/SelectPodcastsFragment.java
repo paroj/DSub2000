@@ -414,7 +414,7 @@ public class SelectPodcastsFragment extends SelectRecyclerFragment<Serializable>
 			details.add(channel.getDescription());
 		}
 
-		Util.showDetailsDialog(context, R.string.details_title_podcast, headers, details);
+		DetailsDialog.show(this, R.string.details_title_podcast, headers, details);
 	}
 	
 	private void deletePodcast(final PodcastChannel channel) {
