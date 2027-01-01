@@ -1037,6 +1037,7 @@ public class FileUtil {
 			}
 		} else {
 			for (File child : FileUtil.listFiles(file)) {
+				if (Thread.currentThread().isInterrupted()) throw new java.util.concurrent.CancellationException();
 				Long[] pair = getUsedSize(context, child);
 				number += pair[0];
 				permanent += pair[1];
