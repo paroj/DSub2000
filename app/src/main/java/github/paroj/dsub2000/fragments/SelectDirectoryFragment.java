@@ -643,6 +643,14 @@ public class SelectDirectoryFragment extends SubsonicFragment implements Section
 		protected abstract MusicDirectory load(MusicService service) throws Exception;
 
 		@Override
+		protected void error(Throwable error) {
+			if (currentTask != this) return;
+			currentTask = null;
+			showEmpty(R.drawable.actionbar_refresh, R.string.load_failed,
+					R.string.retry_loading, v -> refresh(true));
+		}
+
+		@Override
 		protected Pair<MusicDirectory, Boolean> doInBackground() throws Throwable {
 		  MusicService musicService = MusicServiceFactory.getMusicService(context);
 			MusicDirectory dir = load(musicService);
