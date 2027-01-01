@@ -23,6 +23,7 @@ import android.view.MenuItem;
 import android.net.Uri;
 import android.view.ViewGroup;
 import android.widget.TextView;
+import com.google.android.material.chip.ChipGroup;
 import github.paroj.dsub2000.R;
 import github.paroj.dsub2000.adapter.ArtistAdapter;
 import github.paroj.dsub2000.adapter.EntryGridAdapter;
@@ -56,7 +57,10 @@ public class SearchFragment extends SubsonicFragment implements SectionAdapter.O
 	protected boolean largeAlbums = false;
 
 	private SearchResult searchResult;
-	private boolean skipSearch = false;
+	private View filterBar;
+	private ChipGroup filters;
+	private int filter = R.id.filter_all;
+	private int request;
 	private String currentQuery;
 
 	public SearchFragment() {
@@ -70,7 +74,9 @@ public class SearchFragment extends SubsonicFragment implements SectionAdapter.O
 
 	    viewModel = new ViewModelProvider(this).get(SearchViewModel.class);
 		if(savedInstanceState != null) {
-            searchResult = viewModel.getSearchResult().getValue();
+			searchResult = viewModel.getSearchResult().getValue();
+			currentQuery = savedInstanceState.getString("query");
+			filter = savedInstanceState.getInt("filter", R.id.filter_all);
 		}
 		largeAlbums = Util.getPreferences(context).getBoolean(Constants.PREFERENCES_KEY_LARGE_ALBUM_ART, true);
 	}
@@ -78,13 +84,28 @@ public class SearchFragment extends SubsonicFragment implements SectionAdapter.O
 	@Override
 	public void onSaveInstanceState(Bundle outState) {
 		super.onSaveInstanceState(outState);
-        viewModel.setSearchResult(searchResult);
+		viewModel.setSearchResult(searchResult);
+		outState.putString("query", currentQuery);
+		outState.putInt("filter", filter);
 	}
 
 	@Override
 	public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle bundle) {
 		rootView = inflater.inflate(R.layout.abstract_recycler_fragment, container, false);
-		setTitle(R.string.search_title);
+		setTitle(currentQuery == null ? getString(R.string.search_title) : currentQuery);
+		ViewGroup list = rootView.findViewById(R.id.fragment_list_layout);
+		filterBar = inflater.inflate(R.layout.search_filters, list, false);
+		list.addView(filterBar, 0);
+		filters = filterBar.findViewById(R.id.search_filters);
+		filters.check(filter);
+		filters.setOnCheckedStateChangeListener((group, checked) -> {
+			if (!checked.isEmpty() && filter != checked.get(0)) {
+				if (adapter != null) adapter.stopActionMode();
+				filter = checked.get(0);
+				showResults();
+				recyclerView.scrollToPosition(0);
+			}
+		});
 
 		refreshLayout = (SwipeRefreshLayout) rootView.findViewById(R.id.refresh_layout);
 		refreshLayout.setEnabled(false);
@@ -93,13 +114,13 @@ public class SearchFragment extends SubsonicFragment implements SectionAdapter.O
 		setupLayoutManager(recyclerView, largeAlbums);
 
 		registerForContextMenu(recyclerView);
-		context.onNewIntent(context.getIntent());
-
-		if(searchResult != null) {
-			skipSearch = true;
-			recyclerView.setAdapter(adapter = new SearchAdapter(context, searchResult, getImageLoader(), largeAlbums, this));
+		if (context.getIntent().hasExtra(Constants.INTENT_EXTRA_NAME_QUERY)) {
+			context.onNewIntent(context.getIntent());
+		} else if (searchResult != null) {
+			showResults();
+		} else if (currentQuery != null) {
+			refresh(false);
 		}
-
 		return rootView;
 	}
 
@@ -152,7 +173,7 @@ public class SearchFragment extends SubsonicFragment implements SectionAdapter.O
 
 	@Override
 	public void refresh(boolean refresh) {
-		context.onNewIntent(context.getIntent());
+		if (currentQuery != null) search(currentQuery, false, null, null, null);
 	}
 
 	@Override
@@ -190,11 +211,15 @@ public class SearchFragment extends SubsonicFragment implements SectionAdapter.O
 	}
 
 	public void search(final String query, final boolean autoplay, final String artist, final String album, final String title) {
-		if(skipSearch) {
-			skipSearch = false;
-			return;
-		}
+		if (adapter != null) adapter.stopActionMode();
+		int pending = ++request;
 		currentQuery = query;
+		setTitle(query);
+		searchResult = null;
+		filterBar.setVisibility(View.GONE);
+		filter = R.id.filter_all;
+		filters.check(filter);
+		recyclerView.setAdapter(null);
 		setEmpty(false);
 
 		BackgroundTask<SearchResult> task = new TabBackgroundTask<SearchResult>(this) {
@@ -207,19 +232,17 @@ public class SearchFragment extends SubsonicFragment implements SectionAdapter.O
 
 			@Override
 			protected void done(SearchResult result) {
+				if (pending != request) return;
 				searchResult = result;
-				if (result == null || (!result.hasArtists() && !result.hasAlbums() && !result.hasSongs())) {
-					adapter = null;
-					recyclerView.setAdapter(null);
-					setEmpty(true);
-				} else {
-					setEmpty(false);
-					recyclerView.setAdapter(adapter = new SearchAdapter(context, searchResult, getImageLoader(), largeAlbums, SearchFragment.this));
-				}
-				if (autoplay) {
-					autoplay(query, artist, album, title);
-				}
+				showResults();
+				if (autoplay && result != null) autoplay(query, artist, album, title);
+			}
 
+			@Override
+			protected void error(Throwable error) {
+				if (pending != request) return;
+				showEmpty(R.drawable.actionbar_refresh, R.string.load_failed,
+						R.string.retry_loading, v -> refresh(false));
 			}
 		};
 		task.execute();
@@ -227,6 +250,24 @@ public class SearchFragment extends SubsonicFragment implements SectionAdapter.O
 		if(searchItem != null) {
 			MenuItemCompat.collapseActionView(searchItem);
 		}
+	}
+
+	private void showResults() {
+		SearchResult result = searchResult;
+		if (result == null || (!result.hasArtists() && !result.hasAlbums() && !result.hasSongs())) {
+			filterBar.setVisibility(View.GONE);
+			adapter = null;
+			recyclerView.setAdapter(null);
+			setEmpty(true);
+			return;
+		}
+		setEmpty(false);
+		filterBar.setVisibility(View.VISIBLE);
+		filters.findViewById(R.id.filter_artists).setEnabled(result.hasArtists());
+		filters.findViewById(R.id.filter_albums).setEnabled(result.hasAlbums());
+		filters.findViewById(R.id.filter_songs).setEnabled(result.hasSongs());
+		adapter = new SearchAdapter(context, result, getImageLoader(), largeAlbums, filter, this);
+		recyclerView.setAdapter(adapter);
 	}
 
 	protected String getCurrentQuery() {

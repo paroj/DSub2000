@@ -48,28 +48,30 @@ public class SearchAdapter extends ExpandableSectionAdapter<Serializable> {
 	private static final int MAX_ALBUMS = 4;
 	private static final int MAX_SONGS = 10;
 
-	public SearchAdapter(Context context, SearchResult searchResult, ImageLoader imageLoader, boolean largeAlbums, OnItemClickedListener listener) {
+	public SearchAdapter(Context context, SearchResult searchResult, ImageLoader imageLoader, boolean largeAlbums, int filter, OnItemClickedListener listener) {
 		this.imageLoader = imageLoader;
 		this.largeAlbums = largeAlbums;
+		singleSectionHeader = true;
+		boolean all = filter == R.id.filter_all;
 
 		List<List<Serializable>> sections = new ArrayList<>();
 		List<String> headers = new ArrayList<>();
 		List<Integer> defaultVisible = new ArrayList<>();
 		Resources res = context.getResources();
-		if(!searchResult.getArtists().isEmpty()) {
+		if ((all || filter == R.id.filter_artists) && !searchResult.getArtists().isEmpty()) {
 			sections.add((List<Serializable>) (List<?>) searchResult.getArtists());
-			headers.add(res.getString(R.string.search_artists));
-			defaultVisible.add(MAX_ARTISTS);
+			headers.add(res.getString(R.string.search_count, res.getString(R.string.search_artists), searchResult.getArtists().size()));
+			defaultVisible.add(all ? MAX_ARTISTS : null);
 		}
-		if(!searchResult.getAlbums().isEmpty()) {
+		if ((all || filter == R.id.filter_albums) && !searchResult.getAlbums().isEmpty()) {
 			sections.add((List<Serializable>) (List<?>) searchResult.getAlbums());
-			headers.add(res.getString(R.string.search_albums));
-			defaultVisible.add(MAX_ALBUMS);
+			headers.add(res.getString(R.string.search_count, res.getString(R.string.search_albums), searchResult.getAlbums().size()));
+			defaultVisible.add(all ? MAX_ALBUMS : null);
 		}
-		if(!searchResult.getSongs().isEmpty()) {
+		if ((all || filter == R.id.filter_songs) && !searchResult.getSongs().isEmpty()) {
 			sections.add((List<Serializable>) (List<?>) searchResult.getSongs());
-			headers.add(res.getString(R.string.search_songs));
-			defaultVisible.add(MAX_SONGS);
+			headers.add(res.getString(R.string.search_count, res.getString(R.string.search_songs), searchResult.getSongs().size()));
+			defaultVisible.add(all ? MAX_SONGS : null);
 		}
 		init(context, headers, sections, defaultVisible);
 

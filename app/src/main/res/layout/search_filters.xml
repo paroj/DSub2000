@@ -1,0 +1,45 @@
+<HorizontalScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:scrollbars="none"
+    android:visibility="gone">
+    <com.google.android.material.chip.ChipGroup
+        android:id="@+id/search_filters"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp"
+        app:singleLine="true"
+        app:singleSelection="true"
+        app:selectionRequired="true">
+        <com.google.android.material.chip.Chip
+            android:id="@+id/filter_all"
+            style="@style/Widget.Material3.Chip.Filter"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/search_all"
+            app:checkedIconVisible="false" />
+        <com.google.android.material.chip.Chip
+            android:id="@+id/filter_artists"
+            style="@style/Widget.Material3.Chip.Filter"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/search.artists"
+            app:checkedIconVisible="false" />
+        <com.google.android.material.chip.Chip
+            android:id="@+id/filter_albums"
+            style="@style/Widget.Material3.Chip.Filter"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/search.albums"
+            app:checkedIconVisible="false" />
+        <com.google.android.material.chip.Chip
+            android:id="@+id/filter_songs"
+            style="@style/Widget.Material3.Chip.Filter"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/search.songs"
+            app:checkedIconVisible="false" />
+    </com.google.android.material.chip.ChipGroup>
+</HorizontalScrollView>
