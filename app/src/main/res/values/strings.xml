@@ -802,4 +802,11 @@
     <string name="interval_seconds" translatable="false">%.0f s</string>
     <string name="equalizer_master">Master gain</string>
     <string name="equalizer_level_db" translatable="false">%+.1f dB</string>
+    <string name="playlist_summary" translatable="false">%1$s · %2$s</string>
+    <string name="radio_empty">No radio stations available</string>
+    <string name="podcasts_empty">No podcasts yet</string>
+    <string name="podcast_feed">Podcast feed URL</string>
+    <string name="podcast_example" translatable="false">https://example.org/feed.xml</string>
+    <string name="podcast_subscribe">Subscribe</string>
+    <string name="podcast_invalid">Enter an HTTP or HTTPS feed URL.</string>
 </resources>

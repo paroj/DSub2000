@@ -743,8 +743,9 @@ public class SubsonicActivity extends AppCompatActivity implements OnItemSelecte
 		}
 		trans.commit();
 
-		// Current fragment is hidden in secondaryContainer
-		if(secondaryContainer == null && !currentFragment.isVisible()) {
+		// The restored view may not yet be attached. Moving a correctly placed
+		// fragment here would discard its child dialogs and pending edits.
+		if (secondaryContainer == null && currentFragment.getId() == R.id.fragment_second_container) {
 			trans = getSupportFragmentManager().beginTransaction();
 			trans.remove(currentFragment);
 			trans.commit();
@@ -755,7 +756,7 @@ public class SubsonicActivity extends AppCompatActivity implements OnItemSelecte
 			trans.commit();
 		}
 		// Current fragment needs to be moved over to secondaryContainer
-		else if(secondaryContainer != null && secondaryContainer.findViewById(currentFragment.getRootId()) == null && backStack.size() > 0) {
+		else if (secondaryContainer != null && currentFragment.getId() != R.id.fragment_second_container && !backStack.isEmpty()) {
 			trans = getSupportFragmentManager().beginTransaction();
 			trans.remove(currentFragment);
 			trans.show(backStack.get(backStack.size() - 1));

@@ -43,6 +43,7 @@ public class PlaylistView extends UpdateView<Playlist> {
 		LayoutInflater.from(context).inflate(largeCell ? R.layout.basic_cell_item : R.layout.basic_art_item, this, true);
 
 		coverArtView = findViewById(R.id.item_art);
+		coverArtView.setClipToOutline(true);
 		titleView = (TextView) findViewById(R.id.item_name);
 		moreButton = (ImageView) findViewById(R.id.item_more);
 
@@ -51,6 +52,20 @@ public class PlaylistView extends UpdateView<Playlist> {
 
 	protected void setObjectImpl(Playlist playlist) {
 		titleView.setText(playlist.getName());
+		TextView subtitle = findViewById(R.id.item_subtitle);
+		String detail = playlist.getOwner();
+		try {
+			int count = Integer.parseInt(playlist.getSongCount());
+			detail = getResources().getQuantityString(R.plurals.select_album_n_songs, count, count);
+		} catch (NumberFormatException ignored) {
+			// Some servers do not report the number of tracks.
+		}
+		if (playlist.getDuration() != null && playlist.getDuration() > 0) {
+			String duration = github.paroj.dsub2000.util.Util.formatDuration(playlist.getDuration());
+			detail = android.text.TextUtils.isEmpty(detail) ? duration : getResources().getString(R.string.playlist_summary, detail, duration);
+		}
+		subtitle.setText(detail);
+		subtitle.setVisibility(subtitle.length() == 0 ? GONE : VISIBLE);
 		imageTask = imageLoader.loadImage(coverArtView, playlist, false, true);
 	}
 

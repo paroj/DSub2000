@@ -45,6 +45,12 @@ public class SelectInternetRadioStationFragment extends SelectRecyclerFragment<I
 	private static final String TAG = SelectInternetRadioStationFragment.class.getSimpleName();
 
 	@Override
+	public void setEmpty(boolean empty) {
+		if (empty) showEmpty(R.drawable.ic_menu_radio, R.string.radio_empty, R.string.retry_loading, v -> refresh());
+		else super.setEmpty(false);
+	}
+
+	@Override
 	public int getOptionsMenu() {
 		return R.menu.abstract_top_menu;
 	}
