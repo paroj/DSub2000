@@ -87,6 +87,7 @@ import github.paroj.dsub2000.util.SongDBHandler;
 import github.paroj.dsub2000.domain.repository.StarredRepository;
 import github.paroj.dsub2000.util.UpdateHelper;
 import github.paroj.dsub2000.util.UserUtil;
+import github.paroj.dsub2000.util.DrawableTint;
 import github.paroj.dsub2000.util.Util;
 import github.paroj.dsub2000.view.GridSpacingDecoration;
 import github.paroj.dsub2000.view.PlaylistSongView;
@@ -185,7 +186,19 @@ public class SubsonicFragment extends Fragment implements SwipeRefreshLayout.OnR
 	protected void onFinishSetupOptionsMenu(final Menu menu) {
 		searchItem = menu.findItem(R.id.menu_global_search);
 		if(searchItem != null) {
-			searchView = (SearchView) MenuItemCompat.getActionView(searchItem);
+			// Suggestions belong to the activity surface, even when the toolbar uses a dark overlay.
+			searchView = new SearchView(context);
+			int foreground = DrawableTint.getColorRes(context, R.attr.actionbar_element_color);
+			android.widget.AutoCompleteTextView input = searchView.findViewById(androidx.appcompat.R.id.search_src_text);
+			input.setTextColor(foreground);
+			input.setHintTextColor(foreground);
+			input.setDropDownBackgroundDrawable(new android.graphics.drawable.ColorDrawable(
+					com.google.android.material.color.MaterialColors.getColor(input, com.google.android.material.R.attr.colorSurfaceContainer)));
+			for (int id : new int[]{androidx.appcompat.R.id.search_close_btn, androidx.appcompat.R.id.search_voice_btn}) {
+				android.widget.ImageView button = searchView.findViewById(id);
+				button.setColorFilter(foreground);
+			}
+			searchItem.setActionView(searchView);
 			SearchManager searchManager = (SearchManager) context.getSystemService(Context.SEARCH_SERVICE);
 			SearchableInfo searchableInfo = searchManager.getSearchableInfo(context.getComponentName());
 			if(searchableInfo == null) {
@@ -194,15 +207,9 @@ public class SubsonicFragment extends Fragment implements SwipeRefreshLayout.OnR
 				searchView.setSearchableInfo(searchableInfo);
 			}
 
-			String currentQuery = getCurrentQuery();
-			if(currentQuery != null) {
-				searchView.setOnSearchClickListener(new View.OnClickListener() {
-					@Override
-					public void onClick(View v) {
-						searchView.setQuery(getCurrentQuery(), false);
-					}
-				});
-			}
+			searchView.setOnSearchClickListener(v -> {
+				if (getCurrentQuery() != null) searchView.setQuery(getCurrentQuery(), false);
+			});
 		}
 	}
 

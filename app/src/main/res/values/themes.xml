@@ -89,6 +89,7 @@
 		<item name="actionbarNowPlayingBackgroundColor">@color/m3_light_primaryDeep</item>
 		<item name="actionbarTitleStyle">@style/TextAppearance.DSub2000.BarTitle.Inverse</item>
 		<item name="actionbarSubtitleStyle">@style/TextAppearance.DSub2000.BarSubtitle.Inverse</item>
+		<item name="searchViewStyle">@style/Widget.DSub2000.Search</item>
 		<item name="actionbarPopupStyle">@style/ThemeOverlay.AppCompat.Light</item>
 		<item name="actionbarThemeStyle">@style/ThemeOverlay.AppCompat.Dark.ActionBar</item>
 		<item name="android:spinnerItemStyle">@style/DarkSpinnerItem</item>
@@ -190,6 +191,7 @@
 		<item name="actionbarNowPlayingBackgroundColor">@color/m3_dark_primaryDeep</item>
 		<item name="actionbarTitleStyle">@style/TextAppearance.DSub2000.BarTitle</item>
 		<item name="actionbarSubtitleStyle">@style/TextAppearance.DSub2000.BarSubtitle</item>
+		<item name="searchViewStyle">@style/Widget.DSub2000.Search</item>
 		<item name="actionbarPopupStyle">@style/ThemeOverlay.AppCompat.Dark</item>
 		<item name="actionbarThemeStyle">@style/ThemeOverlay.AppCompat.Dark.ActionBar</item>
 		<item name="drawerTitleStyle">@style/TextAppearance.DSub2000.BarTitle</item>

@@ -180,6 +180,7 @@ public class ChatFragment extends SubsonicFragment {
 	@Override
 	public void onCreateOptionsMenu(Menu menu, MenuInflater menuInflater) {
 		menuInflater.inflate(R.menu.abstract_top_menu, menu);
+		onFinishSetupOptionsMenu(menu);
 	}
 
 	@Override
