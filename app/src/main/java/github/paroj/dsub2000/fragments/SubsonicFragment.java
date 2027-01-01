@@ -31,6 +31,7 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.media.MediaMetadataRetriever;
+import android.text.TextUtils;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.StatFs;
@@ -96,6 +97,7 @@ import java.util.Collections;
 import java.util.Iterator;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Random;
 
 import static github.paroj.dsub2000.domain.MusicDirectory.Entry;
@@ -1269,9 +1271,10 @@ public class SubsonicFragment extends Fragment implements SwipeRefreshLayout.OnR
 			headers.add(R.string.details_year);
 			details.add(Integer.toString(song.getYear()));
 		}
-		if(!Util.isOffline(context) && song.getSuffix() != null) {
+		int audioStart = details.size();
+		if (!Util.isOffline(context) && !TextUtils.isEmpty(song.getSuffix())) {
 			headers.add(R.string.details_server_format);
-			details.add(song.getSuffix());
+			details.add(song.getSuffix().toUpperCase(Locale.ROOT));
 
 			if(song.getBitRate() != null && song.getBitRate() != 0) {
 				headers.add(R.string.details_server_bitrate);
@@ -1280,7 +1283,7 @@ public class SubsonicFragment extends Fragment implements SwipeRefreshLayout.OnR
 		}
 		if(format != null && !"".equals(format)) {
 			headers.add(R.string.details_cached_format);
-			details.add(format);
+			details.add(format.toUpperCase(Locale.ROOT));
 		}
 		if (bitrate > 0) {
 			headers.add(R.string.details_cached_bitrate);
@@ -1294,6 +1297,7 @@ public class SubsonicFragment extends Fragment implements SwipeRefreshLayout.OnR
 			headers.add(R.string.details_length);
 			details.add(Util.formatDuration(duration));
 		}
+		int audioEnd = details.size();
 		if(song.getBookmark() != null) {
 			headers.add(R.string.details_bookmark_position);
 			details.add(Util.formatDuration(song.getBookmark().getPosition() / 1000));
@@ -1326,7 +1330,7 @@ public class SubsonicFragment extends Fragment implements SwipeRefreshLayout.OnR
 		} else {
 			title = R.string.details_title_song;
 		}
-		Util.showDetailsDialog(context, title, headers, details);
+		DetailsDialog.show(this, title, headers, details, audioStart, audioEnd);
 	}
 
 	protected void playVideo(Entry entry) {

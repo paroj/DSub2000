@@ -24,11 +24,8 @@ import github.paroj.dsub2000.activity.SubsonicActivity;
 import android.media.AudioAttributes;
 import android.media.AudioFocusRequest;
 
-import androidx.annotation.StringRes;
 import androidx.appcompat.app.AlertDialog;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import android.content.ClipboardManager;
-import android.content.ClipData;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.DialogInterface;
@@ -58,12 +55,9 @@ import androidx.lifecycle.LifecycleOwner;
 import androidx.lifecycle.Lifecycle;
 import android.view.ViewTreeObserver;
 import android.view.Gravity;
-import android.widget.AdapterView;
-import android.widget.ListView;
 import android.widget.TextView;
 import android.widget.Toast;
 import github.paroj.dsub2000.R;
-import github.paroj.dsub2000.adapter.DetailsAdapter;
 import github.paroj.dsub2000.domain.MusicDirectory;
 import github.paroj.dsub2000.domain.PlayerState;
 import github.paroj.dsub2000.domain.RepeatMode;
@@ -84,7 +78,6 @@ import java.text.DecimalFormat;
 import java.text.NumberFormat;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Date;
 import java.util.List;
@@ -1282,56 +1275,6 @@ public final class Util {
 		
 		((TextView)dialog.findViewById(android.R.id.message)).setMovementMethod(LinkMovementMethod.getInstance());
     }
-	public static void showDetailsDialog(Context context, @StringRes int title, List<Integer> headers, List<String> details) {
-		List<String> headerStrings = new ArrayList<>();
-		for(@StringRes Integer res: headers) {
-			headerStrings.add(context.getResources().getString(res));
-		}
-		showDetailsDialog(context, context.getResources().getString(title), headerStrings, details);
-	}
-	public static void showDetailsDialog(Context context, String title, List<String> headers, final List<String> details) {
-		ListView listView = new ListView(context);
-		listView.setAdapter(new DetailsAdapter(context, R.layout.details_item, headers, details));
-		listView.setDivider(null);
-		listView.setScrollbarFadingEnabled(false);
-
-		// Let the user long-click on a row to copy its value to the clipboard
-		final Context contextRef = context;
-		listView.setOnItemLongClickListener(new ListView.OnItemLongClickListener() {
-			@Override
-			public boolean onItemLongClick(AdapterView<?> parent, View view, int pos, long id) {
-				TextView nameView = (TextView) view.findViewById(R.id.detail_name);
-				TextView detailsView = (TextView) view.findViewById(R.id.detail_value);
-				if(nameView == null || detailsView == null) {
-					return false;
-				}
-
-				CharSequence name = nameView.getText();
-				CharSequence value = detailsView.getText();
-
-				ClipboardManager clipboard = (ClipboardManager) contextRef.getSystemService(Context.CLIPBOARD_SERVICE);
-				ClipData clip = ClipData.newPlainText(name, value);
-				clipboard.setPrimaryClip(clip);
-
-				toast(contextRef, "Copied " + name + " to clipboard");
-
-				return true;
-			}
-		});
-
-		new MaterialAlertDialogBuilder(context)
-				// .setIcon(android.R.drawable.ic_dialog_info)
-				.setTitle(title)
-				.setView(listView)
-				.setPositiveButton(R.string.common_close, new DialogInterface.OnClickListener() {
-					@Override
-					public void onClick(DialogInterface dialog, int i) {
-						dialog.dismiss();
-					}
-				})
-				.show();
-	}
-
     public static void sleepQuietly(long millis) {
         try {
             Thread.sleep(millis);

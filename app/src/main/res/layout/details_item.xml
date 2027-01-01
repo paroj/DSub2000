@@ -1,30 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-	android:layout_width="match_parent"
-	android:layout_height="match_parent"
-	android:orientation="horizontal"
-	android:padding="8dp"
-	android:paddingLeft="16dp"
-	android:paddingRight="16dp">
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="?attr/selectableItemBackground"
+    android:orientation="horizontal"
+    android:paddingTop="6dp"
+    android:paddingBottom="6dp">
 
-	<TextView
-		android:id="@+id/detail_name"
-		android:layout_width="0dip"
-		android:layout_height="wrap_content"
-		android:layout_gravity="center_vertical"
-		android:layout_weight="1"
-		android:paddingLeft="14dp"
-		android:textAppearance="?android:attr/textAppearanceMedium"
-		android:textColor="?android:textColorPrimary" />
+    <TextView
+        android:id="@+id/detail_name"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:layout_marginEnd="12dp"
+        android:textAppearance="?attr/textAppearanceBodyMedium"
+        android:textColor="?attr/colorOnSurfaceVariant" />
 
-	<TextView
-		android:id="@+id/detail_value"
-		android:layout_width="0dip"
-		android:layout_height="wrap_content"
-		android:layout_gravity="center_vertical"
-		android:layout_weight="1"
-		android:paddingLeft="14dp"
-		android:textAppearance="?android:attr/textAppearanceSmall"
-		android:textColor="?android:textColorSecondary" />
+    <TextView
+        android:id="@+id/detail_value"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1.25"
+        android:textAppearance="?attr/textAppearanceTitleSmall"
+        android:textColor="?attr/colorOnSurface"
+        android:autoLink="web|email" />
 
 </LinearLayout>

@@ -153,6 +153,6 @@ public class SelectBookmarkFragment extends SelectRecyclerFragment<MusicDirector
 			details.add(bookmark.getComment());
 		}
 
-		Util.showDetailsDialog(context, R.string.bookmark_details_title, headers, details);
+		DetailsDialog.show(this, R.string.bookmark_details_title, headers, details);
 	}
 }

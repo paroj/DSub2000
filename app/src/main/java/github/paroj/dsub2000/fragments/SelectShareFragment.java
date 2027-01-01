@@ -140,7 +140,7 @@ public class SelectShareFragment extends SelectRecyclerFragment<Share> {
 		headers.add(R.string.details_played_count);
 		details.add(Long.toString(share.getVisitCount()));
 
-		Util.showDetailsDialog(context, R.string.details_title_playlist, headers, details);
+		DetailsDialog.show(this, R.string.details_title_playlist, headers, details);
 	}
 
 	private void updateShareInfo(final Share share) {
