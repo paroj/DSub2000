@@ -43,6 +43,7 @@ import android.content.pm.PackageManager.NameNotFoundException;
 import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.content.res.XmlResourceParser;
+import android.graphics.Color;
 import android.preference.PreferenceManager;
 import android.util.Log;
 import android.util.SparseArray;
@@ -54,6 +55,7 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 
 import androidx.appcompat.app.AlertDialog;
+import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import org.xmlpull.v1.XmlPullParser;
@@ -63,6 +65,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 
 import github.paroj.dsub2000.R;
 import github.paroj.dsub2000.donation.DonationController;
@@ -91,12 +94,22 @@ public class ChangeLog {
     /**
      * Default CSS styles used to format the change log.
      */
-    private static final String DEFAULT_CSS =
-            "div.title { margin-left: 0px; font-size: 1.2em; text-align: center;}" +
-			"div.subtitle {margin-left: 0px; font-size: .8em; text-align: center;}" +
-            "li { margin-left: 0px;}" +
-            "ul { padding-left: 2em;}";
+    private static String defaultCss(Context context) {
+        return "body { margin: 12px 24px; font: 14px/1.43 sans-serif; color: "
+                + cssColor(context, R.attr.colorOnSurfaceVariant) + "; }"
+                + "header { display: flex; flex-wrap: wrap; align-items: baseline;"
+                + " justify-content: space-between; }"
+                + ".title { font-size: 16px; font-weight: 500; color: "
+                + cssColor(context, R.attr.colorPrimary) + "; }"
+                + ".subtitle { font-size: 12px; }"
+                + "ul { padding-inline-start: 18px; margin: 12px 0 24px; }"
+                + "li { padding-inline-start: 2px; margin-bottom: 8px; }";
+    }
 
+    private static String cssColor(Context context, int attr) {
+        int color = MaterialColors.getColor(context, attr, ChangeLog.class.getSimpleName());
+        return String.format(Locale.ROOT, "#%06X", color & 0xFFFFFF);
+    }
 
     /**
      * Context that is used to access the resources and to create the ChangeLog dialogs.
@@ -155,7 +168,7 @@ public class ChangeLog {
      *         Context that is used to access the resources and to create the ChangeLog dialogs.
      */
     public ChangeLog(Context context) {
-        this(context, PreferenceManager.getDefaultSharedPreferences(context), DEFAULT_CSS);
+        this(context, PreferenceManager.getDefaultSharedPreferences(context), defaultCss(context));
     }
 
     /**
@@ -171,7 +184,7 @@ public class ChangeLog {
     }
 	
 	public ChangeLog(Context context, SharedPreferences preferences) {
-		this(context, preferences, DEFAULT_CSS);
+		this(context, preferences, defaultCss(context));
 	}
 
     /**
@@ -297,6 +310,8 @@ public class ChangeLog {
         }
 
         WebView wv = new WebView(mContext);
+        wv.setBackgroundColor(Color.TRANSPARENT);
+        wv.setVerticalFadingEdgeEnabled(true);
         wv.loadDataWithBaseURL(null, log, "text/html", "UTF-8", null);
 
         LinearLayout content = new LinearLayout(mContext);
@@ -463,7 +478,7 @@ public class ChangeLog {
             // if necessary.
             ReleaseItem release = changelog.get(key);
 
-            sb.append("<div class='title'>");
+            sb.append("<header><div class='title'>");
             sb.append(String.format(versionFormat, release.versionName));
 			sb.append("</div>");
 			if(release.releaseDate != null) {
@@ -471,7 +486,7 @@ public class ChangeLog {
 				sb.append(release.releaseDate);
 				sb.append("</div>");
 			}
-            sb.append("<ul>");
+            sb.append("</header><ul>");
             for (String change : release.changes) {
                 sb.append("<li>");
                 sb.append(change);
