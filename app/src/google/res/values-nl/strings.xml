@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="donation_footer_message">Eenmalige donatie via Google Play</string>
+    <string name="donation_footer_button">DSub steunen</string>
+    <string name="donation_footer_button_with_price">DSub steunen met\u00a0%1$s</string>
+    <string name="donation_thank_you">Bedankt voor je steun aan DSub!</string>
+    <string name="donation_pending">Je donatie is in behandeling. Google Play rondt deze binnenkort af.</string>
+    <string name="donation_failed">De donatie is mislukt. Probeer het opnieuw.</string>
+</resources>

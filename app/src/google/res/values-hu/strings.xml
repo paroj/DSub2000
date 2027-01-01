@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="donation_footer_message">Egyszeri adomány a Google Playen keresztül</string>
+    <string name="donation_footer_button">A DSub támogatása</string>
+    <string name="donation_footer_button_with_price">A DSub támogatása –\u00a0%1$s</string>
+    <string name="donation_thank_you">Köszönjük, hogy támogatod a DSubot!</string>
+    <string name="donation_pending">Az adományod függőben van. A Google Play hamarosan feldolgozza.</string>
+    <string name="donation_failed">Az adományozás sikertelen. Próbáld újra.</string>
+</resources>

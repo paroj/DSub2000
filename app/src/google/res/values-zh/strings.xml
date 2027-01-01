@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="donation_footer_message">通过 Google Play 一次性捐赠</string>
+    <string name="donation_footer_button">支持 DSub</string>
+    <string name="donation_footer_button_with_price">捐赠\u00a0%1$s 支持 DSub</string>
+    <string name="donation_thank_you">感谢您支持 DSub！</string>
+    <string name="donation_pending">捐赠正在等待处理，Google Play 将很快完成。</string>
+    <string name="donation_failed">未能完成捐赠，请重试。</string>
+</resources>
