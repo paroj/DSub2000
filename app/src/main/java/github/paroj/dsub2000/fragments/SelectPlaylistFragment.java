@@ -4,6 +4,7 @@ import android.content.Context;
 import android.net.ConnectivityManager;
 import android.net.NetworkInfo;
 import androidx.appcompat.app.AlertDialog;
+import androidx.fragment.app.DialogFragment;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import android.content.DialogInterface;
 import android.content.res.Resources;
@@ -290,8 +291,25 @@ public class SelectPlaylistFragment extends SelectRecyclerFragment<Playlist> {
 		Util.showDetailsDialog(context, R.string.details_title_playlist, headers, details);
 	}
 
-	private void updatePlaylistInfo(final Playlist playlist) {
-		View dialogView = context.getLayoutInflater().inflate(R.layout.update_playlist, null);
+	private void updatePlaylistInfo(Playlist playlist) {
+		EditPlaylistDialog dialog = new EditPlaylistDialog();
+		Bundle args = new Bundle();
+		args.putSerializable("playlist", playlist);
+		dialog.setArguments(args);
+		dialog.show(getChildFragmentManager(), "editPlaylist");
+	}
+
+	public static class EditPlaylistDialog extends DialogFragment {
+		@Override
+		public AlertDialog onCreateDialog(Bundle state) {
+			Playlist playlist = (Playlist) requireArguments().getSerializable("playlist");
+			return ((SelectPlaylistFragment) requireParentFragment()).editDialog(playlist);
+		}
+	}
+
+	private AlertDialog editDialog(Playlist playlist) {
+		MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(context);
+		View dialogView = View.inflate(builder.getContext(), R.layout.update_playlist, null);
 		final EditText nameBox = (EditText)dialogView.findViewById(R.id.get_playlist_name);
 		final EditText commentBox = (EditText)dialogView.findViewById(R.id.get_playlist_comment);
 		final MaterialSwitch publicBox = (MaterialSwitch)dialogView.findViewById(R.id.get_playlist_public);
@@ -305,52 +323,43 @@ public class SelectPlaylistFragment extends SelectRecyclerFragment<Playlist> {
 			publicBox.setChecked(pub);
 		}
 
-		new MaterialAlertDialogBuilder(context)
-			.setIcon(android.R.drawable.ic_dialog_alert)
-			.setTitle(R.string.playlist_update_info)
-			.setView(dialogView)
-			.setPositiveButton(R.string.common_ok, new DialogInterface.OnClickListener() {
+		AlertDialog dialog = builder.setTitle(R.string.playlist_edit)
+				.setView(dialogView)
+				.setPositiveButton(R.string.common_save, null)
+				.setNegativeButton(R.string.common_cancel, null)
+				.create();
+		dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+			String name = nameBox.getText().toString().trim();
+			if (name.isEmpty()) {
+				nameBox.setError(getString(R.string.server_required));
+				nameBox.requestFocus();
+				return;
+			}
+			String comment = commentBox.getText().toString();
+			boolean isPublic = publicBox.isChecked();
+			dialog.dismiss();
+			new LoadingTask<Void>(context, false) {
 				@Override
-				public void onClick(DialogInterface dialog, int which) {					
-					new LoadingTask<Void>(context, false) {
-						@Override
-						protected Void doInBackground() throws Throwable {
-							String name = nameBox.getText().toString();
-							String comment = commentBox.getText().toString();
-							boolean isPublic = publicBox.isChecked();
-
-							MusicService musicService = MusicServiceFactory.getMusicService(context);
-							musicService.updatePlaylist(playlist.getId(), name, comment, isPublic, context, null);
-
-							playlist.setName(name);
-							playlist.setComment(comment);
-							playlist.setPublic(isPublic);
-
-							return null;
-						}
-
-						@Override
-						protected void done(Void result) {
-							Util.toast(context, context.getResources().getString(R.string.playlist_updated_info, playlist.getName()));
-						}
-
-						@Override
-						protected void error(Throwable error) {
-							String msg;
-							if (error instanceof OfflineException || error instanceof ServerTooOldException) {
-								msg = getErrorMessage(error);
-							} else {
-								msg = context.getResources().getString(R.string.playlist_updated_info_error, playlist.getName()) + " " + getErrorMessage(error);
-							}
-
-							Util.toast(context, msg, false);
-						}
-					}.execute();
+				protected Void doInBackground() throws Throwable {
+					MusicService music = MusicServiceFactory.getMusicService(context);
+					music.updatePlaylist(playlist.getId(), name, comment, isPublic, context, null);
+					return null;
 				}
 
-			})
-			.setNegativeButton(R.string.common_cancel, null)
-			.show();
+				@Override
+				protected void done(Void result) {
+					Util.toast(context, context.getString(R.string.playlist_updated_info, name));
+					if (isAdded()) refresh(true);
+				}
+
+				@Override
+				protected void error(Throwable error) {
+					Util.toast(context, context.getString(R.string.playlist_updated_info_error, name)
+							+ " " + getErrorMessage(error), false);
+				}
+			}.execute();
+		}));
+		return dialog;
 	}
 
 	private void syncPlaylist(Playlist playlist) {

@@ -14,7 +14,8 @@
 			android:id="@+id/save_playlist_name"
 			android:layout_width="match_parent"
 			android:layout_height="wrap_content"
-			android:inputType="text"
+			android:inputType="textCapSentences"
+			android:imeOptions="actionDone"
 			android:singleLine="true"/>
 	</github.paroj.dsub2000.view.FormTextInputLayout>
 
