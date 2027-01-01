@@ -2,6 +2,8 @@ package github.paroj.dsub2000.adapter;
 
 import static org.junit.Assert.assertEquals;
 
+import org.junit.Test;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -12,6 +14,7 @@ import github.paroj.dsub2000.domain.MusicDirectory.Entry;
 public class EntryGridAdapterTest {
 	private EntryGridAdapter mAdapter;
 
+	@Test
 	public void testRemoveAt() {
 		Entry a = new Entry("a");
 		Entry c = new Entry("c");
