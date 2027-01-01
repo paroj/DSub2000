@@ -63,7 +63,7 @@ public abstract class UpdateView<T> extends LinearLayout {
 	
 	protected boolean exists = false;
 	protected boolean pinned = false;
-	protected boolean shaded = false;
+	private int moreImage;
 	protected boolean starred = false;
 	protected boolean isStarred = false;
 	protected int isRated = 0;
@@ -263,21 +263,19 @@ public abstract class UpdateView<T> extends LinearLayout {
 	protected void updateBackground() {
 		
 	}
+	protected void showDownloadState(int icon, int description) {
+		if (moreButton == null || moreImage == icon) return;
+		moreImage = icon;
+		moreButton.setImageResource(icon == 0 ? DrawableTint.getDrawableRes(context, R.attr.download_none) : icon);
+		androidx.core.view.ViewCompat.setStateDescription(moreButton,
+				description == 0 ? null : context.getString(description));
+	}
+
 	protected void update() {
-		if(moreButton != null) {
-			if(exists || pinned) {
-				if(!shaded) {
-					moreButton.setImageResource(exists ? R.drawable.download_cached : R.drawable.download_pinned);
-					shaded = true;
-				}
-			} else {
-				if(shaded) {
-					moreButton.setImageResource(DrawableTint.getDrawableRes(context, R.attr.download_none));
-					shaded = false;
-				}
-			}
-		}
-		
+		if (pinned) showDownloadState(R.drawable.ic_settings_sync, R.string.offline_synced);
+		else if (exists) showDownloadState(R.drawable.download_cached, R.string.offline_cached);
+		else showDownloadState(0, 0);
+
 		if(starButton != null) {
 			if(isStarred) {
 				if(!starred) {

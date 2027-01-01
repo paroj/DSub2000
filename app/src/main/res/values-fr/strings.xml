@@ -804,4 +804,7 @@
     <string name="about_gathering">Collecte des journaux…</string>
     <string name="about_log_error">Impossible de collecter les journaux</string>
     <string name="about_contact_label">Contacter par e-mail</string>
+    <string name="offline_cached">En cache</string>
+    <string name="offline_kept">Conservé hors connexion</string>
+    <string name="offline_synced">Synchronisation activée</string>
 </resources>

@@ -102,21 +102,7 @@ public class PodcastChannelView extends UpdateView<PodcastChannel> {
 	
 	@Override
 	protected void updateBackground() {
-		if(SyncUtil.isSyncedPodcast(context, item.getId())) {
-			if(exists) {
-				shaded = false;
-				exists = false;
-			}
-			pinned = true;
-		} else if(file.exists()) {
-			if(pinned) {
-				shaded = false;
-				pinned = false;
-			}
-			exists = true;
-		} else {
-			pinned = false;
-			exists = false;
-		}
+		pinned = SyncUtil.isSyncedPodcast(context, item.getId());
+		exists = !pinned && file.exists();
 	}
 }

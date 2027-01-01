@@ -28,6 +28,7 @@ import github.paroj.dsub2000.domain.PodcastEpisode;
 import github.paroj.dsub2000.service.DownloadService;
 import github.paroj.dsub2000.service.DownloadFile;
 import github.paroj.dsub2000.util.DrawableTint;
+import github.paroj.dsub2000.util.FileUtil;
 import github.paroj.dsub2000.util.SongDBHandler;
 import github.paroj.dsub2000.util.Util;
 
@@ -60,7 +61,6 @@ public class SongView extends UpdateView2<MusicDirectory.Entry, Boolean> {
 
 	private boolean playing = false;
 	private boolean rightImage = false;
-	private int moreImage = 0;
 	private boolean isWorkDone = false;
 	private boolean isSaved = false;
 	private File partialFile;
@@ -242,7 +242,8 @@ public class SongView extends UpdateView2<MusicDirectory.Entry, Boolean> {
 		}
 
 		isWorkDone = downloadFile.isWorkDone();
-		isSaved = downloadFile.isSaved();
+		// In offline mode the save path is the original file, including its cache marker.
+		isSaved = downloadFile.isSaved() && !FileUtil.isCompleteFile(downloadFile.getSaveFile().getName());
 		partialFile = downloadFile.getPartialFile();
 		partialFileExists = partialFile.exists();
 		isStarred = item.isStarred();
@@ -284,16 +285,9 @@ public class SongView extends UpdateView2<MusicDirectory.Entry, Boolean> {
 			}
 		}
 
-		if (isWorkDone) {
-			int moreImage = isSaved ? R.drawable.download_pinned : R.drawable.download_cached;
-			if(moreImage != this.moreImage) {
-				moreButton.setImageResource(moreImage);
-				this.moreImage = moreImage;
-			}
-		} else if(this.moreImage != R.drawable.download_none) {
-			moreButton.setImageResource(DrawableTint.getDrawableRes(context, R.attr.download_none));
-			this.moreImage = R.drawable.download_none;
-		}
+		if (isSaved) showDownloadState(R.drawable.download_pinned, R.string.offline_kept);
+		else if (isWorkDone) showDownloadState(R.drawable.download_cached, R.string.offline_cached);
+		else showDownloadState(0, 0);
 
 		if (downloadFile.isDownloading() && !downloadFile.isDownloadCancelled() && partialFileExists) {
 			double percentage = (partialFile.length() * 100.0) / downloadFile.getEstimatedSize();

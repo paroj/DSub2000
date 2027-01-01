@@ -749,4 +749,7 @@
     <string name="about_gathering">正在收集日志…</string>
     <string name="about_log_error">无法收集日志</string>
     <string name="about_contact_label">联系支持团队</string>
+    <string name="offline_cached">已缓存</string>
+    <string name="offline_kept">已离线保存</string>
+    <string name="offline_synced">已开启同步</string>
 </resources>

@@ -790,4 +790,7 @@
     <string name="about_gathering">Сбор журналов…</string>
     <string name="about_log_error">Не удалось собрать журналы</string>
     <string name="about_contact_label">Написать в поддержку</string>
+    <string name="offline_cached">В кеше</string>
+    <string name="offline_kept">Сохранено офлайн</string>
+    <string name="offline_synced">Синхронизация включена</string>
 </resources>
