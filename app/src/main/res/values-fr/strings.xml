@@ -43,9 +43,9 @@
 	<string name="main.faq_title">FAQ</string>
 	<string name="main.faq_text">
 	<![CDATA[
-		<font color="red">Cache vs Cache permanent</font> :
+		<b>Cache vs Cache permanent</b>
 		<br/>Lorsque des titres sont téléchargés par DSub2000, ils peuvent être supprimés pour libérer de l\'espace pour de nouveaux téléchargements. Le cache permanent premet, lui, de ne jamais supprimer automatiquement la musique téléchargée.
-		<p/><font color="red">ChromeCast a échoué</font> :
+		<p/><b>Chromecast a échoué</b>
 		<br/>Assurez-vous de ne pas utiliser un certificat auto-signé, Chromecast les rejette systématiquement.
 	]]>
 	</string>

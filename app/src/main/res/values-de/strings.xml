@@ -44,11 +44,11 @@
 	<string name="main.faq_title">FAQ</string>
         <string name="main.faq_text">
         <![CDATA[
-                <font color="red">Cache vs Permanenter Cache</font>:
+                <b>Cache vs Permanenter Cache</b>
                 <br/>Von DSub2000 heruntergelade Titel im Cache können automatisch gelöscht werden, um Platz für neue Titel zu schaffen. Titel im permanenten Cache werden dagegen nie automatisch gelöscht.
-                <p/><font color="red">ChromeCast funktioniert nicht</font>:
-		<br/>Versuchen Sie die Option Einstellungen -> Wiedergabe -> Nutze DSub2000 als Proxy.  Dies ist eine provisorische Lösung, weil Chromecast keine selbstsignierten Zertifikate akzeptiert.
-		<p/><font color="red">Erste Ebene in der Bibliothek sind Künstlergruppen</font>:
+                <p/><b>Chromecast funktioniert nicht</b>
+		<br/>Versuchen Sie die Option Einstellungen → Casting → Nutze DSub2000 als Proxy.  Dies ist eine provisorische Lösung, weil Chromecast keine selbstsignierten Zertifikate akzeptiert.
+		<p/><b>Erste Ebene in der Bibliothek sind Künstlergruppen</b>
 		<br/>Im Optionsmenü deselektiere "Erste Ebene sind Künstler".  Dann wird die erste Verzeichnisebene wie Künstlergruppen anstelle von Künstler behandelt.
         ]]>
         </string>
