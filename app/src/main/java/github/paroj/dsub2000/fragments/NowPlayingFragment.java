@@ -62,9 +62,6 @@ import android.widget.ImageButton;
 import com.google.android.material.slider.Slider;
 import android.widget.TextView;
 import android.widget.ViewFlipper;
-import com.shehabic.droppy.DroppyClickCallbackInterface;
-import com.shehabic.droppy.DroppyMenuPopup;
-import com.shehabic.droppy.animations.DroppyFadeInAnimation;
 
 import github.paroj.dsub2000.R;
 import github.paroj.dsub2000.activity.SubsonicFragmentActivity;
@@ -149,7 +146,6 @@ public class NowPlayingFragment extends SubsonicFragment implements OnGestureLis
 	private int lastY = 0;
 	private int currentPlayingSize = 0;
 	private MenuItem timerMenu;
-    private DroppySpeedControl speed;
 
 	/**
 	 * Called when the activity is first created.
@@ -285,6 +281,7 @@ public class NowPlayingFragment extends SubsonicFragment implements OnGestureLis
 		rateGoodButton.setContentDescription(getString(R.string.player_rate_good));
 		rateCombinedButton.setContentDescription(getString(R.string.menu_rate));
 		playbackSpeedButton.setContentDescription(getString(R.string.player_speed));
+		playbackSpeedButton.setOnClickListener(v -> showPlaybackSpeed());
 		addToPlaylist.setOnClickListener(new OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -399,7 +396,6 @@ public class NowPlayingFragment extends SubsonicFragment implements OnGestureLis
 			}
 		});
 
-		setPlaybackSpeed();
 
 		toggleListButton.setOnClickListener(new View.OnClickListener() {
 			@Override
@@ -1193,7 +1189,6 @@ public class NowPlayingFragment extends SubsonicFragment implements OnGestureLis
 
 		updateMediaButton(shouldFastForward);
 		updateTitle();
-		setPlaybackSpeed();
 	}
 
 	private void updateMediaButton(boolean shouldFastForward) {
@@ -1292,7 +1287,6 @@ public class NowPlayingFragment extends SubsonicFragment implements OnGestureLis
 			toggleListButton.setVisibility(View.VISIBLE);
 			repeatButton.setVisibility(View.VISIBLE);
 		}
-        setPlaybackSpeed();
 	}
 
 	@Override
@@ -1494,53 +1488,40 @@ public class NowPlayingFragment extends SubsonicFragment implements OnGestureLis
 		return entries;
 	}
 
-	private void setPlaybackSpeed() {
-        if (playbackSpeedButton.getVisibility() == View.GONE)
-            return;
-        speed = new DroppySpeedControl(R.layout.set_playback_speed);
-        DroppyMenuPopup.Builder builder = new DroppyMenuPopup.Builder(context,playbackSpeedButton);
-        speed.setClickable(true);
-        float playbackSpeed;
+	private void showPlaybackSpeed() {
+		DownloadService service = getDownloadService();
+		if (service == null) return;
 
-        playbackSpeed = getDownloadService() != null ? getDownloadService().getPlaybackSpeed() : 1.0f;
+		MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(context);
+		View content = View.inflate(builder.getContext(), R.layout.set_playback_speed, null);
+		Slider slider = content.findViewById(R.id.playback_speed_bar);
+		TextView label = content.findViewById(R.id.playback_speed_label);
+		int tenths = Math.max(5, Math.min(30, Math.round(service.getPlaybackSpeed() * 10)));
+		slider.setValue(tenths);
+		label.setText(getString(R.string.player_speed_value, tenths / 10f));
+		slider.setLabelFormatter(value -> getString(R.string.player_speed_value, value / 10f));
+		slider.addOnChangeListener((bar, value, fromUser) -> {
+			label.setText(getString(R.string.player_speed_value, value / 10f));
+			if (fromUser) setPlaybackSpeed(value / 10f);
+		});
 
-        final DroppyMenuPopup popup = builder.triggerOnAnchorClick(true).addMenuItem(speed).setPopupAnimation(new DroppyFadeInAnimation()).build();
-        speed.setOnSeekBarChangeListener(context, new DroppyClickCallbackInterface() {
-            @Override
-            public void call(View v, int id) {
-                Slider playbackSpeedBar = (Slider) v;
-                int playbackSpeed = Sliders.getProgress(playbackSpeedBar) +5 ;
-                setPlaybackSpeed(playbackSpeed/10f);
-            }
-        },R.id.playback_speed_bar,R.id.playback_speed_label,playbackSpeed);
-        speed.setOnClicks(context,
-                new DroppyClickCallbackInterface() {
-                    @Override
-                    public void call(View v, int id) {
-                        float playbackSpeed = 1.0f;
-                        switch (id) {
-                            case R.id.playback_speed_one_half:
-                                playbackSpeed = 1.5f;
-                                break;
-                            case R.id.playback_speed_double:
-                                playbackSpeed = 2.0f;
-                                break;
-                            case R.id.playback_speed_triple:
-                                playbackSpeed = 3.0f;
-                                break;
-                            default:
-                                break;
-                        }
-                        setPlaybackSpeed(playbackSpeed);
-                        speed.updateSeekBar(playbackSpeed);
-                        popup.dismiss(true);
-                    }
-                }
-                ,R.id.playback_speed_normal,R.id.playback_speed_one_half,R.id.playback_speed_double,
-                R.id.playback_speed_triple);
-        speed.updateSeekBar(playbackSpeed);
+		AlertDialog dialog = builder.setTitle(R.string.player_speed)
+				.setView(content)
+				.setPositiveButton(R.string.common_close, null)
+				.create();
+		ViewGroup presets = content.findViewById(R.id.playback_speed_buttons);
+		for (int i = 0; i < presets.getChildCount(); i++) {
+			TextView preset = (TextView) presets.getChildAt(i);
+			float speed = Float.parseFloat((String) preset.getTag());
+			preset.setText(getString(R.string.player_speed_value, speed));
+			preset.setOnClickListener(v -> {
+				setPlaybackSpeed(speed);
+				dialog.dismiss();
+			});
+		}
+		dialog.show();
+	}
 
-    }
 	private void setPlaybackSpeed(float playbackSpeed) {
 		DownloadService downloadService = getDownloadService();
 		if (downloadService == null) {
