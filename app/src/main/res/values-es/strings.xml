@@ -8,9 +8,9 @@
     <string name="common.play_now">Reproducir</string>
 	<string name="common.play_shuffled">Reproducir en aleatorio</string>
     <string name="common.play_next">Siguiente en la cola</string>
-    <string name="common.play_last">Reproducir al final</string>
+    <string name="common.play_last">Añadir a la cola</string>
 	<string name="common.download">Caché</string>
-    <string name="common.pin">Caché permanente</string>
+    <string name="common.pin">Guardar sin conexión</string>
     <string name="common.delete">Borrar</string>
 	<string name="common.star">Poner estrella</string>
 	<string name="common.unstar">Quitar estrella</string>
@@ -71,7 +71,7 @@
 	<string name="menu.shuffle">Aleatorio</string>
 	<string name="menu.refresh">Actualizar</string>
 	<string name="menu.play">Reproducir</string>
-	<string name="menu.play_last">Reproducir al final</string>
+	<string name="menu.play_last">Añadir a la cola</string>
     <string name="menu.exit">Salir</string>
     <string name="menu.settings">Preferencias</string>
     <string name="menu.help">Ayuda</string>
@@ -369,7 +369,7 @@
 	<string name="settings.sync_interval_1440">Diariamente</string>
 	<string name="settings.menu_options.title">Opciones del menú opcionales</string>
 	<string name="settings.menu_options.play_next_summary">Mostrar Reproducir Siguiente en los menús</string>
-	<string name="settings.menu_options.play_last_summary">Mostrar Reproducir Anterior en menús</string>
+	<string name="settings.menu_options.play_last_summary">Mostrar «Añadir a la cola» en los menús</string>
 	<string name="settings.menu_options.star_summary">Mostrar estrella en menús</string>
 	<string name="settings.menu_options.shared_summary">Mostrar Compartir en menús</string>
 	<string name="settings.shares_enabled">Compartidos habilitados</string>
@@ -536,4 +536,33 @@
         <item quantity="other">Quedan %d días del periodo de prueba</item>
     </plurals>
 
+    <string name="player_queue">Cola</string>
+    <string name="player_jump">Ir al tema actual</string>
+    <string name="player_speed">Velocidad de reproducción</string>
+    <string name="player_previous">Pista anterior</string>
+    <string name="player_next">Pista siguiente</string>
+    <string name="player_pause">Pausar</string>
+    <string name="player_stop">Detener</string>
+    <string name="player_rewind">Retroceder</string>
+    <string name="player_fastforward">Avanzar</string>
+    <string name="player_show_queue">Mostrar cola</string>
+    <string name="player_show_art">Mostrar portada</string>
+    <string name="player_position">Posición de reproducción</string>
+    <string name="player_rate_bad">Dar una estrella</string>
+    <string name="player_rate_good">Dar cinco estrellas</string>
+    <string name="queue_empty_title">La cola está vacía</string>
+    <string name="browse_library">Explorar biblioteca</string>
+    <string name="more_actions">Más acciones</string>
+    <string name="rating_description">%1$d de 5 estrellas</string>
+    <string name="album_rate">Valorar</string>
+    <string name="load_failed">No se pudo cargar la lista</string>
+    <string name="retry_loading">Reintentar</string>
+    <string name="search_all">Todo</string>
+    <string name="offline_empty">No hay música guardada sin conexión</string>
+    <string name="empty_playlist">Esta lista está vacía</string>
+    <string name="empty_playlists">Aún no hay listas de reproducción</string>
+    <string name="empty_bookmarks">Aún no hay marcadores. Toca el icono de marcador en el reproductor para guardar la posición.</string>
+    <string name="settings.menu_options.pin_summary">Mostrar «Guardar sin conexión» en los menús</string>
+    <string name="song_bookmarked">Con marcador</string>
+    <string name="song_played">Reproducida</string>
 </resources>

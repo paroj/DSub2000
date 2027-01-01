@@ -8,9 +8,9 @@
     <string name="common.play_now">Reproduzir</string>
 	<string name="common.play_shuffled">Reproduzir aleatoriamente</string>
     <string name="common.play_next">Reproduzir a seguir</string>
-    <string name="common.play_last">Reproduzir no final</string>
+    <string name="common.play_last">Adicionar à fila</string>
 	<string name="common.download">Cache</string>
-    <string name="common.pin">Cache permanente</string>
+    <string name="common.pin">Guardar offline</string>
     <string name="common.delete">Eliminar</string>
 	<string name="common.star">Marcar com estrela</string>
 	<string name="common.unstar">Remover estrela</string>
@@ -89,7 +89,7 @@
 	<string name="menu.shuffle">Aleatório</string>
 	<string name="menu.refresh">Atualizar</string>
 	<string name="menu.play">Reproduzir</string>
-	<string name="menu.play_last">Reproduzir no final</string>
+	<string name="menu.play_last">Adicionar à fila</string>
     <string name="menu.exit">Sair</string>
     <string name="menu.settings">Definições</string>
     <string name="menu.help">Ajuda</string>
@@ -439,9 +439,9 @@
 	<string name="settings.menu_options.play_now_summary">Mostrar \"Reproduzir agora\" nos menus</string>
 	<string name="settings.menu_options.play_shuffled_summary">Mostrar \"Reproduzir aleatoriamente\" nos menus</string>
 	<string name="settings.menu_options.play_next_summary">Mostrar \"Reproduzir a seguir\" nos menus</string>
-	<string name="settings.menu_options.play_last_summary">Mostrar \"Reproduzir no final\" nos menus</string>
+	<string name="settings.menu_options.play_last_summary">Mostrar «Adicionar à fila» nos menus</string>
 	<string name="settings.menu_options.download_summary">Mostrar \"Cache\" nos menus</string>
-	<string name="settings.menu_options.pin_summary">Mostrar \"Cache permanente\" nos menus</string>
+	<string name="settings.menu_options.pin_summary">Mostrar «Guardar offline» nos menus</string>
 	<string name="settings.menu_options.delete_summary">Mostrar \"Eliminar cache\" nos menus</string>
 	<string name="settings.menu_options.star_summary">Mostrar \"Marcar/Remover estrela\" nos menus</string>
 	<string name="settings.menu_options.shared_summary">Mostrar \"Partilhar\" nos menus</string>
@@ -677,4 +677,32 @@
         <item quantity="other">%d dias de período de testes restantes</item>
     </plurals>
 
+    <string name="player_queue">Fila</string>
+    <string name="player_jump">Faixa atual</string>
+    <string name="player_speed">Velocidade de reprodução</string>
+    <string name="player_previous">Faixa anterior</string>
+    <string name="player_next">Faixa seguinte</string>
+    <string name="player_pause">Pausa</string>
+    <string name="player_stop">Parar</string>
+    <string name="player_rewind">Recuar</string>
+    <string name="player_fastforward">Avançar</string>
+    <string name="player_show_queue">Mostrar fila</string>
+    <string name="player_show_art">Mostrar capa do álbum</string>
+    <string name="player_position">Posição de reprodução</string>
+    <string name="player_rate_bad">Dar uma estrela</string>
+    <string name="player_rate_good">Dar cinco estrelas</string>
+    <string name="queue_empty_title">A fila está vazia</string>
+    <string name="browse_library">Explorar biblioteca</string>
+    <string name="more_actions">Mais ações</string>
+    <string name="rating_description">%1$d de 5 estrelas</string>
+    <string name="album_rate">Classificar</string>
+    <string name="load_failed">Não foi possível carregar esta lista</string>
+    <string name="retry_loading">Tentar novamente</string>
+    <string name="search_all">Tudo</string>
+    <string name="offline_empty">Sem música guardada offline</string>
+    <string name="empty_playlist">Esta lista de reprodução está vazia</string>
+    <string name="empty_playlists">Ainda não há listas de reprodução</string>
+    <string name="empty_bookmarks">Ainda não há marcadores. Toque no ícone de marcador no leitor para guardar a posição.</string>
+    <string name="song_bookmarked">Com marcador</string>
+    <string name="song_played">Reproduzida</string>
 </resources>

@@ -8,9 +8,9 @@
     <string name="common.play_now">Spela nu</string>
 	<string name="common.play_shuffled">Spela slumpat</string>
     <string name="common.play_next">Spela nästa</string>
-    <string name="common.play_last">Spela Sista</string>
+    <string name="common.play_last">Lägg till i kön</string>
 	<string name="common.download">Cache</string>
-    <string name="common.pin">Permanent cache</string>
+    <string name="common.pin">Spara offline</string>
     <string name="common.delete">Ta Bort</string>
 	<string name="common.star">Favorit</string>
 	<string name="common.unstar">Inte längre favorit</string>
@@ -85,7 +85,7 @@
 	<string name="menu.shuffle">Slumpa</string>
 	<string name="menu.refresh">Uppdatera</string>
 	<string name="menu.play">Spela</string>
-	<string name="menu.play_last">Spela sista</string>
+	<string name="menu.play_last">Lägg till i kön</string>
     <string name="menu.exit">Avsluta</string>
     <string name="menu.settings">Inställningar</string>
     <string name="menu.help">Hjälp</string>
@@ -416,9 +416,9 @@
 	<string name="settings.menu_options.play_now_summary">Visa nu i menyer</string>
 	<string name="settings.menu_options.play_shuffled_summary">Visa slumpat i menyer</string>
 	<string name="settings.menu_options.play_next_summary">Visa spela nästa i menyer</string>
-	<string name="settings.menu_options.play_last_summary">Visa spela senaste i menyer</string>
+	<string name="settings.menu_options.play_last_summary">Visa ”Lägg till i kön” i menyer</string>
 	<string name="settings.menu_options.download_summary">Visa ladda ner i menyer</string>
-	<string name="settings.menu_options.pin_summary">Visa permanent cache i menyer</string>
+	<string name="settings.menu_options.pin_summary">Visa ”Spara offline” i menyer</string>
 	<string name="settings.menu_options.delete_summary">Visa ta bort i menyer</string>
 	<string name="settings.menu_options.star_summary">Visa favorit i menyer</string>
 	<string name="settings.menu_options.shared_summary">Visa dela i menyer</string>
@@ -626,4 +626,32 @@
         <item quantity="other">%d dagar kvar av testperioden</item>
     </plurals>
 
+    <string name="player_queue">Kö</string>
+    <string name="player_jump">Till aktuell låt</string>
+    <string name="player_speed">Uppspelningshastighet</string>
+    <string name="player_previous">Föregående spår</string>
+    <string name="player_next">Nästa spår</string>
+    <string name="player_pause">Pausa</string>
+    <string name="player_stop">Stoppa</string>
+    <string name="player_rewind">Spola bakåt</string>
+    <string name="player_fastforward">Spola framåt</string>
+    <string name="player_show_queue">Visa kön</string>
+    <string name="player_show_art">Visa albumomslag</string>
+    <string name="player_position">Uppspelningsposition</string>
+    <string name="player_rate_bad">Ge en stjärna</string>
+    <string name="player_rate_good">Ge fem stjärnor</string>
+    <string name="queue_empty_title">Kön är tom</string>
+    <string name="browse_library">Bläddra i biblioteket</string>
+    <string name="more_actions">Fler åtgärder</string>
+    <string name="rating_description">%1$d av 5 stjärnor</string>
+    <string name="album_rate">Betygsätt</string>
+    <string name="load_failed">Det gick inte att läsa in listan</string>
+    <string name="retry_loading">Försök igen</string>
+    <string name="search_all">Alla</string>
+    <string name="offline_empty">Ingen musik sparad offline</string>
+    <string name="empty_playlist">Spellistan är tom</string>
+    <string name="empty_playlists">Inga spellistor än</string>
+    <string name="empty_bookmarks">Inga bokmärken än. Tryck på bokmärkesikonen i spelaren för att spara din position.</string>
+    <string name="song_bookmarked">Med bokmärke</string>
+    <string name="song_played">Uppspelad</string>
 </resources>

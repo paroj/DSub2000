@@ -9,9 +9,9 @@
 	<string name="common.play_now">Lejátszás</string>
 	<string name="common.play_shuffled">Lejátszás kevert sorrendben</string>
 	<string name="common.play_next">Sorba állítás következőnek</string>
-	<string name="common.play_last">Sorba állítás utolsónak</string>
+	<string name="common.play_last">Hozzáadás a sorhoz</string>
 	<string name="common.download">Letöltés gyorsítótárba</string>
-	<string name="common.pin">Letöltés tárolásra (megőrzés)</string>
+	<string name="common.pin">Mentés offline</string>
 	<string name="common.delete">Törlés</string>
 	<string name="common.star">Csillagozás</string>
 	<string name="common.unstar">Csillagozás ki</string>
@@ -93,7 +93,7 @@
 	<string name="menu.refresh">Frissítés</string>
 	<string name="menu.reverse_sort">Legújabbak előre</string>
 	<string name="menu.play">Lejátszás</string>
-	<string name="menu.play_last">Sorba állítás utolsónak</string>
+	<string name="menu.play_last">Hozzáadás a sorhoz</string>
 	<string name="menu.exit">Kilépés</string>
 	<string name="menu.settings">Beállítások</string>
 	<string name="menu.help">Súgó</string>
@@ -459,9 +459,9 @@
 	<string name="settings.menu_options.play_now_summary">Lejátszás opció megjelenítése a menüben.</string>
 	<string name="settings.menu_options.play_shuffled_summary">Lejátszás kevert sorrendben opció megjelenítése a menüben.</string>
 	<string name="settings.menu_options.play_next_summary">Sorba állítás következőnek opció megjelenítése a menüben.</string>
-	<string name="settings.menu_options.play_last_summary">Sorba állítás utolsónak opció megjelenítése a menüben.</string>
+	<string name="settings.menu_options.play_last_summary">A „Hozzáadás a sorhoz” megjelenítése a menükben</string>
 	<string name="settings.menu_options.download_summary">Letöltés gyorsítótárba opció megjelenítése a menüben.</string>
-	<string name="settings.menu_options.pin_summary">Letöltés tárolásra (megőrzés) opció megjelenítése a menüben.</string>
+	<string name="settings.menu_options.pin_summary">A „Mentés offline” megjelenítése a menükben</string>
 	<string name="settings.menu_options.delete_summary">Törlés opció megjelenítése a menüben.</string>
 	<string name="settings.menu_options.star_summary">Csillagozás opció megjelenítése a menüben.</string>
 	<string name="settings.menu_options.shared_summary">Megosztás opció megjelenítése a menüben.</string>
@@ -719,4 +719,32 @@
 	<string name="color_picker.saturation">Telítettség</string>
 	<string name="color_picker.lightness">Világosság</string>
 
+    <string name="player_queue">Lejátszási sor</string>
+    <string name="player_jump">Aktuális szám</string>
+    <string name="player_speed">Lejátszási sebesség</string>
+    <string name="player_previous">Előző szám</string>
+    <string name="player_next">Következő szám</string>
+    <string name="player_pause">Szünet</string>
+    <string name="player_stop">Leállítás</string>
+    <string name="player_rewind">Visszatekerés</string>
+    <string name="player_fastforward">Előretekerés</string>
+    <string name="player_show_queue">Lejátszási sor megjelenítése</string>
+    <string name="player_show_art">Albumborító megjelenítése</string>
+    <string name="player_position">Lejátszási pozíció</string>
+    <string name="player_rate_bad">Egy csillag adása</string>
+    <string name="player_rate_good">Öt csillag adása</string>
+    <string name="queue_empty_title">A lejátszási sor üres</string>
+    <string name="browse_library">Zenetár böngészése</string>
+    <string name="more_actions">További műveletek</string>
+    <string name="rating_description">%1$d csillag az 5-ből</string>
+    <string name="album_rate">Értékelés</string>
+    <string name="load_failed">A lista betöltése sikertelen</string>
+    <string name="retry_loading">Újra</string>
+    <string name="search_all">Összes</string>
+    <string name="offline_empty">Nincs offline mentett zene</string>
+    <string name="empty_playlist">Ez a lejátszási lista üres</string>
+    <string name="empty_playlists">Még nincsenek lejátszási listák</string>
+    <string name="empty_bookmarks">Még nincsenek könyvjelzők. A pozíció mentéséhez koppints a könyvjelző ikonra a lejátszóban.</string>
+    <string name="song_bookmarked">Könyvjelzővel ellátva</string>
+    <string name="song_played">Lejátszva</string>
 </resources>

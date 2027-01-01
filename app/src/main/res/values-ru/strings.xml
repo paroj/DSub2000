@@ -8,9 +8,9 @@
     <string name="common.play_now">Воспроизвести сейчас</string>
 	<string name="common.play_shuffled">Случайное воспроизведение</string>
     <string name="common.play_next">Воспроизвести следующим</string>
-    <string name="common.play_last">Воспроизвести последним</string>
+    <string name="common.play_last">Добавить в очередь</string>
 	<string name="common.download">Скачать</string>
-    <string name="common.pin">Кешировать</string>
+    <string name="common.pin">Сохранить офлайн</string>
     <string name="common.delete">Удалить</string>
 	<string name="common.star">Добавить в избранное</string>
 	<string name="common.unstar">Удалить из избранного</string>
@@ -50,7 +50,7 @@
 	<string name="menu.shuffle">Перемешать</string>
 	<string name="menu.refresh">Обновить</string>
 	<string name="menu.play">Воспроизвести</string>
-	<string name="menu.play_last">Воспроизвести последним</string>
+	<string name="menu.play_last">Добавить в очередь</string>
     <string name="menu.exit">Выход</string>
     <string name="menu.settings">Настройки</string>
     <string name="menu.help">Помощь</string>
@@ -286,4 +286,34 @@
     </plurals>
 
 	<string name="settings.replay_gain_summary">Понижать громкость воспроизведения в соответствии с тегами Replay Gain композиции и альбома. Громкость песен никогда не превышает обычный максимальный уровень.</string>
+    <string name="player_queue">Очередь</string>
+    <string name="player_jump">К текущему треку</string>
+    <string name="player_speed">Скорость воспроизведения</string>
+    <string name="player_previous">Предыдущий трек</string>
+    <string name="player_next">Следующий трек</string>
+    <string name="player_pause">Пауза</string>
+    <string name="player_stop">Остановить</string>
+    <string name="player_rewind">Перемотать назад</string>
+    <string name="player_fastforward">Перемотать вперёд</string>
+    <string name="player_show_queue">Показать очередь</string>
+    <string name="player_show_art">Показать обложку альбома</string>
+    <string name="player_position">Позиция воспроизведения</string>
+    <string name="player_rate_bad">Поставить одну звезду</string>
+    <string name="player_rate_good">Поставить пять звёзд</string>
+    <string name="queue_empty_title">Очередь пуста</string>
+    <string name="browse_library">Открыть медиатеку</string>
+    <string name="more_actions">Другие действия</string>
+    <string name="rating_description">Оценка %1$d из 5</string>
+    <string name="album_rate">Оценить</string>
+    <string name="load_failed">Не удалось загрузить список</string>
+    <string name="retry_loading">Повторить</string>
+    <string name="search_all">Все</string>
+    <string name="offline_empty">Нет музыки для прослушивания без сети</string>
+    <string name="empty_playlist">Этот плейлист пуст</string>
+    <string name="empty_playlists">Пока нет плейлистов</string>
+    <string name="empty_bookmarks">Пока нет закладок. Нажмите на значок закладки в плеере, чтобы сохранить позицию.</string>
+    <string name="settings.menu_options.pin_summary">Показывать «Сохранить офлайн» в меню</string>
+    <string name="settings.menu_options.play_last_summary">Показывать «Добавить в очередь» в меню</string>
+    <string name="song_bookmarked">С закладкой</string>
+    <string name="song_played">Прослушано</string>
 </resources>
