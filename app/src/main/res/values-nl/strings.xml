@@ -7,9 +7,9 @@
     <string name="common.play_now">Afspelen</string>
 	<string name="common.play_shuffled">Willekeurig afspelen</string>
     <string name="common.play_next">Volgend afspelen</string>
-    <string name="common.play_last">Laatst afspelen</string>
+    <string name="common.play_last">Toevoegen aan wachtrij</string>
 	<string name="common.download">Cache</string>
-    <string name="common.pin">Permanente Cache</string>
+    <string name="common.pin">Offline bewaren</string>
     <string name="common.delete">Verwijder</string>
 	<string name="common.star">Ster</string>
 	<string name="common.unstar">Verwijder ster</string>
@@ -83,7 +83,7 @@
 	<string name="menu.shuffle">Willekeurig</string>
 	<string name="menu.refresh">Ververs</string>
 	<string name="menu.play">Speel af</string>
-	<string name="menu.play_last">Speel laatst</string>
+	<string name="menu.play_last">Toevoegen aan wachtrij</string>
     <string name="menu.exit">Beëindigen</string>
     <string name="menu.settings">Instellingen</string>
     <string name="menu.help">Help</string>
@@ -417,9 +417,9 @@
 	<string name="settings.menu_options.play_now_summary">Toon nu in menus</string>
 	<string name="settings.menu_options.play_shuffled_summary">Toon Shuffled in menu\'s</string>
 	<string name="settings.menu_options.play_next_summary">Toon Speel Volgend in menu\'s</string>
-	<string name="settings.menu_options.play_last_summary">Toon Speel Laatst in menu\'s</string>
+	<string name="settings.menu_options.play_last_summary">‘Toevoegen aan wachtrij’ tonen in menu’s</string>
 	<string name="settings.menu_options.download_summary">Toon Download in menu\'s</string>
-	<string name="settings.menu_options.pin_summary">Toon Permanente Cache in menu\'s</string>
+	<string name="settings.menu_options.pin_summary">‘Offline bewaren’ tonen in menu’s</string>
 	<string name="settings.menu_options.delete_summary">Toon Verwijder in menu\'s</string>
 	<string name="settings.menu_options.star_summary">Toon Ster in menu\'s</string>
 	<string name="settings.menu_options.shared_summary">Toon Share in menu\'s</string>
@@ -630,5 +630,33 @@
         <item quantity="other">%d dagen over van proefperiode</item>
     </plurals>
 
+    <string name="player_queue">Wachtrij</string>
+    <string name="player_jump">Huidig nummer</string>
+    <string name="player_speed">Afspeelsnelheid</string>
+    <string name="player_previous">Vorig nummer</string>
+    <string name="player_next">Volgend nummer</string>
+    <string name="player_pause">Pauzeren</string>
+    <string name="player_stop">Stoppen</string>
+    <string name="player_rewind">Terugspoelen</string>
+    <string name="player_fastforward">Vooruitspoelen</string>
+    <string name="player_show_queue">Wachtrij tonen</string>
+    <string name="player_show_art">Albumhoes tonen</string>
+    <string name="player_position">Afspeelpositie</string>
+    <string name="player_rate_bad">Eén ster geven</string>
+    <string name="player_rate_good">Vijf sterren geven</string>
+    <string name="queue_empty_title">Je wachtrij is leeg</string>
+    <string name="browse_library">Bibliotheek doorzoeken</string>
+    <string name="more_actions">Meer acties</string>
+    <string name="rating_description">%1$d van 5 sterren</string>
+    <string name="album_rate">Beoordelen</string>
+    <string name="load_failed">Kan deze lijst niet laden</string>
+    <string name="retry_loading">Opnieuw proberen</string>
+    <string name="search_all">Alles</string>
+    <string name="offline_empty">Geen muziek offline opgeslagen</string>
+    <string name="empty_playlist">Deze afspeellijst is leeg</string>
+    <string name="empty_playlists">Nog geen afspeellijsten</string>
+    <string name="empty_bookmarks">Nog geen bladwijzers. Tik in de speler op het bladwijzerpictogram om je positie op te slaan.</string>
+    <string name="song_bookmarked">Met bladwijzer</string>
+    <string name="song_played">Afgespeeld</string>
 </resources>
 

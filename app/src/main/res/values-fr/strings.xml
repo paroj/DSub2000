@@ -8,9 +8,9 @@
     <string name="common.play_now">Jouer</string>
 	<string name="common.play_shuffled">Jouer au hasard</string>
     <string name="common.play_next">Suivant</string>
-    <string name="common.play_last">Jouer en dernier</string>
+    <string name="common.play_last">Ajouter à la file d’attente</string>
 	<string name="common.download">Mettre en cache</string>
-    <string name="common.pin">Mettre en cache permanent</string>
+    <string name="common.pin">Garder hors ligne</string>
     <string name="common.delete">Supprimer</string>
 	<string name="common.star">Favori</string>
 	<string name="common.unstar">Supp. favori</string>
@@ -74,7 +74,7 @@
 	<string name="menu.refresh">Recharger</string>
 	<string name="menu.play">Jouer</string>
 	<string name="menu.exit">Quitter</string>
-	<string name="menu.play_last">Jouer en dernier</string>
+	<string name="menu.play_last">Ajouter à la file d’attente</string>
     
     <string name="menu.settings">Paramètres</string>
     <string name="menu.help">Aide</string>
@@ -385,7 +385,7 @@
 	<string name="settings.server_sync">Synchro autorisée</string>
 	<string name="settings.menu_options.title">Options de menu optionnelles</string>
 	<string name="settings.menu_options.play_next_summary">Afficher Lire suivant dans les menus</string>
-	<string name="settings.menu_options.play_last_summary">Afficher Lire dernier dans les menus</string>
+	<string name="settings.menu_options.play_last_summary">Afficher « Ajouter à la file d’attente » dans les menus</string>
 	<string name="settings.menu_options.star_summary">Afficher Favori dans les menus</string>
 	<string name="settings.menu_options.shared_summary">Afficher Partager dans les menus</string>
 	<string name="settings.menu_options.rate_summary">Montrer les notes dans les menus</string>
@@ -526,4 +526,33 @@
     </plurals>
 
 	<string name="settings.replay_gain_summary">Baisser le volume de lecture selon les balises Replay Gain de la piste et de l\'album. Les titres ne sont jamais plus forts que le volume maximum normal.</string>
+    <string name="player_queue">File d’attente</string>
+    <string name="player_jump">Titre en cours</string>
+    <string name="player_speed">Vitesse de lecture</string>
+    <string name="player_previous">Titre précédent</string>
+    <string name="player_next">Titre suivant</string>
+    <string name="player_pause">Pause</string>
+    <string name="player_stop">Arrêter</string>
+    <string name="player_rewind">Retour rapide</string>
+    <string name="player_fastforward">Avance rapide</string>
+    <string name="player_show_queue">Afficher la file d’attente</string>
+    <string name="player_show_art">Afficher la pochette</string>
+    <string name="player_position">Position de lecture</string>
+    <string name="player_rate_bad">Attribuer une étoile</string>
+    <string name="player_rate_good">Attribuer cinq étoiles</string>
+    <string name="queue_empty_title">La file d’attente est vide</string>
+    <string name="browse_library">Parcourir la bibliothèque</string>
+    <string name="more_actions">Autres actions</string>
+    <string name="rating_description">%1$d étoiles sur 5</string>
+    <string name="album_rate">Évaluer</string>
+    <string name="load_failed">Impossible de charger cette liste</string>
+    <string name="retry_loading">Réessayer</string>
+    <string name="search_all">Tout</string>
+    <string name="offline_empty">Aucune musique enregistrée hors ligne</string>
+    <string name="empty_playlist">Cette liste de lecture est vide</string>
+    <string name="empty_playlists">Aucune liste de lecture</string>
+    <string name="empty_bookmarks">Aucun signet. Touchez l’icône de signet du lecteur pour mémoriser votre position.</string>
+    <string name="settings.menu_options.pin_summary">Afficher « Garder hors ligne » dans les menus</string>
+    <string name="song_bookmarked">Avec signet</string>
+    <string name="song_played">Déjà écouté</string>
 </resources>
