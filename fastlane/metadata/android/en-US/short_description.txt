@@ -1,1 +1,1 @@
-Android client for Subsonic servers.
+Stream music from Navidrome or Subsonic and take playlists offline
