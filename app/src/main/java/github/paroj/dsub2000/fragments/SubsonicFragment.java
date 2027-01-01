@@ -1189,45 +1189,44 @@ public class SubsonicFragment extends Fragment implements SwipeRefreshLayout.OnR
 	}
 
 	public void displaySongInfo(final Entry song) {
-		Integer duration = null;
-		Integer bitrate = null;
+		Integer duration = song.getDuration();
+		long bitrate = 0;
 		String format = null;
 		long size = 0;
-		if(!song.isDirectory()) {
+		if (!song.isDirectory()) {
 			try {
-				DownloadFile downloadFile = new DownloadFile(context, song, false);
-				File file = downloadFile.getCompleteFile();
-				if(file.exists()) {
-					MediaMetadataRetriever metadata = new MediaMetadataRetriever();
-					metadata.setDataSource(file.getAbsolutePath());
-
-					String tmp = metadata.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION);
-					duration = Integer.parseInt((tmp != null) ? tmp : "0") / 1000;
+				File file = new DownloadFile(context, song, false).getCompleteFile();
+				if (file.exists()) {
 					format = FileUtil.getExtension(file.getName());
 					size = file.length();
-
-					// If no duration try to read bitrate tag
-					if(duration == null) {
-						tmp = metadata.extractMetadata(MediaMetadataRetriever.METADATA_KEY_BITRATE);
-						bitrate = Integer.parseInt((tmp != null) ? tmp : "0") / 1000;
-					} else {
-						// Otherwise do a calculation for it
-						// Divide by 1000 so in kbps
-						bitrate = (int) (size / duration) / 1000 * 8;
-					}
-
-					if(Util.isOffline(context)) {
-						song.setGenre(metadata.extractMetadata(MediaMetadataRetriever.METADATA_KEY_GENRE));
-						String year = metadata.extractMetadata(MediaMetadataRetriever.METADATA_KEY_YEAR);
-						song.setYear(Integer.parseInt((year != null) ? year : "0"));
+					MediaMetadataRetriever metadata = new MediaMetadataRetriever();
+					try {
+						metadata.setDataSource(file.getAbsolutePath());
+						String length = metadata.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION);
+						long millis = length == null ? 0 : Long.parseLong(length);
+						if (millis > 0) {
+							duration = (int) (millis / 1000);
+							bitrate = Math.round(size * 8.0 / millis);
+						} else {
+							String rate = metadata.extractMetadata(MediaMetadataRetriever.METADATA_KEY_BITRATE);
+							if (rate != null) {
+								bitrate = Long.parseLong(rate) / 1000;
+							}
+						}
+						if (Util.isOffline(context)) {
+							song.setGenre(metadata.extractMetadata(MediaMetadataRetriever.METADATA_KEY_GENRE));
+							String year = metadata.extractMetadata(MediaMetadataRetriever.METADATA_KEY_YEAR);
+							if (year != null) {
+								song.setYear(Integer.parseInt(year));
+							}
+						}
+					} finally {
+						metadata.release();
 					}
 				}
-			} catch(Exception e) {
-				Log.i(TAG, "Device doesn't properly support MediaMetadataRetreiver");
+			} catch (Exception e) {
+				Log.i(TAG, "Could not read cached track metadata", e);
 			}
-		}
-		if(duration == null) {
-			duration = song.getDuration();
 		}
 
 		List<Integer> headers = new ArrayList<>();
@@ -1283,7 +1282,7 @@ public class SubsonicFragment extends Fragment implements SwipeRefreshLayout.OnR
 			headers.add(R.string.details_cached_format);
 			details.add(format);
 		}
-		if(bitrate != null && bitrate != 0) {
+		if (bitrate > 0) {
 			headers.add(R.string.details_cached_bitrate);
 			details.add(bitrate + " kbps");
 		}
