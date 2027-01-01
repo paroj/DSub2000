@@ -133,6 +133,10 @@ public class ServerInfo implements Serializable {
 		saveServerInfo(context, instance, false);
 	}
 	public void saveServerInfo(Context context, int instance, boolean force) {
+		if (context instanceof ServerTestContext draft) {
+			draft.serverInfo = this;
+			return;
+		}
 		ServerInfo current = SERVERS.get(instance);
 		if(force || !this.equals(current)) {
 			SERVERS.put(instance, this);
@@ -144,6 +148,9 @@ public class ServerInfo implements Serializable {
 		return getServerInfo(context, Util.getActiveServer(context));
 	}
 	public static ServerInfo getServerInfo(Context context, int instance) {
+		if (context instanceof ServerTestContext draft) {
+			return draft.serverInfo;
+		}
 		ServerInfo current = SERVERS.get(instance);
 		if(current != null) {
 			return current;
