@@ -62,6 +62,15 @@ public class SelectBookmarkFragment extends SelectRecyclerFragment<MusicDirector
 	}
 
 	@Override
+	public void setEmpty(boolean empty) {
+		if (empty) {
+			showEmpty(R.drawable.ic_menu_bookmark, R.string.empty_bookmarks, 0, null);
+		} else {
+			super.setEmpty(false);
+		}
+	}
+
+	@Override
 	public int getOptionsMenu() {
 		return R.menu.abstract_top_menu;
 	}

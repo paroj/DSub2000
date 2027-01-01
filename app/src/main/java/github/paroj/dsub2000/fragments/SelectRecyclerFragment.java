@@ -91,7 +91,7 @@ public abstract class SelectRecyclerFragment<T> extends SubsonicFragment impleme
 			refreshLayout.setEnabled(false);
 		}
 
-		if(objects == null) {
+		if(objects == null || objects.isEmpty()) {
 			refresh(false);
 		} else {
 			recyclerView.setAdapter(adapter = getAdapter(objects));
@@ -133,6 +133,7 @@ public abstract class SelectRecyclerFragment<T> extends SubsonicFragment impleme
 		if(titleRes != 0) {
 			setTitle(getTitleResource());
 		}
+		setProgressVisible(false);
 		if(backgroundUpdate) {
 			recyclerView.setVisibility(View.GONE);
 		}
@@ -152,7 +153,8 @@ public abstract class SelectRecyclerFragment<T> extends SubsonicFragment impleme
 			try {
 				objects = getObjects(null, refresh, null);
 			} catch (Exception x) {
-				Log.e(TAG, "Failed to load", x);
+				currentTask.error(x);
+				return;
 			}
 
 			currentTask.done(objects);
@@ -188,19 +190,23 @@ public abstract class SelectRecyclerFragment<T> extends SubsonicFragment impleme
 		public List<T> doInBackground() throws Exception {
 			MusicService musicService = MusicServiceFactory.getMusicService(context);
 
-			objects = new ArrayList<T>();
+			return getObjects(musicService, refresh, this);
+		}
 
-			try {
-				objects = getObjects(musicService, refresh, this);
-			} catch (Exception x) {
-				Log.e(TAG, "Failed to load", x);
-			}
-
-			return objects;
+		@Override
+		protected void error(Throwable error) {
+			Log.w(TAG, "Could not load list", error);
+			currentTask = null;
+			if (rootView == null) return;
+			showEmpty(R.drawable.actionbar_refresh, R.string.load_failed,
+					R.string.retry_loading, v -> refresh());
+			String message = getErrorMessage(error);
+			if (message != null && !message.isEmpty()) updateProgress(message);
 		}
 
 		@Override
 		public void done(List<T> result) {
+			objects = result != null ? result : new ArrayList<>();
 			if (result != null && !result.isEmpty()) {
 				recyclerView.setAdapter(adapter = getAdapter(result));
 				if(!fastScroller.isAttached()) {

@@ -128,6 +128,15 @@ public class SelectPlaylistFragment extends SelectRecyclerFragment<Playlist> {
 	}
 
 	@Override
+	public void setEmpty(boolean empty) {
+		if (empty) {
+			showEmpty(R.drawable.ic_menu_playlist, R.string.empty_playlists, R.string.browse_library, v -> context.browseLibrary());
+		} else {
+			super.setEmpty(false);
+		}
+	}
+
+	@Override
 	public int getOptionsMenu() {
 		return R.menu.abstract_top_menu;
 	}

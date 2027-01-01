@@ -8,6 +8,7 @@
     <ImageButton
             style="@style/PlaybackControl"
             android:id="@+id/download_repeat"
+            android:contentDescription="@string/download.repeat_off"
             android:src="?attr/media_button_repeat_off"
             android:layout_alignParentLeft="true"
             android:layout_centerVertical="true"
@@ -16,6 +17,7 @@
     <github.paroj.dsub2000.view.AutoRepeatButton
             style="@style/PlaybackControl.Small"
             android:id="@+id/download_previous"
+            android:contentDescription="@string/player_previous"
             android:src="?attr/media_button_backward"
             android:layout_toLeftOf="@+id/download_pause"
             android:layout_centerVertical="true"
@@ -24,6 +26,7 @@
 	<github.paroj.dsub2000.view.AutoRepeatButton
 		style="@style/PlaybackControl.Large"
 		android:id="@+id/download_rewind"
+		android:contentDescription="@string/player_rewind"
 		android:src="?attr/media_button_rewind"
 		android:layout_toLeftOf="@+id/download_pause"
 		android:layout_centerVertical="true"
@@ -32,6 +35,7 @@
     <ImageButton
             style="@style/PlaybackControl.Large"
             android:id="@+id/download_pause"
+            android:contentDescription="@string/player_pause"
             android:src="?attr/media_button_pause"
             android:layout_centerInParent="true"
 			android:visibility="invisible"
@@ -40,6 +44,7 @@
     <ImageButton
             style="@style/PlaybackControl.Large"
             android:id="@+id/download_stop"
+            android:contentDescription="@string/player_stop"
             android:src="?attr/media_button_stop"
             android:layout_centerInParent="true"
 			android:visibility="invisible"
@@ -48,6 +53,7 @@
     <ImageButton
             style="@style/PlaybackControl.Large"
             android:id="@+id/download_start"
+            android:contentDescription="@string/menu.play"
             android:src="?attr/media_button_start"
             android:layout_centerInParent="true"
             />
@@ -55,6 +61,7 @@
 	<github.paroj.dsub2000.view.AutoRepeatButton
 		style="@style/PlaybackControl.Large"
 		android:id="@+id/download_fastforward"
+		android:contentDescription="@string/player_fastforward"
 		android:src="?attr/media_button_fastforward"
 		android:layout_toRightOf="@+id/download_start"
 		android:layout_centerVertical="true"
@@ -63,6 +70,7 @@
     <github.paroj.dsub2000.view.AutoRepeatButton
             style="@style/PlaybackControl.Small"
             android:id="@+id/download_next"
+            android:contentDescription="@string/player_next"
             android:src="?attr/media_button_forward"
             android:layout_toRightOf="@+id/download_start"
             android:layout_centerVertical="true"
@@ -71,6 +79,7 @@
     <ImageButton
             style="@style/PlaybackControl"
 			android:id="@+id/download_toggle_list"
+			android:contentDescription="@string/player_show_queue"
 			android:src="?attr/toggle_list"
             android:layout_alignParentRight="true"
             android:layout_centerVertical="true"

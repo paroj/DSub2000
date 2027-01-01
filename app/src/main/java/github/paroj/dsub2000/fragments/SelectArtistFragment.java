@@ -227,6 +227,11 @@ public class SelectArtistFragment extends SelectRecyclerFragment<Serializable> i
 
 	@Override
 	public void setEmpty(boolean empty) {
+		if (empty && Util.isOffline(context)) {
+			showEmpty(R.drawable.ic_action_song, R.string.offline_empty,
+					R.string.main_online, v -> context.toggleOffline());
+			return;
+		}
 		super.setEmpty(empty);
 
 		if(empty && !Util.isOffline(context)) {
