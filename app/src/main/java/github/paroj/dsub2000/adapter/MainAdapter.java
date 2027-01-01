@@ -39,10 +39,7 @@ public class MainAdapter extends SectionAdapter<Integer> {
 	public static final int VIEW_TYPE_ALBUM_LIST = 1;
 	public static final int VIEW_TYPE_ALBUM_COUNT_LIST = 2;
 
-	/** Header of the lists: shows the page controls instead of a title */
-	public static final String HEADER_LISTS = "lists";
-
-	public interface OnControlsChanged {
+	public interface OnControlsChanged extends OnItemClickedListener<Integer> {
 		void onShowSongsChanged(boolean showSongs);
 		/** @param musicFolder the folder to limit the lists to, null for all folders */
 		void onMusicFolderChanged(MusicFolder musicFolder);
@@ -61,10 +58,10 @@ public class MainAdapter extends SectionAdapter<Integer> {
 	 * @param musicFolders the folders to choose from, null to hide the folder choice
 	 * @param selectedFolder the folder the lists are limited to, null for all folders
 	 */
-	public MainAdapter(Context context, List<String> headers, List<List<Integer>> sections, Set<Integer> unsupported, OnItemClickedListener onItemClickedListener,
+	public MainAdapter(Context context, List<Integer> shortcuts, Set<Integer> unsupported,
 					   boolean showSongs, List<MusicFolder> musicFolders, MusicFolder selectedFolder, OnControlsChanged onControlsChanged) {
-		super(context, headers, sections);
-		this.onItemClickedListener = onItemClickedListener;
+		super(context, shortcuts, true);
+		this.onItemClickedListener = onControlsChanged;
 		this.unsupported = unsupported;
 		this.showSongs = showSongs;
 		this.musicFolders = musicFolders;
@@ -74,14 +71,9 @@ public class MainAdapter extends SectionAdapter<Integer> {
 
 	@Override
 	public UpdateView.UpdateViewHolder onCreateSectionViewHolder(ViewGroup parent, int viewType) {
-		UpdateView updateView;
-		if(viewType == VIEW_TYPE_ALBUM_LIST) {
-			updateView = new MainTileView(context);
-		} else  {
-			updateView = new AlbumListCountView(context);
-		}
-
-		return new UpdateView.UpdateViewHolder(updateView);
+		UpdateView<Integer> tile = viewType == VIEW_TYPE_ALBUM_COUNT_LIST
+				? new AlbumListCountView(context) : new MainTileView(context);
+		return new UpdateView.UpdateViewHolder<>(tile);
 	}
 
 	@Override
@@ -93,11 +85,7 @@ public class MainAdapter extends SectionAdapter<Integer> {
 
 	@Override
 	public int getItemViewType(Integer item) {
-		if(item == R.string.main_albums_newest) {
-			return VIEW_TYPE_ALBUM_COUNT_LIST;
-		} else {
-			return VIEW_TYPE_ALBUM_LIST;
-		}
+		return item == R.string.main_albums_newest ? VIEW_TYPE_ALBUM_COUNT_LIST : VIEW_TYPE_ALBUM_LIST;
 	}
 
 	@Override

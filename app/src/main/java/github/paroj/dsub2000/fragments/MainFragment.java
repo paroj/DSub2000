@@ -2,6 +2,7 @@ package github.paroj.dsub2000.fragments;
 
 import android.content.Intent;
 import android.content.pm.PackageInfo;
+import android.content.res.Configuration;
 import android.net.Uri;
 import android.os.Build;
 import android.content.SharedPreferences;
@@ -16,7 +17,6 @@ import android.view.ViewGroup;
 
 import github.paroj.dsub2000.R;
 import github.paroj.dsub2000.adapter.MainAdapter;
-import github.paroj.dsub2000.adapter.SectionAdapter;
 import github.paroj.dsub2000.domain.MusicFolder;
 import github.paroj.dsub2000.domain.ServerInfo;
 import github.paroj.dsub2000.util.Constants;
@@ -37,6 +37,8 @@ import java.util.List;
 import java.util.Set;
 
 import androidx.core.content.FileProvider;
+import androidx.recyclerview.widget.GridLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 public class MainFragment extends SelectRecyclerFragment<Integer> implements MainAdapter.OnControlsChanged {
 	private static final String TAG = MainFragment.class.getSimpleName();
@@ -67,9 +69,47 @@ public class MainFragment extends SelectRecyclerFragment<Integer> implements Mai
 	@Override
 	public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle bundle) {
 		View view = super.onCreateView(inflater, container, bundle);
+		int inset = getResources().getDimensionPixelSize(R.dimen.main_grid_inset);
+		recyclerView.setPadding(inset, 0, inset, inset);
+		recyclerView.addOnLayoutChangeListener((v, l, t, r, b, oldL, oldT, oldR, oldB) -> {
+			if (r - l != oldR - oldL) {
+				((GridLayoutManager) recyclerView.getLayoutManager()).setSpanCount(getRecyclerColumnCount());
+			}
+		});
 		detectOpenSubsonicExtensions();
 		loadMusicFolders();
 		return view;
+	}
+
+	@Override
+	public int getRecyclerColumnCount() {
+		Configuration config = getResources().getConfiguration();
+		int width = recyclerView.getWidth() - recyclerView.getPaddingLeft() - recyclerView.getPaddingRight();
+		float dp = width > 0 ? width / getResources().getDisplayMetrics().density : config.screenWidthDp;
+		// Leave room for the icon and margins as the label grows with the system font.
+		float tileWidth = 48 + 98 * Math.max(1f, config.fontScale);
+		return Math.max(1, Math.min(3, (int) (dp / tileWidth)));
+	}
+
+	@Override
+	public GridLayoutManager.SpanSizeLookup getSpanSizeLookup(GridLayoutManager grid) {
+		return new GridLayoutManager.SpanSizeLookup() {
+			@Override
+			public int getSpanSize(int position) {
+				int columns = grid.getSpanCount();
+				// The controls and any shortcut alone in the final row span the grid.
+				if (position == 0 || (position == grid.getItemCount() - 1 && (position - 1) % columns == 0)) {
+					return columns;
+				}
+				return 1;
+			}
+		};
+	}
+
+	@Override
+	public RecyclerView.ItemDecoration getItemDecoration() {
+		// Home uses the same margins on the controls and the tiles.
+		return null;
 	}
 
 	private void rebuildAdapter() {
@@ -208,18 +248,13 @@ public class MainFragment extends SelectRecyclerFragment<Integer> implements Mai
 	}
 
 	@Override
-	public SectionAdapter getAdapter(List objs) {
-		List<List<Integer>> sections = new ArrayList<>();
-		List<String> headers = new ArrayList<>();
-
+	public MainAdapter getAdapter(List<Integer> objs) {
 		// Album and song lists share their slots, so switching between them keeps each list in its spot
 		// and shows which lists the server does not support
 		unsupported.clear();
 		boolean showSongs = isShowingSongs();
-		sections.add(showSongs ? getSongLists() : getAlbumLists());
-		headers.add(MainAdapter.HEADER_LISTS);
-
-		return new MainAdapter(context, headers, sections, unsupported, this, showSongs, musicFolders, getSelectedFolder(), this);
+		List<Integer> shortcuts = showSongs ? getSongLists() : getAlbumLists();
+		return new MainAdapter(context, shortcuts, unsupported, showSongs, musicFolders, getSelectedFolder(), this);
 	}
 
 	private void addList(List<Integer> lists, int list, boolean supported) {
