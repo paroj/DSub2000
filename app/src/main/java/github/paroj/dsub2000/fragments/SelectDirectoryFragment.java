@@ -1153,7 +1153,7 @@ public class SelectDirectoryFragment extends SubsonicFragment implements Section
 	private void setupCoverArtImpl(RecyclingImageView coverArtView) {
 		final ImageLoader imageLoader = getImageLoader();
 
-		// Try a few times to get a random cover art
+		// Prefer the artwork the user tapped. Tracks can have different embedded covers.
 		if(artistInfo != null && artistInfo.getImageUrl() != null) {
 			final String url = artistInfo.getImageUrl();
 			coverArtView.setOnClickListener(new View.OnClickListener() {
@@ -1172,7 +1172,7 @@ public class SelectDirectoryFragment extends SubsonicFragment implements Section
 			});
 			imageLoader.loadImage(coverArtView, url, false);
 		} else if(entries.size() > 0) {
-			coverArtRep = null;
+			coverArtRep = directory;
 			this.coverArtView = coverArtView;
 			for (int i = 0; (i < 3) && (coverArtRep == null || coverArtRep.getCoverArt() == null); i++) {
 				coverArtRep = entries.get(random.nextInt(entries.size()));
