@@ -4,12 +4,13 @@
     android:layout_height="96dp"
     android:paddingStart="20dp"
     android:paddingEnd="20dp"
-    android:background="?attr/colorSecondaryContainer"
+    android:background="?attr/actionbarBackgroundColor"
     android:foreground="?attr/selectableItemBackground"
     android:gravity="center_vertical"
     android:orientation="horizontal">
     <de.hdodenhof.circleimageview.CircleImageView
         android:id="@+id/header_user_avatar"
+        app:civ_circle_background_color="@color/m3_light_primaryContainer"
         android:layout_width="48dp"
         android:layout_height="48dp"
         android:layout_marginEnd="16dp" />
@@ -25,7 +26,7 @@
             android:maxLines="1"
             android:ellipsize="end"
             android:textAppearance="?attr/textAppearanceTitleMedium"
-            android:textColor="?attr/colorOnSecondaryContainer" />
+            android:textColor="?attr/actionbar_element_color" />
         <TextView
             android:id="@+id/header_user_name"
             android:layout_width="match_parent"
@@ -33,12 +34,12 @@
             android:maxLines="1"
             android:ellipsize="end"
             android:textAppearance="?attr/textAppearanceBodyMedium"
-            android:textColor="?attr/colorOnSecondaryContainer" />
+            android:textColor="?attr/actionbar_element_color" />
     </LinearLayout>
     <ImageView
         android:id="@+id/header_select_image"
         android:src="@drawable/main_select_server"
-        app:tint="?attr/colorOnSecondaryContainer"
+        app:tint="?attr/actionbar_element_color"
         android:layout_width="24dp"
         android:layout_height="24dp" />
 </LinearLayout>

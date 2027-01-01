@@ -93,12 +93,9 @@
 		<item name="actionbarPopupStyle">@style/ThemeOverlay.AppCompat.Light</item>
 		<item name="actionbarThemeStyle">@style/ThemeOverlay.AppCompat.Dark.ActionBar</item>
 		<item name="android:spinnerItemStyle">@style/DarkSpinnerItem</item>
-		<item name="drawerTitleStyle">@style/TextAppearance.DSub2000.BarTitle.Inverse</item>
-		<item name="drawerSubtitleStyle">@style/TextAppearance.DSub2000.BarSubtitle.Inverse</item>
 		<item name="windowActionModeOverlay">true</item>
 		<item name="actionModeBackground">?attr/colorPrimaryDark</item>
 		<item name="actionModeStyle">@style/DSub2000.ActionMode</item>
-		<item name="drawerHeaderBackground">@drawable/drawer_header_light</item>
 		<!-- The platform preference framework builds framework AlertDialogs, which use this attr. -->
 		<item name="android:alertDialogTheme">@style/ThemeOverlay.DSub2000.Dialog.Framework.Light</item>
 		<item name="android:preferenceCategoryStyle">@style/Preference.DSub2000.Category</item>
@@ -195,12 +192,9 @@
 		<item name="searchViewStyle">@style/Widget.DSub2000.Search</item>
 		<item name="actionbarPopupStyle">@style/ThemeOverlay.AppCompat.Dark</item>
 		<item name="actionbarThemeStyle">@style/ThemeOverlay.AppCompat.Dark.ActionBar</item>
-		<item name="drawerTitleStyle">@style/TextAppearance.DSub2000.BarTitle</item>
-		<item name="drawerSubtitleStyle">@style/TextAppearance.DSub2000.BarSubtitle</item>
 		<item name="windowActionModeOverlay">true</item>
 		<item name="actionModeBackground">?attr/colorPrimaryDark</item>
 		<item name="actionModeStyle">@style/DSub2000.ActionMode</item>
-		<item name="drawerHeaderBackground">@drawable/drawer_header_dark</item>
 		<item name="android:alertDialogTheme">@style/ThemeOverlay.DSub2000.Dialog.Framework</item>
 		<item name="android:preferenceCategoryStyle">@style/Preference.DSub2000.Category</item>
     </style>
@@ -226,7 +220,6 @@
 		<item name="colorPrimaryDark">@color/holoBarDeep</item>
 		<item name="actionbarBackgroundColor">@color/holoBar</item>
 		<item name="actionbarNowPlayingBackgroundColor">@color/holoBarDeep</item>
-		<item name="drawerHeaderBackground">@drawable/drawer_header_holo</item>
 	</style>
 	<style name="Theme.DSub2000.Holo" parent="Theme.DSub2000.Holo.Base">
 	</style>
@@ -257,8 +250,6 @@
 		<item name="actionbarTitleStyle">@style/TextAppearance.DSub2000.BarTitle</item>
 		<item name="actionbarSubtitleStyle">@style/TextAppearance.DSub2000.BarSubtitle</item>
 		<item name="android:spinnerItemStyle">@style/LightSpinnerItem</item>
-		<item name="drawerTitleStyle">@style/TextAppearance.DSub2000.BarTitle.Inverse</item>
-		<item name="drawerSubtitleStyle">@style/TextAppearance.DSub2000.BarSubtitle.Inverse</item>
 		<item name="actionbar_backward">@drawable/actionbar_media_backward</item>
 		<item name="actionbar_forward">@drawable/actionbar_media_forward</item>
 		<item name="actionbar_pause">@drawable/actionbar_media_pause</item>
