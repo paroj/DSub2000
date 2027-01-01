@@ -147,13 +147,24 @@ public class FileUtil {
         // Prefer that path instead of reconstructing a filename from metadata.
         if (Util.isOffline(context) && song.getId() != null) {
             File original = new File(song.getId());
-            if (original.isFile()
-                    && original.toPath().normalize()
-                        .startsWith(musicDirectory.toPath().normalize())) {
+            if (original.isFile() && isInsideDirectory(original, musicDirectory)) {
                 return original;
             }
         }
         return buildSongFile(context, song, null, albumDirectory, exists);
+    }
+
+    // File.toPath() is not available on Android 7. Resolve links before comparing parents.
+    static boolean isInsideDirectory(File file, File directory) {
+        try {
+            File root = directory.getCanonicalFile();
+            for (File parent = file.getCanonicalFile().getParentFile(); parent != null; parent = parent.getParentFile()) {
+                if (parent.equals(root)) return true;
+            }
+        } catch (IOException ignored) {
+            // Fall back to the metadata-based filename.
+        }
+        return false;
     }
 
     private static File buildSongFile(Context context, MusicDirectory.Entry song, String stage, File albumDirectory, Predicate<File> exists) {

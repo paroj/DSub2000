@@ -132,7 +132,7 @@ final class UsbAudioOutput {
     }
 
     private void clearLocked() {
-        if (audioManager == null || appliedDevice == null) {
+        if (Build.VERSION.SDK_INT < 34 || audioManager == null || appliedDevice == null) {
             return;
         }
         try {
