@@ -113,7 +113,7 @@
 	<string name="menu.show_all">Show all songs</string>
 	<string name="menu.show_artist">Show Artist</string>
 	<string name="menu.share">Share</string>
-	<string name="menu.delete_cache">Delete Cache</string>
+	<string name="menu.delete_cache">Remove from device</string>
 	<string name="menu.cast">Cast To Device</string>
 	<string name="menu.faq">FAQ</string>
 	<string name="menu.add_user">Add User</string>
@@ -464,7 +464,7 @@
 	<string name="settings.menu_options.play_last_summary">Show Add to queue in menus</string>
 	<string name="settings.menu_options.download_summary">Show Download in menus</string>
 	<string name="settings.menu_options.pin_summary">Show Keep offline in menus</string>
-	<string name="settings.menu_options.delete_summary">Show Delete in menus</string>
+	<string name="settings.menu_options.delete_summary">Show Remove from device in menus</string>
 	<string name="settings.menu_options.star_summary">Show Star in menus</string>
 	<string name="settings.menu_options.shared_summary">Show Share in menus</string>
 	<string name="settings.menu_options.rate_summary">Show Rating in menus</string>
@@ -821,4 +821,5 @@
     <string name="offline_cached">Cached</string>
     <string name="offline_kept">Kept offline</string>
     <string name="offline_synced">Sync enabled</string>
+    <string name="remove_downloads_message">This removes local copies, including music kept offline. Your server library stays unchanged.</string>
 </resources>

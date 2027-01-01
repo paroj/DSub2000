@@ -245,7 +245,7 @@
     <string name="menu.add_user">添加用户</string>
     <string name="menu.cast">串流到设备</string>
     <string name="menu.check_podcasts">检查新剧集</string>
-    <string name="menu.delete_cache">删除缓存</string>
+    <string name="menu.delete_cache">从设备移除</string>
     <string name="menu.deleted_playlist">已删除播放列表%s</string>
     <string name="menu.deleted_playlist_error">无法删除播放列表%s</string>
     <string name="menu.exit">退出</string>
@@ -412,7 +412,7 @@
     <string name="settings.max_bitrate_wifi">最大音频比特率-Wi-Fi</string>
     <string name="settings.max_video_bitrate_mobile">最大视频比特率-移动网络</string>
     <string name="settings.max_video_bitrate_wifi">最大视频比特率-Wi-Fi</string>
-    <string name="settings.menu_options.delete_summary">删除缓存文件</string>
+    <string name="settings.menu_options.delete_summary">在菜单中显示“从设备移除”</string>
     <string name="settings.menu_options.download_summary">缓存当前曲目</string>
     <string name="settings.menu_options.pin_summary">在菜单中显示“离线保存”</string>
     <string name="settings.menu_options.play_last_summary">在菜单中显示“添加到播放队列”</string>
@@ -752,4 +752,5 @@
     <string name="offline_cached">已缓存</string>
     <string name="offline_kept">已离线保存</string>
     <string name="offline_synced">已开启同步</string>
+    <string name="remove_downloads_message">将移除本地副本，包括已离线保存的音乐。服务器上的音乐库不会改变。</string>
 </resources>

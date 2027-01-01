@@ -102,7 +102,7 @@
 	<string name="menu.show_all">Visa all media</string>
 	<string name="menu.show_artist">Visa Artist</string>
 	<string name="menu.share">Dela</string>
-	<string name="menu.delete_cache">Rensa cache</string>
+	<string name="menu.delete_cache">Ta bort från enheten</string>
 	<string name="menu.cast">Casta till enhet</string>
 	<string name="menu.faq">FAQ</string>
 	<string name="menu.add_user">Lägg till användare</string>
@@ -418,7 +418,7 @@
 	<string name="settings.menu_options.play_last_summary">Visa ”Lägg till i kön” i menyer</string>
 	<string name="settings.menu_options.download_summary">Visa ladda ner i menyer</string>
 	<string name="settings.menu_options.pin_summary">Visa ”Spara offline” i menyer</string>
-	<string name="settings.menu_options.delete_summary">Visa ta bort i menyer</string>
+	<string name="settings.menu_options.delete_summary">Visa ”Ta bort från enheten” i menyer</string>
 	<string name="settings.menu_options.star_summary">Visa favorit i menyer</string>
 	<string name="settings.menu_options.shared_summary">Visa dela i menyer</string>
 	<string name="settings.menu_options.rate_summary">Visa omdömme i menyer</string>
@@ -810,4 +810,5 @@
     <string name="offline_cached">Cachelagrad</string>
     <string name="offline_kept">Sparad offline</string>
     <string name="offline_synced">Synkronisering aktiverad</string>
+    <string name="remove_downloads_message">Lokala kopior tas bort, även musik som sparats offline. Biblioteket på servern påverkas inte.</string>
 </resources>

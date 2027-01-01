@@ -106,7 +106,7 @@
 	<string name="menu.show_all">Mostrar todas as músicas</string>
 	<string name="menu.show_artist">Mostrar artista</string>
 	<string name="menu.share">Partilhar</string>
-	<string name="menu.delete_cache">Eliminar cache</string>
+	<string name="menu.delete_cache">Remover do dispositivo</string>
 	<string name="menu.cast">Transmitir para dispositivo</string>
 	<string name="menu.faq">FAQ</string>
 	<string name="menu.add_user">Adicionar utilizador</string>
@@ -441,7 +441,7 @@
 	<string name="settings.menu_options.play_last_summary">Mostrar «Adicionar à fila» nos menus</string>
 	<string name="settings.menu_options.download_summary">Mostrar \"Cache\" nos menus</string>
 	<string name="settings.menu_options.pin_summary">Mostrar «Guardar offline» nos menus</string>
-	<string name="settings.menu_options.delete_summary">Mostrar \"Eliminar cache\" nos menus</string>
+	<string name="settings.menu_options.delete_summary">Mostrar «Remover do dispositivo» nos menus</string>
 	<string name="settings.menu_options.star_summary">Mostrar \"Marcar/Remover estrela\" nos menus</string>
 	<string name="settings.menu_options.shared_summary">Mostrar \"Partilhar\" nos menus</string>
 	<string name="settings.menu_options.rate_summary">Mostrar \"Classificar\" nos menus</string>
@@ -811,4 +811,5 @@
     <string name="offline_cached">Em cache</string>
     <string name="offline_kept">Guardado offline</string>
     <string name="offline_synced">Sincronização ativada</string>
+    <string name="remove_downloads_message">As cópias locais serão removidas, incluindo a música guardada offline. A biblioteca do servidor não será alterada.</string>
 </resources>

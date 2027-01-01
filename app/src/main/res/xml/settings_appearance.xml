@@ -129,7 +129,7 @@
 			android:defaultValue="false"/>
 
 		<github.paroj.dsub2000.view.MaterialSwitchPreference
-			android:title="@string/common.delete"
+			android:title="@string/menu.delete_cache"
 			android:summary="@string/settings.menu_options.delete_summary"
 			android:key="showDelete"
 			android:defaultValue="false"/>
