@@ -368,6 +368,8 @@ public class EqualizerFragment extends SubsonicFragment {
 
 			freqTextView.setText((equalizer.getCenterFreq(band) / 1000) + " Hz");
 
+			bar.setContentDescription(freqTextView.getText());
+			bar.setLabelFormatter(value -> formatLevel((short) (Math.round(value) + minEQLevel)));
 			bars.put(band, bar);
 			Sliders.setMax(bar, maxEQLevel - minEQLevel);
 			short level = equalizer.getBandLevel(band);
@@ -401,18 +403,20 @@ public class EqualizerFragment extends SubsonicFragment {
 		bassBar = (Slider) bandBar.findViewById(R.id.equalizer_bar);
 
 		freqTextView.setText(R.string.equalizer_bass_booster);
+		bassBar.setContentDescription(freqTextView.getText());
+		bassBar.setLabelFormatter(value -> formatBass(Math.round(value)));
 		bassBar.setEnabled(equalizer.getEnabled());
 		short bassLevel = 0;
 		if(bass.getEnabled()) {
 			bassLevel = bass.getRoundedStrength();
 		}
-		bassTextView.setText(context.getResources().getString(R.string.equalizer_bass_size, bassLevel));
+		bassTextView.setText(formatBass(bassLevel));
 		Sliders.setMax(bassBar, 1000);
 		Sliders.setProgress(bassBar, bassLevel);
 		bassBar.addOnChangeListener((slider, value, fromUser) -> {
 			int progress = Math.round(value);
 			try {
-				bassTextView.setText(context.getResources().getString(R.string.equalizer_bass_size, progress));
+				bassTextView.setText(formatBass(progress));
 				if (fromUser) {
 					if (progress > 0) {
 						if (!bass.getEnabled()) {
@@ -438,6 +442,8 @@ public class EqualizerFragment extends SubsonicFragment {
 			loudnessBar = (Slider) bandBar.findViewById(R.id.equalizer_bar);
 
 			freqTextView.setText(R.string.equalizer_voice_booster);
+			loudnessBar.setContentDescription(freqTextView.getText());
+			loudnessBar.setLabelFormatter(value -> getString(R.string.equalizer_db_size, Math.round(value)));
 			loudnessBar.setEnabled(equalizer.getEnabled());
 			int loudnessLevel = 0;
 			if(loudnessEnhancer.isEnabled()) {
@@ -476,8 +482,10 @@ public class EqualizerFragment extends SubsonicFragment {
 		final TextView levelTextView = (TextView) bandBar.findViewById(R.id.equalizer_level);
 		Slider bar = (Slider) bandBar.findViewById(R.id.equalizer_bar);
 
-		freqTextView.setText("Master");
+		freqTextView.setText(R.string.equalizer_master);
 
+		bar.setContentDescription(freqTextView.getText());
+		bar.setLabelFormatter(value -> formatLevel((short) (Math.round(value) + minEQLevel)));
 		bars.put((short)-1, bar);
 		Sliders.setMax(bar, maxEQLevel - minEQLevel);
 		Sliders.setProgress(bar, masterLevel - minEQLevel);
@@ -507,6 +515,14 @@ public class EqualizerFragment extends SubsonicFragment {
 	}
 
 	private void updateLevelText(TextView levelTextView, short level) {
-		levelTextView.setText((level > 0 ? "+" : "") + context.getResources().getString(R.string.equalizer_db_size, level / 100));
+		levelTextView.setText(formatLevel(level));
+	}
+
+	private String formatLevel(short level) {
+		return getString(R.string.equalizer_level_db, level / 100f);
+	}
+
+	private String formatBass(int strength) {
+		return java.text.NumberFormat.getPercentInstance().format(strength / 1000.0);
 	}
 }

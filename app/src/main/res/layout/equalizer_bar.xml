@@ -1,33 +1,29 @@
-<?xml version="1.0" encoding="utf-8"?>
-<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
-	android:orientation="vertical"
-	android:layout_width="fill_parent"
-	android:layout_height="wrap_content">
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingTop="8dp"
+    android:orientation="vertical">
 
-	<TextView
-		android:id="@+id/equalizer.frequency"
-		android:layout_width="wrap_content"
-		android:layout_height="wrap_content"
-		android:layout_marginTop="8dp"
-		android:layout_alignParentLeft="true"
-		android:textColor="?android:textColorPrimary"/>
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical">
+        <TextView
+            android:id="@+id/equalizer_frequency"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="wrap_content"
+            android:textAppearance="?attr/textAppearanceTitleSmall" />
+        <TextView
+            android:id="@+id/equalizer_level"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textAppearance="?attr/textAppearanceLabelLarge"
+            android:textColor="?attr/colorPrimary" />
+    </LinearLayout>
 
-	<TextView
-		android:id="@+id/equalizer.level"
-		android:text="0 dB"
-		android:textAppearance="?attr/textAppearanceBodySmall"
-		android:gravity="right"
-		android:layout_width="wrap_content"
-		android:layout_height="wrap_content"
-		android:layout_marginTop="8dp"
-		android:layout_alignParentRight="true"
-		android:layout_toRightOf="@+id/equalizer.frequency"
-		android:textColor="?android:textColorSecondary"/>
-
-	<com.google.android.material.slider.Slider
-		android:id="@+id/equalizer.bar"
-		android:layout_width="fill_parent"
-		android:layout_height="wrap_content"
-		android:layout_below="@+id/equalizer.frequency"/>
-</RelativeLayout>
-
+    <com.google.android.material.slider.Slider
+        android:id="@+id/equalizer_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content" />
+</LinearLayout>
