@@ -806,5 +806,8 @@
     <string name="about_gathering">Logboeken verzamelen…</string>
     <string name="about_log_error">Logboeken verzamelen mislukt</string>
     <string name="about_contact_label">Ondersteuning mailen</string>
+    <string name="offline_cached">In de cache</string>
+    <string name="offline_kept">Offline bewaard</string>
+    <string name="offline_synced">Synchronisatie ingeschakeld</string>
 </resources>
 

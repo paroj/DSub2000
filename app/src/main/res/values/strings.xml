@@ -818,4 +818,7 @@
     <string name="about_gathering">Collecting logs…</string>
     <string name="about_log_error">Couldn’t collect logs</string>
     <string name="about_contact_label">Email support</string>
+    <string name="offline_cached">Cached</string>
+    <string name="offline_kept">Kept offline</string>
+    <string name="offline_synced">Sync enabled</string>
 </resources>

@@ -804,4 +804,7 @@
     <string name="about_gathering">Recopilando registros…</string>
     <string name="about_log_error">No se pudieron recopilar los registros</string>
     <string name="about_contact_label">Contactar por correo</string>
+    <string name="offline_cached">En caché</string>
+    <string name="offline_kept">Guardado sin conexión</string>
+    <string name="offline_synced">Sincronización activada</string>
 </resources>

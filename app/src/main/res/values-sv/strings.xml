@@ -807,4 +807,7 @@
     <string name="about_gathering">Samlar in loggar…</string>
     <string name="about_log_error">Kunde inte samla in loggar</string>
     <string name="about_contact_label">Mejla supporten</string>
+    <string name="offline_cached">Cachelagrad</string>
+    <string name="offline_kept">Sparad offline</string>
+    <string name="offline_synced">Synkronisering aktiverad</string>
 </resources>

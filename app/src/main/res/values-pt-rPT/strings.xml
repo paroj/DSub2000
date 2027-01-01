@@ -808,4 +808,7 @@
     <string name="about_gathering">A recolher registos…</string>
     <string name="about_log_error">Não foi possível recolher os registos</string>
     <string name="about_contact_label">Contactar por e-mail</string>
+    <string name="offline_cached">Em cache</string>
+    <string name="offline_kept">Guardado offline</string>
+    <string name="offline_synced">Sincronização ativada</string>
 </resources>

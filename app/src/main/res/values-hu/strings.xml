@@ -810,4 +810,7 @@
     <string name="about_gathering">Naplók gyűjtése…</string>
     <string name="about_log_error">Nem sikerült összegyűjteni a naplókat</string>
     <string name="about_contact_label">E-mail az ügyfélszolgálatnak</string>
+    <string name="offline_cached">Gyorsítótárazva</string>
+    <string name="offline_kept">Offline mentve</string>
+    <string name="offline_synced">Szinkronizálás bekapcsolva</string>
 </resources>
