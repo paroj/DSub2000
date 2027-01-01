@@ -52,6 +52,7 @@ public class AlbumView extends UpdateView2<MusicDirectory.Entry, ImageLoader> {
 		}
 
 		coverArtView = findViewById(R.id.album_coverart);
+		coverArtView.setClipToOutline(true);
 		titleView = (TextView) findViewById(R.id.album_title);
 		artistView = (TextView) findViewById(R.id.album_artist);
 
@@ -70,19 +71,18 @@ public class AlbumView extends UpdateView2<MusicDirectory.Entry, ImageLoader> {
 
 	protected void setObjectImpl(MusicDirectory.Entry album, ImageLoader imageLoader) {
 		titleView.setText(album.getAlbumDisplay());
-		String artist = "";
-		if(showArtist) {
-			artist = album.getDisplayArtist();
-			if (artist == null) {
-				artist = "";
-			}
-			if (album.getYear() != null) {
-				artist += " - " + album.getYear();
-			}
-		} else if(album.getYear() != null) {
-			artist += album.getYear();
+		String artist = showArtist ? album.getDisplayArtist() : null;
+		String details = artist == null ? "" : artist;
+		if (album.getYear() != null) {
+			details = details.isEmpty() ? album.getYear().toString()
+					: context.getString(R.string.album_artist_year, details, album.getYear());
 		}
-		artistView.setText(album.getDisplayArtist() == null ? "" : artist);
+		artistView.setText(details);
+		artistView.setVisibility(details.isEmpty() ? GONE : VISIBLE);
+		isRated = album.getRating();
+		isStarred = album.isStarred();
+		exists = false;
+		super.update();
 		onUpdateImageView();
 		file = null;
 	}

@@ -6,27 +6,14 @@
 			  android:layout_height="wrap_content"
 			  android:background="?attr/selectableItemBackground">
 
-	<RelativeLayout
+	<github.paroj.dsub2000.view.RecyclingImageView
+		android:id="@+id/album_coverart"
 		android:layout_width="@dimen/AlbumArt.Small"
-		android:layout_height="@dimen/AlbumArt.Small">
-
-		<github.paroj.dsub2000.view.RecyclingImageView
-			android:id="@+id/album_coverart"
-			android:layout_width="@dimen/AlbumArt.Small"
-			android:layout_height="@dimen/AlbumArt.Small"
-			android:layout_gravity="left|center_vertical"/>
-
-		<RatingBar
-			android:id="@+id/album_rating"
-			android:layout_width="wrap_content"
-			android:layout_height="wrap_content"
-			android:isIndicator="true"
-			android:layout_centerHorizontal="true"
-			android:numStars="5"
-			style="@android:style/Widget.Holo.RatingBar.Small"
-			android:layout_alignParentBottom="true"
-			android:visibility="gone"/>
-	</RelativeLayout>
+		android:layout_height="@dimen/AlbumArt.Small"
+		android:layout_margin="6dp"
+		android:background="@drawable/artwork_background"
+		android:scaleType="centerCrop"
+		android:layout_gravity="center_vertical" />
 
 	<LinearLayout
 		android:orientation="vertical"
@@ -41,9 +28,9 @@
 			android:id="@+id/album_title"
 			android:layout_width="wrap_content"
 			android:layout_height="wrap_content"
-			android:textAppearance="?android:attr/textAppearanceMedium"
-			android:singleLine="true"
-			android:ellipsize="marquee"
+			android:textAppearance="?attr/textAppearanceTitleMedium"
+			android:maxLines="2"
+			android:ellipsize="end"
 			android:paddingBottom="6dip"
 			android:textColor="?android:textColorPrimary"/>
 
@@ -51,14 +38,17 @@
 			android:id="@+id/album_artist"
 			android:layout_width="wrap_content"
 			android:layout_height="wrap_content"
-			android:textAppearance="?android:attr/textAppearanceSmall"
+			android:textAppearance="?attr/textAppearanceBodyMedium"
 			android:singleLine="true"
-			android:textColor="?android:textColorSecondary"/>
+			android:textColor="?attr/colorOnSurfaceVariant"/>
 
+		<include layout="@layout/album_rating" />
 	</LinearLayout>
 
 	<ImageButton
 		android:id="@+id/album_star"
+		android:clickable="false"
+		android:contentDescription="@string/main.albums_starred"
 		android:layout_width="@dimen/Star.Small"
 		android:layout_height="@dimen/Star.Small"
 		android:scaleType="fitCenter"
@@ -69,6 +59,7 @@
 
 	<ImageView
 		android:id="@+id/item_more"
+		android:contentDescription="@string/more_actions"
 		android:src="?attr/download_none"
 		android:layout_width="wrap_content"
 		android:layout_height="fill_parent"
