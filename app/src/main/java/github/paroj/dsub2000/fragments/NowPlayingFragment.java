@@ -938,16 +938,14 @@ public class NowPlayingFragment extends SubsonicFragment implements OnGestureLis
 		final SharedPreferences prefs = Util.getPreferences(context);
 		String lengthString = prefs.getString(Constants.PREFERENCES_KEY_SLEEP_TIMER_DURATION, "5");
 		int length = Integer.parseInt(lengthString);
-		lengthBox.setText(Util.formatDuration(length));
-
-		// Setup length slider
-		final Slider lengthBar = (Slider) dialogView.findViewById(R.id.timer_length_bar);
-		lengthBar.addOnChangeListener((slider, value, fromUser) -> {
-			if (fromUser) {
-				lengthBox.setText(Util.formatDuration(getMinutes(Math.round(value))));
-			}
-		});
-		Sliders.setProgress(lengthBar, length - 1);
+		Slider lengthBar = dialogView.findViewById(R.id.timer_length_bar);
+		// The slider uses progressively larger increments for long timers.
+		int position = timerPosition(length, (int) lengthBar.getValueTo());
+		lengthBar.setValue(position);
+		lengthBox.setText(formatTimer(position));
+		lengthBar.setLabelFormatter(value -> formatTimer(Math.round(value)));
+		lengthBar.addOnChangeListener((slider, value, fromUser) ->
+				lengthBox.setText(formatTimer(Math.round(value))));
 
 		AlertDialog.Builder builder = new MaterialAlertDialogBuilder(context);
 		builder.setTitle(R.string.menu_set_timer)
@@ -971,18 +969,23 @@ public class NowPlayingFragment extends SubsonicFragment implements OnGestureLis
 		dialog.show();
 	}
 
-	private int getMinutes(int progress) {
-		if(progress < 30) {
-			return progress + 1;
-		} else if(progress < 49) {
-			return (progress - 30) * 5 + getMinutes(29);
-		} else if(progress < 57) {
-			return (progress - 48) * 30 + getMinutes(48);
-		} else if(progress < 81) {
-			return (progress - 56) * 60 + getMinutes(56);
-		} else {
-			return (progress - 80) * 150 + getMinutes(80);
-		}
+	private String formatTimer(int position) {
+		int minutes = getMinutes(position);
+		return android.text.format.DateUtils.formatElapsedTime(minutes * 60L);
+	}
+
+	static int timerPosition(int minutes, int lastPosition) {
+		int position = 1;
+		while (position < lastPosition && getMinutes(position) < minutes) position++;
+		return position;
+	}
+
+	static int getMinutes(int position) {
+		if (position <= 30) return position;
+		if (position <= 48) return 30 + (position - 30) * 5;
+		if (position <= 56) return 120 + (position - 48) * 30;
+		if (position <= 80) return 360 + (position - 56) * 60;
+		return 1800 + (position - 80) * 150;
 	}
 
 	private void showQueueView(int child) {
