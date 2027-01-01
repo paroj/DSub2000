@@ -6,6 +6,12 @@
 	<PreferenceCategory
 		android:title="@string/settings.playback_title">
 
+		<github.paroj.dsub2000.view.MaterialSwitchPreference
+			android:title="@string/keep_local_queue"
+			android:summary="@string/keep_local_queue_summary"
+			android:key="neverResumePlayQueue"
+			android:defaultValue="false"/>
+
 		<github.paroj.dsub2000.view.SeekBarPreference
 			android:title="@string/settings.playlist_random_size_title"
 			android:key="randomSize"
