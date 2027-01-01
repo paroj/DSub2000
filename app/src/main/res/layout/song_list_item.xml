@@ -14,6 +14,8 @@
 		android:layout_height="wrap_content"
 		android:layout_gravity="center_vertical"
 		android:layout_weight="1"
+		android:paddingTop="4dp"
+		android:paddingBottom="4dp"
 		android:orientation="vertical">
 
 		<LinearLayout
@@ -30,8 +32,8 @@
 				android:drawablePadding="6dip"
 				android:gravity="start"
 				android:paddingRight="6dp"
-				android:textAppearance="?android:attr/textAppearanceMedium"
-				android:textColor="?android:textColorPrimary" />
+				android:textAppearance="?attr/textAppearanceBodyLarge"
+				android:textColor="?attr/colorOnSurface" />
 
 			<TextView
 				android:id="@+id/song_title"
@@ -43,11 +45,12 @@
 				android:ellipsize="marquee"
 				android:paddingRight="6dp"
 				android:singleLine="true"
-				android:textAppearance="?android:attr/textAppearanceMedium"
-				android:textColor="?android:textColorPrimary" />
+				android:textAppearance="?attr/textAppearanceBodyLarge"
+				android:textColor="?attr/colorOnSurface" />
 
 			<ImageButton
 				android:id="@+id/song_bookmark"
+				android:contentDescription="@string/song_bookmarked"
 				android:layout_width="@dimen/SongStatusIcon"
 				android:layout_height="@dimen/SongStatusIcon"
 				android:layout_gravity="top|end"
@@ -69,6 +72,7 @@
 
 			<ImageButton
 				android:id="@+id/song_played"
+				android:contentDescription="@string/song_played"
 				android:layout_width="@dimen/SongStatusIcon"
 				android:layout_height="@dimen/SongStatusIcon"
 				android:layout_gravity="top|end"
@@ -87,6 +91,7 @@
 
 			<ImageView
 				android:id="@+id/song_status_icon"
+				android:contentDescription="@string/song_details.downloading"
 				android:layout_width="@dimen/SongStatusIcon"
 				android:layout_height="@dimen/SongStatusIcon"
 				android:layout_gravity="top|end"
@@ -98,11 +103,11 @@
 				android:layout_width="wrap_content"
 				android:layout_height="wrap_content"
 				android:layout_gravity="right|center_vertical"
-				android:textAppearance="?android:attr/textAppearanceSmall"
+				android:textAppearance="?attr/textAppearanceBodyMedium"
 				android:singleLine="true"
 				android:paddingLeft="3dip"
 				android:paddingRight="4dip"
-				android:textColor="?android:textColorSecondary"/>
+				android:textColor="?attr/colorOnSurfaceVariant"/>
         </LinearLayout>
 
 		<LinearLayout
@@ -118,10 +123,12 @@
 				android:layout_height="wrap_content"
 				android:layout_gravity="center_vertical|start|end"
 				android:layout_weight="1"
-				android:ellipsize="middle"
+				android:paddingStart="0dp"
+				android:paddingEnd="8dp"
+				android:ellipsize="end"
 				android:singleLine="true"
-				android:textAppearance="?android:attr/textAppearanceSmall"
-				android:textColor="?android:textColorSecondary" />
+				android:textAppearance="?attr/textAppearanceBodyMedium"
+				android:textColor="?attr/colorOnSurfaceVariant" />
 
 			<RatingBar
 				android:id="@+id/song_rating"
@@ -129,7 +136,6 @@
 				android:progressTint="?attr/colorPrimary"
 				android:layout_width="wrap_content"
 				android:layout_height="wrap_content"
-				android:layout_centerHorizontal="true"
 				android:isIndicator="true"
 				android:numStars="5"
 				android:visibility="gone" />
@@ -142,18 +148,20 @@
 				android:paddingLeft="3dip"
 				android:paddingRight="4dip"
 				android:singleLine="true"
-				android:textAppearance="?android:attr/textAppearanceSmall"
-				android:textColor="?android:textColorSecondary" />
+				android:textAppearance="?attr/textAppearanceBodyMedium"
+				android:textColor="?attr/colorOnSurfaceVariant" />
 
 		</LinearLayout>
 	</LinearLayout>
 
 	<ImageView
 		android:id="@+id/item_more"
+		android:contentDescription="@string/more_actions"
 		style="@style/MoreButton"
 		android:layout_width="wrap_content"
 		android:layout_height="fill_parent"
 		android:layout_gravity="center_vertical|end"
-		android:src="?attr/download_none" />
+		android:src="?attr/download_none"
+		android:focusable="true" />
 
 </LinearLayout>

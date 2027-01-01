@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 	<dimen name="Button">54dip</dimen>
-	<dimen name="Button.Large">60dip</dimen>
-	<dimen name="Button.Small">42dip</dimen>
 	<dimen name="AlbumArt.Small">78dip</dimen>
 	<dimen name="AlbumArt.Header">120dip</dimen>
 	<dimen name="Star.Small">20dp</dimen>
@@ -14,4 +12,5 @@
 	<dimen name="FastScroller.NormalBarMargin">4dp</dimen>
 	<dimen name="FastScroller.RightMargin">4dp</dimen>
     <dimen name="View.TouchExpand">8dp</dimen>
+	<dimen name="player_toolbar_text_height">46sp</dimen>
 </resources>

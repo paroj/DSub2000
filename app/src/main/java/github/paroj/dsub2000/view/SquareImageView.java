@@ -26,6 +26,10 @@ public class SquareImageView extends RecyclingImageView {
 	@Override
 	public void onMeasure(final int widthSpec, final int heightSpec) {
 		super.onMeasure(widthSpec, heightSpec);
-		setMeasuredDimension(getMeasuredWidth(), getMeasuredWidth());
+		int side = getMeasuredWidth();
+		if (MeasureSpec.getMode(heightSpec) == MeasureSpec.AT_MOST) {
+			side = Math.min(side, MeasureSpec.getSize(heightSpec));
+		}
+		setMeasuredDimension(side, side);
 	}
 }

@@ -19,7 +19,7 @@
         android:id="@+id/menu_remove_all"
         android:icon="?attr/remove"
         android:title="@string/download.menu_remove_all"
-        compat:showAsAction="ifRoom|withText"/>
+        compat:showAsAction="never"/>
 
     <item
         android:id="@+id/menu_save_playlist"

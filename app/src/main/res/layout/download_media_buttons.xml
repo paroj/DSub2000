@@ -1,87 +1,95 @@
-<?xml version="1.0" encoding="utf-8"?>
-
-<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
-              android:orientation="horizontal"
-              android:layout_width="fill_parent"
-              android:layout_height="wrap_content">
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:layoutDirection="ltr"
+    android:gravity="center_vertical"
+    android:paddingStart="12dp"
+    android:paddingEnd="12dp">
 
     <ImageButton
-            style="@style/PlaybackControl"
-            android:id="@+id/download_repeat"
-            android:contentDescription="@string/download.repeat_off"
-            android:src="?attr/media_button_repeat_off"
-            android:layout_alignParentLeft="true"
-            android:layout_centerVertical="true"
-            />
+        style="@style/DownloadActionImageButton"
+        android:id="@+id/download_repeat"
+        android:contentDescription="@string/download.repeat_off"
+        android:src="?attr/media_button_repeat_off" />
 
-    <github.paroj.dsub2000.view.AutoRepeatButton
-            style="@style/PlaybackControl.Small"
+    <Space
+        android:layout_width="0dp"
+        android:layout_height="1dp"
+        android:layout_weight="1" />
+
+    <FrameLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content">
+        <github.paroj.dsub2000.view.AutoRepeatButton
+            style="@style/TransportButton"
             android:id="@+id/download_previous"
             android:contentDescription="@string/player_previous"
-            android:src="?attr/media_button_backward"
-            android:layout_toLeftOf="@+id/download_pause"
-            android:layout_centerVertical="true"
-            />
+            android:src="?attr/media_button_backward" />
+        <github.paroj.dsub2000.view.AutoRepeatButton
+            style="@style/TransportButton"
+            android:id="@+id/download_rewind"
+            android:contentDescription="@string/player_rewind"
+            android:src="?attr/media_button_rewind"
+            android:visibility="invisible" />
+    </FrameLayout>
 
-	<github.paroj.dsub2000.view.AutoRepeatButton
-		style="@style/PlaybackControl.Large"
-		android:id="@+id/download_rewind"
-		android:contentDescription="@string/player_rewind"
-		android:src="?attr/media_button_rewind"
-		android:layout_toLeftOf="@+id/download_pause"
-		android:layout_centerVertical="true"
-		android:visibility="invisible"/>
+    <Space
+        android:layout_width="0dp"
+        android:layout_height="1dp"
+        android:layout_weight="1" />
 
-    <ImageButton
-            style="@style/PlaybackControl.Large"
+    <FrameLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content">
+        <ImageButton
+            style="@style/TransportButton.Primary"
             android:id="@+id/download_pause"
             android:contentDescription="@string/player_pause"
             android:src="?attr/media_button_pause"
-            android:layout_centerInParent="true"
-			android:visibility="invisible"
-            />
-
-    <ImageButton
-            style="@style/PlaybackControl.Large"
+            android:visibility="invisible" />
+        <ImageButton
+            style="@style/TransportButton.Primary"
             android:id="@+id/download_stop"
             android:contentDescription="@string/player_stop"
             android:src="?attr/media_button_stop"
-            android:layout_centerInParent="true"
-			android:visibility="invisible"
-            />
-
-    <ImageButton
-            style="@style/PlaybackControl.Large"
+            android:visibility="invisible" />
+        <ImageButton
+            style="@style/TransportButton.Primary"
             android:id="@+id/download_start"
             android:contentDescription="@string/menu.play"
-            android:src="?attr/media_button_start"
-            android:layout_centerInParent="true"
-            />
+            android:src="?attr/media_button_start" />
+    </FrameLayout>
 
-	<github.paroj.dsub2000.view.AutoRepeatButton
-		style="@style/PlaybackControl.Large"
-		android:id="@+id/download_fastforward"
-		android:contentDescription="@string/player_fastforward"
-		android:src="?attr/media_button_fastforward"
-		android:layout_toRightOf="@+id/download_start"
-		android:layout_centerVertical="true"
-		android:visibility="invisible"/>
+    <Space
+        android:layout_width="0dp"
+        android:layout_height="1dp"
+        android:layout_weight="1" />
 
-    <github.paroj.dsub2000.view.AutoRepeatButton
-            style="@style/PlaybackControl.Small"
+    <FrameLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content">
+        <github.paroj.dsub2000.view.AutoRepeatButton
+            style="@style/TransportButton"
+            android:id="@+id/download_fastforward"
+            android:contentDescription="@string/player_fastforward"
+            android:src="?attr/media_button_fastforward"
+            android:visibility="invisible" />
+        <github.paroj.dsub2000.view.AutoRepeatButton
+            style="@style/TransportButton"
             android:id="@+id/download_next"
             android:contentDescription="@string/player_next"
-            android:src="?attr/media_button_forward"
-            android:layout_toRightOf="@+id/download_start"
-            android:layout_centerVertical="true"
-            />
+            android:src="?attr/media_button_forward" />
+    </FrameLayout>
+
+    <Space
+        android:layout_width="0dp"
+        android:layout_height="1dp"
+        android:layout_weight="1" />
 
     <ImageButton
-            style="@style/PlaybackControl"
-			android:id="@+id/download_toggle_list"
-			android:contentDescription="@string/player_show_queue"
-			android:src="?attr/toggle_list"
-            android:layout_alignParentRight="true"
-            android:layout_centerVertical="true"
-            />
-</RelativeLayout>
+        style="@style/DownloadActionImageButton"
+        android:id="@+id/download_toggle_list"
+        android:contentDescription="@string/player_show_queue"
+        android:src="?attr/toggle_list" />
+</LinearLayout>

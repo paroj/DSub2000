@@ -761,7 +761,7 @@
     <string name="load_failed">Couldn’t load this list</string>
     <string name="retry_loading">Retry</string>
     <string name="album_rate">Rate</string>
-    <string name="rating_value">%1$d/5</string>
+    <string name="rating_value" translatable="false">%1$d/5</string>
     <string name="rating_description">Rated %1$d out of 5</string>
     <string name="more_actions">More actions</string>
     <string name="server_password_hint">Password or API key</string>
@@ -787,7 +787,11 @@
     <string name="keep_local_queue">Always keep this device’s queue</string>
     <string name="keep_local_queue_summary">Skip the prompt to restore a queue from another device.</string>
     <string name="search_all">All</string>
-    <string name="search_count">%1$s (%2$d)</string>
-    <string name="player_speed_value" translatable="false">%1$.1f×</string>
+    <string name="search_count" translatable="false">%1$s (%2$d)</string>
+    <string name="player_queue">Queue</string>
+    <string name="player_jump">Jump to current</string>
     <string name="album_artist_year" translatable="false">%1$s · %2$d</string>
+    <string name="player_speed_value" translatable="false">%1$.1f×</string>
+    <string name="song_bookmarked">Bookmarked</string>
+    <string name="song_played">Played</string>
 </resources>

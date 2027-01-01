@@ -1,0 +1,21 @@
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/download_album_art_background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:padding="6dp">
+
+    <github.paroj.dsub2000.view.SquareImageView
+        android:id="@+id/download_album_art_image"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_centerInParent="true"
+        android:scaleType="fitCenter"
+        android:background="@drawable/artwork_background" />
+
+    <include layout="@layout/player_actions"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_alignStart="@id/download_album_art_image"
+        android:layout_alignEnd="@id/download_album_art_image"
+        android:layout_alignBottom="@id/download_album_art_image" />
+</RelativeLayout>
