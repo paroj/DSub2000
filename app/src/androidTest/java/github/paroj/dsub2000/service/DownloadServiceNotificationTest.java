@@ -318,6 +318,8 @@ public class DownloadServiceNotificationTest {
             await(() -> files.save().exists() && service.getBackgroundDownloads().isEmpty()
                     && !isForeground(BackgroundDownloadService.class) && downloadNotification() == null);
             assertEquals(400, files.save().length());
+            service.downloadBackground(Collections.singletonList(song), false);
+            assertTrue("Caching must leave the manual pin in place", files.save().exists());
             assertPlaybackInBackground();
         } finally {
             new DownloadFile(service, song, true).delete();

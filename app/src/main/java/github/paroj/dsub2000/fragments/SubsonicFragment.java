@@ -989,7 +989,7 @@ public class SubsonicFragment extends Fragment implements SwipeRefreshLayout.OnR
 						}
 					}
 					else {
-						downloadService.downloadBackground(songs, save);
+						downloadService.downloadBackground(songs, save, !isDirectory && save ? id : null);
 					}
 				}
 				artistOverride = false;

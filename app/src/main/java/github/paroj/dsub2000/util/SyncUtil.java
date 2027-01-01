@@ -5,7 +5,12 @@ import android.content.Context;
 import java.io.File;
 import java.io.Serializable;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+
+import github.paroj.dsub2000.domain.MusicDirectory.Entry;
+import github.paroj.dsub2000.service.DownloadFile;
 
 /**
  * Created by Scott on 11/24/13.
@@ -27,68 +32,124 @@ public final class SyncUtil {
 	}
 
 	// Playlist sync
-	public static boolean isSyncedPlaylist(Context context, String playlistId) {
+	public static synchronized boolean isSyncedPlaylist(Context context, String playlistId) {
 		checkRestURL(context);
-		if(syncedPlaylists == null) {
-			syncedPlaylists = getSyncedPlaylists(context);
-		}
+		if (syncedPlaylists == null) syncedPlaylists = getSyncedPlaylists(context, Util.getActiveServer(context));
 		return syncedPlaylists.contains(new SyncSet(playlistId));
 	}
-	public static ArrayList<SyncSet> getSyncedPlaylists(Context context) {
-		return getSyncedPlaylists(context, Util.getActiveServer(context));
-	}
-	public static ArrayList<SyncSet> getSyncedPlaylists(Context context, int instance) {
-		String syncFile = getPlaylistSyncFile(context, instance);
-		ArrayList<SyncSet> playlists = FileUtil.deserializeCompressed(context, syncFile, ArrayList.class);
-		if(playlists == null) {
-			playlists = new ArrayList<SyncSet>();
 
-			// Try to convert old style into new style
-			ArrayList<String> oldPlaylists = FileUtil.deserialize(context, syncFile, ArrayList.class);
-			// If exists, time to convert!
-			if(oldPlaylists != null) {
-				for(String id: oldPlaylists) {
-					playlists.add(new SyncSet(id));
-				}
+	public static synchronized ArrayList<SyncSet> getSyncedPlaylists(Context context, int instance) {
+		String file = getPlaylistSyncFile(context, instance);
+		ArrayList<SyncSet> playlists = FileUtil.deserializeCompressed(context, file, ArrayList.class);
+		if (playlists != null) return playlists;
 
-				FileUtil.serializeCompressed(context, playlists, syncFile);
-			}
+		// Old records listed every track, including manual pins. Keep subscriptions
+		// but only release files we know a playlist actually pinned.
+		String legacy = "sync-playlist-" + Util.getRestUrl(context, null, instance, false).hashCode() + ".ser";
+		if (!new File(context.getCacheDir(), legacy).exists()) return new ArrayList<>();
+		playlists = FileUtil.deserializeCompressed(context, legacy, ArrayList.class);
+		if (playlists != null) {
+			for (SyncSet playlist : playlists) playlist.synced = null;
+		} else {
+			ArrayList<String> ids = FileUtil.deserialize(context, legacy, ArrayList.class);
+			playlists = new ArrayList<>();
+			if (ids == null) return playlists;
+			for (String id : ids) playlists.add(new SyncSet(id));
 		}
+		savePlaylists(context, instance, playlists);
 		return playlists;
 	}
-	public static void setSyncedPlaylists(Context context, int instance, ArrayList<SyncSet> playlists) {
-		FileUtil.serializeCompressed(context, playlists, getPlaylistSyncFile(context, instance));
+
+	private static String getPlaylistSyncFile(Context context, int instance) {
+		return "sync-playlist-pins-" + Util.getRestUrl(context, null, instance, false).hashCode() + ".ser";
 	}
-	public static void addSyncedPlaylist(Context context, String playlistId) {
-		String playlistFile = getPlaylistSyncFile(context);
-		ArrayList<SyncSet> playlists = getSyncedPlaylists(context);
-		SyncSet set = new SyncSet(playlistId);
-		if(!playlists.contains(set)) {
-			playlists.add(set);
-		}
-		FileUtil.serializeCompressed(context, playlists, playlistFile);
-		syncedPlaylists = playlists;
+
+	private static boolean savePlaylists(Context context, int instance, ArrayList<SyncSet> playlists) {
+		if (!FileUtil.serializeCompressed(context, playlists, getPlaylistSyncFile(context, instance))) return false;
+		syncedPlaylists = null;
+		return true;
 	}
-	public static void removeSyncedPlaylist(Context context, String playlistId) {
+
+	public static synchronized void addSyncedPlaylist(Context context, String id) {
 		int instance = Util.getActiveServer(context);
-		removeSyncedPlaylist(context, playlistId, instance);
-	}
-	public static void removeSyncedPlaylist(Context context, String playlistId, int instance) {
-		String playlistFile = getPlaylistSyncFile(context, instance);
 		ArrayList<SyncSet> playlists = getSyncedPlaylists(context, instance);
-		SyncSet set = new SyncSet(playlistId);
-		if(playlists.contains(set)) {
-			playlists.remove(set);
-			FileUtil.serializeCompressed(context, playlists, playlistFile);
-			syncedPlaylists = playlists;
+		SyncSet playlist = new SyncSet(id);
+		if (playlists.contains(playlist)) return;
+		playlists.add(playlist);
+		savePlaylists(context, instance, playlists);
+	}
+
+	public static synchronized void removeSyncedPlaylist(Context context, String id, int instance) {
+		ArrayList<SyncSet> playlists = getSyncedPlaylists(context, instance);
+		int index = playlists.indexOf(new SyncSet(id));
+		if (index < 0) return;
+		SyncSet removed = playlists.remove(index);
+		if (savePlaylists(context, instance, playlists) && removed.synced != null) {
+			releasePins(context, removed.synced, playlists);
 		}
 	}
-	public static String getPlaylistSyncFile(Context context) {
+
+	// A manual Keep offline supersedes every playlist claim on the same file.
+	public static synchronized void keepOffline(Context context, List<DownloadFile> files) {
 		int instance = Util.getActiveServer(context);
-		return getPlaylistSyncFile(context, instance);
+		ArrayList<SyncSet> playlists = getSyncedPlaylists(context, instance);
+		if (playlists.isEmpty()) return;
+		Set<String> manual = new HashSet<>();
+		for (DownloadFile file : files) manual.add(file.getSaveFile().getPath());
+		boolean changed = false;
+		for (SyncSet playlist : playlists) {
+			if (playlist.synced != null) changed |= playlist.synced.removeAll(manual);
+		}
+		if (changed) savePlaylists(context, instance, playlists);
 	}
-	public static String getPlaylistSyncFile(Context context, int instance) {
-		return "sync-playlist-" + (Util.getRestUrl(context, null, instance, false)).hashCode() + ".ser";
+
+	public static synchronized boolean claimPlaylistPins(Context context, int instance, String id, List<DownloadFile> files) {
+		ArrayList<SyncSet> playlists = getSyncedPlaylists(context, instance);
+		int index = playlists.indexOf(new SyncSet(id));
+		if (index < 0) return false; // Sync was stopped while loading the playlist.
+		Set<String> owned = new HashSet<>();
+		for (SyncSet playlist : playlists) {
+			if (playlist.synced != null) owned.addAll(playlist.synced);
+		}
+		Set<String> paths = new HashSet<>();
+		for (DownloadFile file : files) {
+			String path = file.getSaveFile().getPath();
+			if (owned.contains(path) || !file.isSaved()) paths.add(path);
+		}
+		updatePins(context, instance, playlists, playlists.get(index), paths);
+		return true;
+	}
+
+	public static synchronized void retainPlaylistPins(Context context, int instance, String id, List<Entry> entries) {
+		ArrayList<SyncSet> playlists = getSyncedPlaylists(context, instance);
+		int index = playlists.indexOf(new SyncSet(id));
+		if (index < 0) return;
+		SyncSet playlist = playlists.get(index);
+		if (playlist.synced == null || playlist.synced.isEmpty()) return;
+		FileUtil.SongFileBatch batch = new FileUtil.SongFileBatch(context);
+		Set<String> paths = new HashSet<>();
+		for (Entry entry : entries) paths.add(batch.get(entry).save().getPath());
+		paths.retainAll(new HashSet<>(playlist.synced));
+		updatePins(context, instance, playlists, playlist, paths);
+	}
+
+	private static void updatePins(Context context, int instance, ArrayList<SyncSet> playlists,
+			SyncSet playlist, Set<String> paths) {
+		List<String> old = playlist.synced;
+		if (old != null && old.size() == paths.size() && paths.containsAll(old)) return;
+		playlist.synced = new ArrayList<>(paths);
+		if (savePlaylists(context, instance, playlists) && old != null) releasePins(context, old, playlists);
+	}
+
+	private static void releasePins(Context context, List<String> old, List<SyncSet> playlists) {
+		Set<String> released = new HashSet<>(old);
+		for (SyncSet playlist : playlists) {
+			if (playlist.synced != null) released.removeAll(playlist.synced);
+		}
+		for (String path : released) {
+			File file = new File(path);
+			if (file.exists()) FileUtil.unpinSong(context, file);
+		}
 	}
 
 	// Podcast sync

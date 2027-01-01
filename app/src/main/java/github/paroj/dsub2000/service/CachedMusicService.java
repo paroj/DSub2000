@@ -362,24 +362,8 @@ public class CachedMusicService implements MusicService {
 				FileUtil.writePlaylistFile(context, playlistFile, dir);
 			}
 
-			if(cachedPlaylist != null) {
-				// Make sure this playlist is supposed to be synced
-				ArrayList<SyncUtil.SyncSet> playlistList = SyncUtil.getSyncedPlaylists(context, musicService.getInstance(context));
-				for(int i = 0; i < playlistList.size(); i++) {
-					SyncUtil.SyncSet syncPlaylist = playlistList.get(i);
-					if(syncPlaylist.id != null && syncPlaylist.id.equals(id)) {
-						List<Entry> toDelete = cachedPlaylist.getChildren();
-						for (Entry entry : dir.getChildren()) {
-							toDelete.remove(entry);
-						}
-
-						for (Entry entry : toDelete) {
-							DownloadFile file = new DownloadFile(context, entry, true);
-							file.unpin();
-						}
-						break;
-					}
-				}
+			if (cachedPlaylist != null && !cachedPlaylist.getChildren().equals(dir.getChildren())) {
+				SyncUtil.retainPlaylistPins(context, musicService.getInstance(context), id, dir.getChildren());
 			}
 		}
         return dir;
@@ -413,26 +397,13 @@ public class CachedMusicService implements MusicService {
 	@Override
 	public void deletePlaylist(final String id, Context context, ProgressListener progressListener) throws Exception {
 		musicService.deletePlaylist(id, context, progressListener);
+		SyncUtil.removeSyncedPlaylist(context, id, musicService.getInstance(context));
 
 		new PlaylistUpdater(context, id) {
 			@Override
 			public void updateResult(List<Playlist> objects, Playlist result) {
 				objects.remove(result);
 				cachedPlaylists.set(objects);
-
-				ArrayList<SyncUtil.SyncSet> playlistList = SyncUtil.getSyncedPlaylists(context, musicService.getInstance(context));
-				for(int i = 0; i < playlistList.size(); i++) {
-					SyncUtil.SyncSet syncPlaylist = playlistList.get(i);
-					if(syncPlaylist.id != null && syncPlaylist.id.equals(id)) {
-						MusicDirectory musicDirectory = FileUtil.deserialize(context, getCacheName(context, "playlist", id), MusicDirectory.class);
-						for(Entry entry: musicDirectory.getChildren()) {
-							DownloadFile file = new DownloadFile(context, entry, true);
-							file.unpin();
-						}
-
-						break;
-					}
-				}
 			}
 		}.execute();
 	}
@@ -466,28 +437,10 @@ public class CachedMusicService implements MusicService {
 
 			@Override
 			public void updateResult(List<Entry> objects, Entry result) {
-				// Make sure this playlist is supposed to be synced
-				boolean supposedToUnpin = false;
-				ArrayList<SyncUtil.SyncSet> playlistList = SyncUtil.getSyncedPlaylists(context, musicService.getInstance(context));
-				for(int i = 0; i < playlistList.size(); i++) {
-					SyncUtil.SyncSet syncPlaylist = playlistList.get(i);
-					if(syncPlaylist.id != null && syncPlaylist.id.equals(id)) {
-						supposedToUnpin = true;
-						break;
-					}
+				for (ListIterator<Integer> it = toRemove.listIterator(toRemove.size()); it.hasPrevious();) {
+					objects.remove((int) it.previous());
 				}
-
-				// Remove in reverse order so indexes are still correct as we iterate through
-				for(ListIterator<Integer> iterator = toRemove.listIterator(toRemove.size()); iterator.hasPrevious(); ) {
-					int index = iterator.previous();
-					if(supposedToUnpin) {
-						Entry entry = objects.get(index);
-						DownloadFile file = new DownloadFile(context, entry, true);
-						file.unpin();
-					}
-
-					objects.remove(index);
-				}
+				SyncUtil.retainPlaylistPins(context, musicService.getInstance(context), id, objects);
 			}
 		}.execute();
 	}

@@ -1,8 +1,5 @@
 package github.paroj.dsub2000.fragments;
 
-import android.content.Context;
-import android.net.ConnectivityManager;
-import android.net.NetworkInfo;
 import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.DialogFragment;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -19,10 +16,8 @@ import android.widget.EditText;
 
 import github.paroj.dsub2000.R;
 import github.paroj.dsub2000.adapter.SectionAdapter;
-import github.paroj.dsub2000.domain.MusicDirectory;
 import github.paroj.dsub2000.domain.Playlist;
 import github.paroj.dsub2000.domain.ServerInfo;
-import github.paroj.dsub2000.service.DownloadFile;
 import github.paroj.dsub2000.service.MusicService;
 import github.paroj.dsub2000.service.MusicServiceFactory;
 import github.paroj.dsub2000.service.OfflineException;
@@ -223,7 +218,6 @@ public class SelectPlaylistFragment extends SelectRecyclerFragment<Playlist> {
 					protected Void doInBackground() throws Throwable {
 						MusicService musicService = MusicServiceFactory.getMusicService(context);
 						musicService.deletePlaylist(playlist.getId(), context, null);
-						SyncUtil.removeSyncedPlaylist(context, playlist.getId());
 						return null;
 					}
 
@@ -364,46 +358,26 @@ public class SelectPlaylistFragment extends SelectRecyclerFragment<Playlist> {
 
 	private void syncPlaylist(Playlist playlist) {
 		SyncUtil.addSyncedPlaylist(context, playlist.getId());
+		UpdateView.triggerUpdate();
 
-		boolean syncImmediately;
-		if(Util.getPreferences(context).getBoolean(Constants.PREFERENCES_KEY_SYNC_WIFI, true)) {
-			ConnectivityManager manager = (ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);
-			NetworkInfo networkInfo = manager.getActiveNetworkInfo();
-
-			if(networkInfo.getType() == ConnectivityManager.TYPE_WIFI) {
-				syncImmediately = true;
-			} else {
-				syncImmediately = false;
-			}
-		} else {
-			syncImmediately = true;
-		}
-
-		if(syncImmediately) {
+		if (!Util.getPreferences(context).getBoolean(Constants.PREFERENCES_KEY_SYNC_WIFI, true)
+				|| Util.isWifiConnected(context)) {
 			downloadPlaylist(playlist.getId(), playlist.getName(), true, true, false, false, true);
 		}
 	}
 
 	private void stopSyncPlaylist(final Playlist playlist) {
-		SyncUtil.removeSyncedPlaylist(context, playlist.getId());
-
+		int instance = Util.getActiveServer(context);
 		new LoadingTask<Void>(context, false) {
 			@Override
-			protected Void doInBackground() throws Throwable {
-				// Unpin all of the songs in playlist
-				MusicService musicService = MusicServiceFactory.getMusicService(context);
-				MusicDirectory root = musicService.getPlaylist(true, playlist.getId(), playlist.getName(), context, this);
-				for(MusicDirectory.Entry entry: root.getChildren()) {
-					DownloadFile file = new DownloadFile(context, entry, false);
-					file.unpin();
-				}
-
+			protected Void doInBackground() {
+				SyncUtil.removeSyncedPlaylist(context, playlist.getId(), instance);
 				return null;
 			}
 
 			@Override
 			protected void done(Void result) {
-
+				UpdateView.triggerUpdate();
 			}
 		}.execute();
 	}

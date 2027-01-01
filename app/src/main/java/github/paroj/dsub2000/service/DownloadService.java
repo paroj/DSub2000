@@ -53,6 +53,7 @@ import github.paroj.dsub2000.util.MediaRouteManager;
 import github.paroj.dsub2000.util.ShufflePlayBuffer;
 import github.paroj.dsub2000.util.SimpleServiceBinder;
 import github.paroj.dsub2000.util.UpdateHelper;
+import github.paroj.dsub2000.util.SyncUtil;
 import github.paroj.dsub2000.util.Util;
 import github.paroj.dsub2000.util.compat.RemoteControlClientLP;
 import github.paroj.dsub2000.util.tags.BastpUtil;
@@ -611,24 +612,21 @@ public class DownloadService extends MediaLibraryService {
 		lifecycleSupport.serializeDownloadQueue();
 	}
 	public void downloadBackground(List<MusicDirectory.Entry> songs, boolean save) {
-		List<DownloadFile> toAdd = new ArrayList<>();
-		List<DownloadFile> toUnpin = new ArrayList<>();
+		downloadBackground(songs, save, null);
+	}
 
-		FileUtil.SongFileBatch songFiles = new FileUtil.SongFileBatch(this);
-		for (MusicDirectory.Entry song : songs) {
-			DownloadFile downloadFile = createDownloadFile(song, save, songFiles);
-			if (!downloadFile.isWorkDone() || (downloadFile.shouldSave() && !downloadFile.isSaved())) {
-				// Only add to list if there is work to be done
-				toAdd.add(downloadFile);
-			} else if (downloadFile.isSaved() && !save) {
-				// Quickly unpin song instead of adding it to work to be done
-				toUnpin.add(downloadFile);
-			}
-		}
+	public void downloadBackground(List<MusicDirectory.Entry> songs, boolean save, String syncPlaylistId) {
+		FileUtil.SongFileBatch batch = new FileUtil.SongFileBatch(this);
+		List<DownloadFile> toAdd = new ArrayList<>(songs.size());
+		for (MusicDirectory.Entry song : songs) toAdd.add(createDownloadFile(song, save, batch));
 
-		for (DownloadFile downloadFile : toUnpin) {
-			downloadFile.unpin();
+		if (syncPlaylistId != null) {
+			if (!SyncUtil.claimPlaylistPins(this, Util.getActiveServer(this), syncPlaylistId, toAdd)) return;
+		} else if (save) {
+			SyncUtil.keepOffline(this, toAdd);
 		}
+		// Cache fills missing files. It must never downgrade an existing pin.
+		toAdd.removeIf(DownloadFile::isWorkDone);
 
 		synchronized (this) {
 			if (!toAdd.isEmpty()) backgroundPaused = false;
