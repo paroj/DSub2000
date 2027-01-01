@@ -155,7 +155,7 @@ public class SelectPlaylistFragment extends SelectRecyclerFragment<Playlist> {
 			}
 		}
 
-		if(shared.isEmpty()) {
+		if (shared.isEmpty() || mine.isEmpty()) {
 			return new PlaylistAdapter(context, playlists, getImageLoader(), largeAlbums, this);
 		} else {
 			Resources res = context.getResources();

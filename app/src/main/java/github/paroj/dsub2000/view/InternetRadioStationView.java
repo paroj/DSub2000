@@ -38,18 +38,28 @@ public class InternetRadioStationView extends UpdateView<InternetRadioStation> {
 		if(imageLoader != null) {
 			LayoutInflater.from(context).inflate(R.layout.basic_art_item, this, true);
 		} else {
-			LayoutInflater.from(context).inflate(R.layout.basic_list_item, this, true);
+			LayoutInflater.from(context).inflate(R.layout.basic_art_item, this, true);
 		}
 
 		titleView = (TextView) findViewById(R.id.item_name);
 		moreButton = (ImageView) findViewById(R.id.item_more);
 		coverArtView = findViewById(R.id.item_art);
+		coverArtView.setClipToOutline(true);
+
 	}
 
 	protected void setObjectImpl(InternetRadioStation station) {
 		titleView.setText(station.getTitle());
+		TextView subtitle = findViewById(R.id.item_subtitle);
+		String address = station.getHomePageUrl();
+		if (android.text.TextUtils.isEmpty(address)) address = station.getStreamUrl();
+		// Never expose credentials or stream tokens in the station list.
+		subtitle.setText(address == null ? null : android.net.Uri.parse(address).getHost());
+		subtitle.setVisibility(subtitle.length() == 0 ? GONE : VISIBLE);
 
-		if(imageLoader != null) {
+		if (imageLoader == null) {
+			setLibraryIcon(R.drawable.ic_menu_radio);
+		} else {
 			imageTask = imageLoader.loadImage(coverArtView, station, false, true);
 		}
 	}

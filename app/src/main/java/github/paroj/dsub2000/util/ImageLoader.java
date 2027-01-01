@@ -32,6 +32,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.DisplayMetrics;
 import android.util.Log;
+import androidx.appcompat.content.res.AppCompatResources;
 import androidx.collection.LruCache;
 import android.view.View;
 import android.widget.ImageView;
@@ -149,7 +150,23 @@ public class ImageLoader {
 			} else {
 				hash = entry.getId();
 			}
-			color = COLORS[Math.abs(hash.hashCode()) % COLORS.length];
+			color = COLORS[Math.abs(hash.hashCode() % COLORS.length)];
+			if (entry.getId() != null && (entry.getId().startsWith(PLAYLIST_PREFIX) || entry.getId().startsWith(PODCAST_PREFIX))) {
+				Bitmap bitmap = cache.get(key);
+				if (bitmap == null) {
+					bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+					Canvas canvas = new Canvas(bitmap);
+					canvas.drawColor(androidx.core.graphics.ColorUtils.blendARGB(color, Color.WHITE, 0.78f));
+					Drawable icon = AppCompatResources.getDrawable(context, entry.getId().startsWith(PLAYLIST_PREFIX)
+							? R.drawable.ic_menu_playlist : R.drawable.ic_menu_podcast).mutate();
+					icon.setTint(androidx.core.graphics.ColorUtils.blendARGB(color, Color.BLACK, 0.52f));
+					int inset = size / 3;
+					icon.setBounds(inset, inset, size - inset, size - inset);
+					icon.draw(canvas);
+					cache.put(key, bitmap);
+				}
+				return bitmap;
+			}
 
 			return getUnknownImage(key, size, color, entry.getAlbum(), entry.getDisplayArtist());
 		}

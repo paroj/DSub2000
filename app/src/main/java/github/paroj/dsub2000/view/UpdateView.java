@@ -117,6 +117,14 @@ public abstract class UpdateView<T> extends LinearLayout {
 	public void setObject(T obj1, Object obj2) {
 		setObject(obj1, null);
 	}
+	protected void setLibraryIcon(int icon) {
+		ImageView image = findViewById(R.id.item_art);
+		image.setImageResource(icon);
+		image.setScaleType(ImageView.ScaleType.CENTER);
+		image.setImageTintList(android.content.res.ColorStateList.valueOf(
+				DrawableTint.getColorRes(context, R.attr.colorPrimary)));
+	}
+
 	protected abstract void setObjectImpl(T obj);
 	
 	private static synchronized void startUpdater() {

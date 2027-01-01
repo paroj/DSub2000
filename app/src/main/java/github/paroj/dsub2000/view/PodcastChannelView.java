@@ -50,7 +50,7 @@ public class PodcastChannelView extends UpdateView<PodcastChannel> {
 		if(imageLoader != null) {
 			LayoutInflater.from(context).inflate(largeCell ? R.layout.basic_cell_item : R.layout.basic_art_item, this, true);
 		} else {
-			LayoutInflater.from(context).inflate(R.layout.basic_list_item, this, true);
+			LayoutInflater.from(context).inflate(R.layout.basic_art_item, this, true);
 		}
 
 		titleView = (TextView) findViewById(R.id.item_name);
@@ -66,6 +66,8 @@ public class PodcastChannelView extends UpdateView<PodcastChannel> {
 		});
         TouchDelegateUtil.expandTouchArea(moreButton);
 		coverArtView = findViewById(R.id.item_art);
+		coverArtView.setClipToOutline(true);
+
 	}
 
 	protected void setObjectImpl(PodcastChannel channel) {
@@ -74,9 +76,20 @@ public class PodcastChannelView extends UpdateView<PodcastChannel> {
 		} else {
 			titleView.setText(channel.getUrl());
 		}
+		TextView subtitle = findViewById(R.id.item_subtitle);
+		if ("error".equals(channel.getStatus())) {
+			subtitle.setText(R.string.select_podcasts_error);
+		} else if ("downloading".equals(channel.getStatus())) {
+			subtitle.setText(R.string.select_podcasts_initializing);
+		} else {
+			subtitle.setText(channel.getDescription());
+		}
+		subtitle.setVisibility(subtitle.length() == 0 ? GONE : VISIBLE);
 		file = FileUtil.getPodcastDirectory(context, channel);
 
-		if(imageLoader != null) {
+		if (imageLoader == null) {
+			setLibraryIcon(R.drawable.ic_menu_podcast);
+		} else {
 			imageTask = imageLoader.loadImage(coverArtView, channel, false, true);
 		}
 	}

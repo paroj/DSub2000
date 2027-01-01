@@ -16,6 +16,7 @@ package github.paroj.dsub2000.fragments;
 
 import android.content.res.Resources;
 import androidx.appcompat.app.AlertDialog;
+import androidx.fragment.app.DialogFragment;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import android.content.DialogInterface;
 import android.os.Bundle;
@@ -308,30 +309,60 @@ public class SelectPodcastsFragment extends SelectRecyclerFragment<Serializable>
 		}.execute();
 	}
 	
-	private void addNewPodcast() {
-		View dialogView = context.getLayoutInflater().inflate(R.layout.create_podcast, null);
-		final TextView urlBox = (TextView) dialogView.findViewById(R.id.create_podcast_url);
-		
-		AlertDialog.Builder builder = new MaterialAlertDialogBuilder(context);
-		builder.setTitle(R.string.menu_add_podcast)
-			.setView(dialogView)
-			.setPositiveButton(R.string.common_ok, new DialogInterface.OnClickListener() {
-				@Override
-				public void onClick(DialogInterface dialog, int id) {
-					addNewPodcast(urlBox.getText().toString());
-				}
-			})
-			.setNegativeButton(R.string.common_cancel, new DialogInterface.OnClickListener() {
-				@Override
-				public void onClick(DialogInterface dialog, int id) {
-					dialog.cancel();
-				}
-			})
-			.setCancelable(true);
-		
-		AlertDialog dialog = builder.create();
-		dialog.show();
+	@Override
+	public void setEmpty(boolean empty) {
+		if (!empty) {
+			super.setEmpty(false);
+		} else if (UserUtil.canPodcast() && !Util.isOffline(context)) {
+			showEmpty(R.drawable.ic_menu_podcast, R.string.podcasts_empty, R.string.menu_add_podcast, v -> addNewPodcast());
+		} else {
+			showEmpty(R.drawable.ic_menu_podcast, R.string.podcasts_empty, R.string.retry_loading, v -> refresh());
+		}
 	}
+
+	private void addNewPodcast() {
+		new PodcastDialog().show(getChildFragmentManager(), "subscribe");
+	}
+
+	public static class PodcastDialog extends DialogFragment {
+		@Override
+		public AlertDialog onCreateDialog(Bundle state) {
+			return ((SelectPodcastsFragment) requireParentFragment()).subscriptionDialog();
+		}
+	}
+
+	private AlertDialog subscriptionDialog() {
+		MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(context);
+		View content = View.inflate(builder.getContext(), R.layout.create_podcast, null);
+		TextView url = content.findViewById(R.id.create_podcast_url);
+		AlertDialog dialog = builder.setTitle(R.string.menu_add_podcast)
+				.setView(content)
+				.setPositiveButton(R.string.podcast_subscribe, null)
+				.setNegativeButton(R.string.common_cancel, null)
+				.create();
+		dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+			String address = url.getText().toString().trim();
+			if (!validFeedUrl(address)) {
+				url.setError(getString(R.string.podcast_invalid));
+				url.requestFocus();
+				return;
+			}
+			dialog.dismiss();
+			addNewPodcast(address);
+		}));
+		return dialog;
+	}
+
+	static boolean validFeedUrl(String address) {
+		try {
+			java.net.URI uri = new java.net.URI(address);
+			return uri.getHost() != null && ("https".equalsIgnoreCase(uri.getScheme())
+					|| "http".equalsIgnoreCase(uri.getScheme()));
+		} catch (java.net.URISyntaxException e) {
+			return false;
+		}
+	}
+
 	private void addNewPodcast(final String url) {
 		new LoadingTask<Void>(context, false) {
 			@Override

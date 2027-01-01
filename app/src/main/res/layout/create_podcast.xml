@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:app="http://schemas.android.com/apk/res-auto"
+	xmlns:android="http://schemas.android.com/apk/res/android"
 	style="@style/DSub2000.DialogContent"
 	android:orientation="vertical"
 	android:layout_width="match_parent"
@@ -7,13 +8,15 @@
 
 	<github.paroj.dsub2000.view.FormTextInputLayout
 		style="@style/Widget.DSub2000.TextField"
-		android:hint="@string/select_podcasts.add_url">
+		android:hint="@string/podcast_feed"
+		app:placeholderText="@string/podcast_example">
 
 		<com.google.android.material.textfield.TextInputEditText
 			android:id="@+id/create_podcast_url"
 			android:layout_width="match_parent"
 			android:layout_height="wrap_content"
 			android:inputType="textUri"
-			android:text="http://"/>
+			android:singleLine="true"
+			android:imeOptions="actionDone"/>
 	</github.paroj.dsub2000.view.FormTextInputLayout>
 </LinearLayout>
