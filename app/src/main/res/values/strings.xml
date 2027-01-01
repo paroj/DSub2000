@@ -809,4 +809,6 @@
     <string name="podcast_example" translatable="false">https://example.org/feed.xml</string>
     <string name="podcast_subscribe">Subscribe</string>
     <string name="podcast_invalid">Enter an HTTP or HTTPS feed URL.</string>
+    <string name="playlist_edit">Edit playlist</string>
+    <string name="playlist_public">Share with other users</string>
 </resources>
