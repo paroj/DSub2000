@@ -2,7 +2,8 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
 	android:id="@id/drag_handle"
 	android:layout_width="match_parent"
-	android:layout_height="?android:attr/listPreferredItemHeight"
+	android:layout_height="wrap_content"
+	android:minHeight="?android:attr/listPreferredItemHeight"
 	android:background="?attr/selectableItemBackground"
 	android:orientation="horizontal"
 	android:paddingStart="16dp"
@@ -57,6 +58,7 @@
 
 			<ImageButton
 				android:id="@+id/song_star"
+				android:contentDescription="@string/details.starred"
 				android:layout_width="@dimen/Star.Small"
 				android:layout_height="@dimen/Star.Small"
 				android:layout_gravity="top|end"
@@ -123,7 +125,8 @@
 
 			<RatingBar
 				android:id="@+id/song_rating"
-				style="@android:style/Widget.Holo.RatingBar.Small"
+				style="?android:attr/ratingBarStyleSmall"
+				android:progressTint="?attr/colorPrimary"
 				android:layout_width="wrap_content"
 				android:layout_height="wrap_content"
 				android:layout_centerHorizontal="true"

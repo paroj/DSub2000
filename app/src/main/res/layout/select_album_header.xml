@@ -5,123 +5,123 @@
 	android:layout_height="wrap_content"
 	android:layout_width="fill_parent">
 
-	<RelativeLayout
+	<LinearLayout
 		android:id="@+id/select_album_header"
-		android:layout_width="fill_parent"
+		android:layout_width="match_parent"
 		android:layout_height="wrap_content"
-		android:layout_gravity="top">
+		android:orientation="vertical"
+		android:padding="16dp">
 
-		<LinearLayout
-			android:id="@+id/select_album_text_layout"
-			android:layout_width="fill_parent"
-			android:layout_height="wrap_content"
-			android:layout_toRightOf="@+id/select_album_art"
-			android:orientation="vertical"
-			android:layout_centerVertical="true">
+		<RelativeLayout
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content">
 
-			<TextView
-				android:text="This is the album title"
-				android:id="@+id/select_album_title"
-				android:layout_width="wrap_content"
-				android:layout_height="wrap_content"
-				android:textAppearance="?android:attr/textAppearanceLarge"
-				android:textStyle="bold"
-				android:singleLine="true"
-				android:ellipsize="marquee"
-				android:marqueeRepeatLimit="marquee_forever"
-				android:scrollHorizontally="true"
-				android:focusable="true"
-				android:focusableInTouchMode="true"
-				android:textColor="?android:textColorPrimary">
-
-				<requestFocus android:focusable="true"
-					android:focusableInTouchMode="true"
-					android:duplicateParentState="true" />
-			</TextView>
-
-			<TextView
-				android:text="This is the artist name"
-				android:id="@+id/select_album_artist"
-				android:layout_width="wrap_content"
-				android:layout_height="wrap_content"
-				android:textAppearance="?android:attr/textAppearanceMedium"
-				android:singleLine="true"
-				android:ellipsize="end"
-				android:textColor="?android:textColorPrimary"/>
-
-			<TextView
-				android:text="XX SONGS"
-				android:id="@+id/select_album_song_count"
-				android:layout_width="wrap_content"
-				android:layout_height="wrap_content"
-				android:paddingTop="14dip"
-				android:textAppearance="?android:attr/textAppearanceSmall"
-				android:singleLine="true"
-				android:ellipsize="none"
-				android:textColor="?android:textColorSecondary"/>
-
-			<TextView
-				android:text="0:00"
-				android:id="@+id/select_album_song_length"
-				android:layout_width="wrap_content"
-				android:layout_height="wrap_content"
-				android:textAppearance="?android:attr/textAppearanceSmall"
-				android:singleLine="true"
-				android:ellipsize="none"
-				android:textColor="?android:textColorSecondary"/>
-
-		</LinearLayout>
-
-		<LinearLayout
-			android:layout_width="wrap_content"
-			android:layout_height="wrap_content"
-			android:layout_alignParentBottom="true"
-			android:layout_alignParentRight="true"
-			android:padding="10dip">
+			<github.paroj.dsub2000.view.RecyclingImageView
+				android:id="@+id/select_album_art"
+				android:layout_width="104dp"
+				android:layout_height="104dp"
+				android:layout_marginRight="16dp"
+				android:background="@drawable/artwork_background"
+				android:clipToOutline="true"
+				android:scaleType="centerCrop" />
 
 			<LinearLayout
-				android:id="@+id/select_album_rate_wrapper"
-				android:layout_width="wrap_content"
-				android:layout_height="fill_parent">
+				android:id="@+id/select_album_text_layout"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:layout_toRightOf="@id/select_album_art"
+				android:layout_centerVertical="true"
+				android:orientation="vertical">
 
-				<RatingBar
-					android:id="@+id/select_album_rate"
-					android:layout_width="wrap_content"
+				<TextView
+					android:id="@+id/select_album_title"
+					android:layout_width="match_parent"
 					android:layout_height="wrap_content"
-					android:numStars="5"
-					style="@android:style/Widget.Holo.RatingBar.Small"
-					android:layout_gravity="center_vertical"/>
+					android:textAppearance="?attr/textAppearanceTitleMedium"
+					android:textColor="?attr/colorOnSurface"
+					android:maxLines="2"
+					android:ellipsize="end" />
+
+				<TextView
+					android:id="@+id/select_album_artist"
+					android:layout_width="match_parent"
+					android:layout_height="wrap_content"
+					android:layout_marginTop="4dp"
+					android:textAppearance="?attr/textAppearanceBodyLarge"
+					android:textColor="?attr/colorOnSurfaceVariant"
+					android:maxLines="2"
+					android:ellipsize="end" />
+
+				<TextView
+					android:id="@+id/select_album_song_count"
+					android:layout_width="match_parent"
+					android:layout_height="wrap_content"
+					android:layout_marginTop="4dp"
+					android:textAppearance="?attr/textAppearanceBodyMedium"
+					android:textColor="?attr/colorOnSurfaceVariant" />
+
+				<LinearLayout
+					android:layout_width="match_parent"
+					android:layout_height="wrap_content"
+					android:gravity="center_vertical"
+					android:orientation="horizontal">
+
+					<Button
+						android:id="@+id/select_album_rate"
+						style="@style/Widget.Material3.Button.TextButton"
+						android:layout_width="wrap_content"
+						android:layout_height="wrap_content"
+						android:minWidth="48dp"
+						android:paddingStart="8dp"
+						android:paddingEnd="8dp" />
+
+					<ImageButton
+						android:id="@+id/select_album_star"
+						style="@style/BasicButton"
+						android:layout_width="48dp"
+						android:layout_height="48dp" />
+
+					<ImageButton
+						android:id="@+id/select_album_share"
+						style="@style/BasicButton"
+						android:layout_width="48dp"
+						android:layout_height="48dp"
+						android:src="?attr/share"
+						android:contentDescription="@string/menu.share"
+						app:tint="?attr/colorOnSurfaceVariant" />
+				</LinearLayout>
 			</LinearLayout>
+		</RelativeLayout>
 
-			<ImageButton
-				android:id="@+id/select_album_star"
-				android:layout_width="wrap_content"
-				android:layout_height="wrap_content"
-				style="@style/BasicButton"
-				android:src="?attr/star"
-				android:tint="?attr/element_color"
-				android:layout_gravity="center_vertical"/>
+		<LinearLayout
+			android:id="@+id/album_actions"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:layout_marginTop="12dp"
+			android:visibility="gone">
 
-			<ImageView
-				android:id="@+id/select_album_share"
+			<Button
+				android:id="@+id/album_play"
+				android:layout_width="0dp"
+				android:layout_weight="1"
 				android:layout_height="wrap_content"
-				android:layout_width="wrap_content"
-				android:scaleType="fitCenter"
-				android:src="?attr/share"
-				style="@style/BasicButton"
-				android:layout_gravity="center_vertical"/>
+				android:layout_marginEnd="6dp"
+				android:text="@string/menu.play"
+				app:icon="@drawable/actionbar_media_start"
+				app:iconGravity="textStart" />
+
+			<Button
+				android:id="@+id/album_shuffle"
+				style="@style/Widget.Material3.Button.TonalButton"
+				android:layout_width="0dp"
+				android:layout_weight="1"
+				android:layout_height="wrap_content"
+				android:layout_marginStart="6dp"
+				android:text="@string/menu.shuffle"
+				app:icon="@drawable/actionbar_shuffle"
+				app:iconGravity="textStart" />
 		</LinearLayout>
-
-		<github.paroj.dsub2000.view.RecyclingImageView
-			android:id="@+id/select_album_art"
-			android:layout_width="@dimen/AlbumArt.Header"
-			android:layout_height="@dimen/AlbumArt.Header"
-			android:layout_alignParentTop="true"
-			android:layout_alignParentLeft="true"
-			android:layout_marginRight="10dip"
-			android:scaleType="fitCenter"
-			android:contentDescription="@null"/>
-	</RelativeLayout>
+	</LinearLayout>
 
 	<FrameLayout
 		android:id="@+id/header_progress"
@@ -160,7 +160,7 @@
 	<View
 		android:layout_width="fill_parent"
 		android:layout_height="1px"
-		android:background="?attr/colorPrimary"
+		android:background="?attr/colorOutlineVariant"
 		android:layout_gravity="bottom"/>
 </FrameLayout>
 

@@ -28,7 +28,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageButton;
 import android.widget.ImageView;
-import android.widget.RatingBar;
 import android.widget.RelativeLayout;
 import android.widget.TextView;
 import github.paroj.dsub2000.R;
@@ -287,6 +286,10 @@ public class SelectDirectoryFragment extends SubsonicFragment implements Section
 			}
 		}
 
+		if (hasPlaybackActions()) {
+			menu.removeItem(R.id.menu_play_now);
+			menu.removeItem(R.id.menu_shuffle);
+		}
 		if(albumListType != null && albumListType.startsWith("starred")) {
 			menuInflater.inflate(R.menu.unstar, menu);
 		}
@@ -1305,9 +1308,6 @@ public class SelectDirectoryFragment extends SubsonicFragment implements Section
 			artistView.setVisibility(View.VISIBLE);
 		} else if (artists.size() == 1) {
 			String artistText = artists.iterator().next();
-			if(years.size() == 1) {
-				artistText += " - " + years.iterator().next();
-			}
 			artistView.setText(artistText);
 			artistView.setVisibility(View.VISIBLE);
 		} else {
@@ -1315,17 +1315,29 @@ public class SelectDirectoryFragment extends SubsonicFragment implements Section
 		}
 
 		TextView songCountView = (TextView) header.findViewById(R.id.select_album_song_count);
-		TextView songLengthView = (TextView) header.findViewById(R.id.select_album_song_length);
-		if(podcastDescription != null || artistInfo != null) {
+		if (songCount == 0 || podcastDescription != null || artistInfo != null) {
 			songCountView.setVisibility(View.GONE);
-			songLengthView.setVisibility(View.GONE);
 		} else {
-			String s = context.getResources().getQuantityString(R.plurals.select_album_n_songs, songCount, songCount);
-			songCountView.setText(s.toUpperCase());
-			songLengthView.setText(Util.formatDuration(totalDuration));
+			String summary = getResources().getQuantityString(R.plurals.select_album_n_songs, songCount, songCount);
+			Integer year = directory != null ? directory.getYear() : null;
+			if (year == null && years.size() == 1) year = years.iterator().next();
+			if (year != null && year > 0) summary = year + " · " + summary;
+			if (totalDuration > 0) summary += " · " + Util.formatDuration(totalDuration);
+			songCountView.setText(summary);
 		}
 	}
+
+	private boolean hasPlaybackActions() {
+		return albumListType == null && podcastId == null && share == null && !artist
+				&& entries != null && !entries.isEmpty() && albums.isEmpty();
+	}
+
 	private void setupButtonEvents(View header) {
+		if (hasPlaybackActions()) {
+			header.findViewById(R.id.album_actions).setVisibility(View.VISIBLE);
+			header.findViewById(R.id.album_play).setOnClickListener(v -> playNow(false, false));
+			header.findViewById(R.id.album_shuffle).setOnClickListener(v -> playNow(true, false));
+		}
 		ImageView shareButton = (ImageView) header.findViewById(R.id.select_album_share);
 		if(share != null || podcastId != null || !Util.getPreferences(context).getBoolean(Constants.PREFERENCES_KEY_MENU_SHARED, true) || Util.isOffline(context) || !UserUtil.canShare() || artistInfo != null) {
 			shareButton.setVisibility(View.GONE);
@@ -1340,6 +1352,7 @@ public class SelectDirectoryFragment extends SubsonicFragment implements Section
 
 		final ImageButton starButton = (ImageButton) header.findViewById(R.id.select_album_star);
 		if(directory != null && Util.getPreferences(context).getBoolean(Constants.PREFERENCES_KEY_MENU_STAR, true) && artistInfo == null) {
+			starButton.setContentDescription(getString(directory.isStarred() ? R.string.common_unstar : R.string.common_star));
 			if(directory.isStarred()) {
 				starButton.setImageDrawable(DrawableTint.getTintedDrawable(context, R.drawable.ic_toggle_star));
 			} else {
@@ -1351,6 +1364,7 @@ public class SelectDirectoryFragment extends SubsonicFragment implements Section
 					UpdateHelper.toggleStarred(context, directory, new UpdateHelper.OnStarChange() {
 						@Override
 						public void starChange(boolean starred) {
+							starButton.setContentDescription(getString(starred ? R.string.common_unstar : R.string.common_star));
 							if (directory.isStarred()) {
 								starButton.setImageDrawable(DrawableTint.getTintedDrawable(context, R.drawable.ic_toggle_star));
 							} else {
@@ -1369,23 +1383,24 @@ public class SelectDirectoryFragment extends SubsonicFragment implements Section
 			starButton.setVisibility(View.GONE);
 		}
 
-		View ratingBarWrapper = header.findViewById(R.id.select_album_rate_wrapper);
-		final RatingBar ratingBar = (RatingBar) header.findViewById(R.id.select_album_rate);
-		if(directory != null && Util.getPreferences(context).getBoolean(Constants.PREFERENCES_KEY_MENU_RATING, true) && !Util.isOffline(context)  && artistInfo == null) {
-			ratingBar.setRating(directory.getRating());
-			ratingBarWrapper.setOnClickListener(new View.OnClickListener() {
-				@Override
-				public void onClick(View v) {
-					UpdateHelper.setRating(context, directory, new UpdateHelper.OnRatingChange() {
+		TextView rate = header.findViewById(R.id.select_album_rate);
+		if (directory != null && !Util.isOffline(context) && artistInfo == null
+				&& Util.getPreferences(context).getBoolean(Constants.PREFERENCES_KEY_MENU_RATING, true)) {
+			updateRating(rate, directory.getRating());
+			rate.setOnClickListener(v -> UpdateHelper.setRating(context, directory,
+					new UpdateHelper.OnRatingChange() {
 						@Override
 						public void ratingChange(int rating) {
-							ratingBar.setRating(directory.getRating());
+							updateRating(rate, rating);
 						}
-					});
-				}
-			});
+					}));
 		} else {
-			ratingBar.setVisibility(View.GONE);
+			rate.setVisibility(View.GONE);
 		}
+	}
+
+	private void updateRating(TextView view, int rating) {
+		view.setText(rating > 0 ? getString(R.string.rating_value, rating) : getString(R.string.album_rate));
+		view.setContentDescription(rating > 0 ? getString(R.string.rating_description, rating) : getString(R.string.menu_rate));
 	}
 }

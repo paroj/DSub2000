@@ -19,7 +19,6 @@
 package github.paroj.dsub2000.view;
 
 import android.content.Context;
-import android.graphics.Color;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.*;
@@ -30,7 +29,6 @@ import github.paroj.dsub2000.service.DownloadService;
 import github.paroj.dsub2000.service.DownloadFile;
 import github.paroj.dsub2000.util.DrawableTint;
 import github.paroj.dsub2000.util.SongDBHandler;
-import github.paroj.dsub2000.util.ThemeUtil;
 import github.paroj.dsub2000.util.Util;
 
 import java.io.File;
@@ -352,36 +350,13 @@ public class SongView extends UpdateView2<MusicDirectory.Entry, Boolean> {
 			}
 		}
 
-		if(isRated != rating) {
-			if(isRated > 1) {
-				if(rating <= 1) {
-					ratingBar.setVisibility(View.VISIBLE);
-				}
-
+		if (isRated != rating) {
+			ratingBar.setVisibility(isRated > 0 ? View.VISIBLE : View.GONE);
+			if (isRated > 0) {
 				ratingBar.setNumStars(isRated);
 				ratingBar.setRating(isRated);
-			} else if(isRated <= 1) {
-				if(rating > 1) {
-					ratingBar.setVisibility(View.GONE);
-				}
+				ratingBar.setContentDescription(context.getString(R.string.rating_description, isRated));
 			}
-
-			// Still highlight red if a 1-star
-			if(isRated == 1) {
-				this.setBackgroundColor(Color.RED);
-
-				String theme = ThemeUtil.getTheme(context);
-				if("black".equals(theme)) {
-					this.getBackground().setAlpha(80);
-				} else if("dark".equals(theme) || "holo".equals(theme)) {
-					this.getBackground().setAlpha(60);
-				} else {
-					this.getBackground().setAlpha(20);
-				}
-			} else if(rating == 1) {
-				this.setBackgroundColor(0x00000000);
-			}
-
 			rating = isRated;
 		}
 	}

@@ -27,6 +27,7 @@ import android.widget.TextView;
 import github.paroj.dsub2000.R;
 import github.paroj.dsub2000.domain.Artist;
 import github.paroj.dsub2000.domain.MusicDirectory;
+import github.paroj.dsub2000.util.DrawableTint;
 import github.paroj.dsub2000.util.FileUtil;
 import github.paroj.dsub2000.util.ImageLoader;
 import github.paroj.dsub2000.util.TouchDelegateUtil;
@@ -80,16 +81,18 @@ public class ArtistView extends UpdateView2<Artist, Void> {
     	titleView.setText(artist.getName());
 		file = FileUtil.getArtistDirectory(context, artist);
 
+		ImageView art = (ImageView) coverArtView;
 		if(imageLoader == null || (artist.getCoverArt() == null && artist.getArtistImageUrl() == null)) {
-			coverArtView.setVisibility(GONE);
+			art.setScaleType(ImageView.ScaleType.CENTER);
+			art.setImageDrawable(DrawableTint.getTintedDrawable(context, R.drawable.ic_action_artist));
 			imageTask = null;
 		} else if(artist.getCoverArt() != null) {
-			coverArtView.setVisibility(VISIBLE);
+			art.setScaleType(ImageView.ScaleType.CENTER_CROP);
 			MusicDirectory.Entry entry = new MusicDirectory.Entry(artist);
 			entry.setCoverArt(artist.getCoverArt());
 			imageTask = imageLoader.loadImage(coverArtView, entry, false, false);
 		} else {
-			coverArtView.setVisibility(VISIBLE);
+			art.setScaleType(ImageView.ScaleType.CENTER_CROP);
 			imageTask = imageLoader.loadImage(coverArtView, artist.getArtistImageUrl(), false);
 		}
     }

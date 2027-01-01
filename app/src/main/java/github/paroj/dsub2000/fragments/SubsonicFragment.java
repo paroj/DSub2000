@@ -354,10 +354,31 @@ public class SubsonicFragment extends Fragment implements SwipeRefreshLayout.OnR
 				menuItems.add(item);
 			}
 		}
+		menuItems.sort((a, b) -> Integer.compare(actionGroup(a.getItemId()), actionGroup(b.getItemId())));
 		menu.clear();
+		androidx.core.view.MenuCompat.setGroupDividerEnabled(menu, true);
 		for(int i = 0; i < menuItems.size(); i++) {
 			MenuItem item = menuItems.get(i);
-			menu.add(tag, item.getItemId(), Menu.NONE, item.getTitle());
+			menu.add(actionGroup(item.getItemId()), item.getItemId(), Menu.NONE, item.getTitle());
+		}
+	}
+
+	// Keep the order within each section after removing unsupported and hidden actions.
+	private int actionGroup(int id) {
+		switch (id) {
+			case R.id.song_menu_play_now:
+			case R.id.song_menu_play_next:
+			case R.id.song_menu_play_last:
+			case R.id.album_menu_play_now:
+			case R.id.album_menu_play_shuffled:
+			case R.id.album_menu_play_next:
+			case R.id.album_menu_play_last:
+				return 1;
+			case R.id.song_menu_share:
+			case R.id.album_menu_share:
+				return 3;
+			default:
+				return 2;
 		}
 	}
 
