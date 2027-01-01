@@ -16,18 +16,19 @@ can play files that your device may not normally support.
 
 ## Screenshots
 
-| Albums | Sidebar | Current Song |
-| ------ | ------- | ------------ |
-| ![](fastlane/metadata/android/en-US/images/phoneScreenshots/1.jpg) | ![](fastlane/metadata/android/en-US/images/phoneScreenshots/2.png) | ![](fastlane/metadata/android/en-US/images/phoneScreenshots/3.jpg) |
-
-| Playlists | Now Playing | Details |
-| --------- | ----------- | ------- |
-| ![](fastlane/metadata/android/en-US/images/phoneScreenshots/4.jpg) | ![](fastlane/metadata/android/en-US/images/phoneScreenshots/5.png) | ![](fastlane/metadata/android/en-US/images/phoneScreenshots/6.png) |
-| You can make playlists available offline by selecting "cached" here. | This shows the play queue. You drag and drop songs to rearrange. Note that you can press the "cached" icon for a context menu. | You can check whether the file was transcoded here. |
+<p align="center">
+  <img width="32%" src="fastlane/metadata/android/en-US/images/phoneScreenshots/7.png" alt="Open the sidebar using the menu button on Home">
+  <img width="32%" src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" alt="Tap Playlists in the sidebar">
+  <img width="32%" src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.jpg" alt="The playlist’s three-dot button opens the menu with Keep Synced">
+  <br>
+  <img width="32%" src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.jpg" alt="Open the queue at the bottom right of Now Playing">
+  <img width="32%" src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" alt="The download arrow beside a cached song opens the menu with Details">
+  <img width="32%" src="fastlane/metadata/android/en-US/images/phoneScreenshots/6.png" alt="Song Details shows the server’s FLAC file and the cached MP3">
+</p>
 
 ## Features
 
-* Drag and drop songs to rearrange your playlist on the Now Playing tab
+* Drag and drop songs to rearrange the play queue in Now Playing
 * Pause playback when other apps request audio focus (navigation, etc)
 * Lockscreen controls
 * Gapless Playback
