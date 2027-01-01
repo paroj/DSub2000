@@ -110,7 +110,7 @@
 	<string name="menu.show_all">Összes média megjelenítése</string>
 	<string name="menu.show_artist">Ugrás az előadóhoz</string>
 	<string name="menu.share">Megosztás</string>
-	<string name="menu.delete_cache">Törlés a gyorsítótárból</string>
+	<string name="menu.delete_cache">Eltávolítás az eszközről</string>
 	<string name="menu.cast">Továbbítás eszközhöz</string>
 	<string name="menu.faq">GYIK</string>
 	<string name="menu.add_user">Felhasználó hozzáadása</string>
@@ -461,7 +461,7 @@
 	<string name="settings.menu_options.play_last_summary">A „Hozzáadás a sorhoz” megjelenítése a menükben</string>
 	<string name="settings.menu_options.download_summary">Letöltés gyorsítótárba opció megjelenítése a menüben.</string>
 	<string name="settings.menu_options.pin_summary">A „Mentés offline” megjelenítése a menükben</string>
-	<string name="settings.menu_options.delete_summary">Törlés opció megjelenítése a menüben.</string>
+	<string name="settings.menu_options.delete_summary">Az „Eltávolítás az eszközről” megjelenítése a menükben</string>
 	<string name="settings.menu_options.star_summary">Csillagozás opció megjelenítése a menüben.</string>
 	<string name="settings.menu_options.shared_summary">Megosztás opció megjelenítése a menüben.</string>
 	<string name="settings.menu_options.rate_summary">Értékelés opció megjelenítése a menüben.</string>
@@ -813,4 +813,5 @@
     <string name="offline_cached">Gyorsítótárazva</string>
     <string name="offline_kept">Offline mentve</string>
     <string name="offline_synced">Szinkronizálás bekapcsolva</string>
+    <string name="remove_downloads_message">A helyi másolatok törlődnek, az offline mentett zenékkel együtt. A szerveren lévő könyvtár változatlan marad.</string>
 </resources>

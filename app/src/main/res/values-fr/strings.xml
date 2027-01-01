@@ -91,7 +91,7 @@
 	<string name="menu.show_all">Tout afficher</string>
 	<string name="menu.show_artist">Afficher l\'artiste</string>
 	<string name="menu.share">Partager</string>
-	<string name="menu.delete_cache">Supprimer du cache</string>
+	<string name="menu.delete_cache">Retirer de l’appareil</string>
 	<string name="menu.cast">Diffuser vers appareil</string>
 	<string name="menu.faq">FAQ</string>
 	<string name="menu.add_user">Ajouter un utilisateur</string>
@@ -620,7 +620,7 @@
     <string name="settings.menu_options.play_now_summary">Afficher « Lire maintenant » dans les menus</string>
     <string name="settings.menu_options.play_shuffled_summary">Afficher « Lecture aléatoire » dans les menus</string>
     <string name="settings.menu_options.download_summary">Afficher « Télécharger » dans les menus</string>
-    <string name="settings.menu_options.delete_summary">Afficher « Supprimer » dans les menus</string>
+    <string name="settings.menu_options.delete_summary">Afficher « Retirer de l’appareil » dans les menus</string>
     <string name="settings.disable_exit_prompt">Quitter sans confirmation</string>
     <string name="settings.disable_exit_prompt_summary">Quitter immédiatement avec le bouton Retour sur l’écran d’accueil</string>
     <string name="settings.casting">Diffusion</string>
@@ -807,4 +807,5 @@
     <string name="offline_cached">En cache</string>
     <string name="offline_kept">Conservé hors connexion</string>
     <string name="offline_synced">Synchronisation activée</string>
+    <string name="remove_downloads_message">Les copies locales seront supprimées, y compris les morceaux conservés hors connexion. La bibliothèque du serveur restera intacte.</string>
 </resources>

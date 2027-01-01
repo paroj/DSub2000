@@ -60,7 +60,7 @@
 	<string name="menu.deleted_playlist_error">Не удалось удалить список %s</string>
 	<string name="menu.log">Отправить журнал событий</string>
 	<string name="menu.set_timer">Установить таймер</string>
-	<string name="menu.delete_cache">Удалить кэш</string>
+	<string name="menu.delete_cache">Удалить с устройства</string>
 
     <string name="playlist.label">Списки</string>
 	<string name="playlist.update_info">Изменить информацию</string>
@@ -394,7 +394,7 @@
     <string name="settings.menu_options.play_now_summary">Показывать «Воспроизвести сейчас» в меню</string>
     <string name="settings.menu_options.play_shuffled_summary">Показывать «Перемешать» в меню</string>
     <string name="settings.menu_options.download_summary">Показывать «Скачать» в меню</string>
-    <string name="settings.menu_options.delete_summary">Показывать «Удалить» в меню</string>
+    <string name="settings.menu_options.delete_summary">Показывать пункт «Удалить с устройства»</string>
     <string name="settings.disable_exit_prompt">Не спрашивать при выходе</string>
     <string name="settings.disable_exit_prompt_summary">Сразу выходить из приложения при нажатии «Назад» на главном экране</string>
     <string name="settings.casting">Трансляция</string>
@@ -793,4 +793,5 @@
     <string name="offline_cached">В кеше</string>
     <string name="offline_kept">Сохранено офлайн</string>
     <string name="offline_synced">Синхронизация включена</string>
+    <string name="remove_downloads_message">Локальные копии, включая музыку для прослушивания офлайн, будут удалены. Медиатека на сервере не изменится.</string>
 </resources>

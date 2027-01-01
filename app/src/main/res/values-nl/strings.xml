@@ -100,7 +100,7 @@
 	<string name="menu.show_all">Toon alle media</string>
 	<string name="menu.show_artist">Toon artist</string>
 	<string name="menu.share">Deel</string>
-	<string name="menu.delete_cache">Verwijder cache</string>
+	<string name="menu.delete_cache">Van apparaat verwijderen</string>
 	<string name="menu.cast">Cast naar apparaat</string>
 	<string name="menu.faq">FAQ</string>
 	<string name="menu.add_user">Gebruiker toevoegen</string>
@@ -419,7 +419,7 @@
 	<string name="settings.menu_options.play_last_summary">‘Toevoegen aan wachtrij’ tonen in menu’s</string>
 	<string name="settings.menu_options.download_summary">Toon Download in menu\'s</string>
 	<string name="settings.menu_options.pin_summary">‘Offline bewaren’ tonen in menu’s</string>
-	<string name="settings.menu_options.delete_summary">Toon Verwijder in menu\'s</string>
+	<string name="settings.menu_options.delete_summary">‘Van apparaat verwijderen’ in menu’s tonen</string>
 	<string name="settings.menu_options.star_summary">Toon Ster in menu\'s</string>
 	<string name="settings.menu_options.shared_summary">Toon Share in menu\'s</string>
 	<string name="settings.menu_options.rate_summary">Toon Waarderingen in menu\'s</string>
@@ -809,5 +809,6 @@
     <string name="offline_cached">In de cache</string>
     <string name="offline_kept">Offline bewaard</string>
     <string name="offline_synced">Synchronisatie ingeschakeld</string>
+    <string name="remove_downloads_message">Lokale kopieën worden verwijderd, ook offline bewaarde muziek. De bibliotheek op de server blijft ongewijzigd.</string>
 </resources>
 

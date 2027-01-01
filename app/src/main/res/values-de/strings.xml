@@ -97,7 +97,7 @@
 	<string name="menu.show_all">Zeige alle Medien</string>
 	<string name="menu.show_artist">Zeige Künstler</string>
 	<string name="menu.share">Freigeben</string>
-	<string name="menu.delete_cache">Lösche Cache</string>
+	<string name="menu.delete_cache">Vom Gerät entfernen</string>
 	<string name="menu.cast">An Chromecast senden</string>
 	<string name="menu.faq">FAQ</string>
 	<string name="menu.add_user">Nutzer hinzufügen</string>
@@ -610,7 +610,7 @@
 	<string name="details.position">Position</string>
 	<string name="details.song">Lied</string>
 	<string name="button_bar.offline">Offline</string>
-	<string name="settings.menu_options.delete_summary">Zeige \"Löschen\" im Menü</string>
+	<string name="settings.menu_options.delete_summary">„Vom Gerät entfernen“ in Menüs anzeigen</string>
 	<string name="settings.menu_options.download_summary">Zeige \"Downloads\" im Menü</string>
 	<string name="settings.menu_options.pin_summary">„Offline speichern“ in Menüs anzeigen</string>
 	<string name="details.title.artist">Künstlerdetails</string>
@@ -807,4 +807,5 @@
     <string name="offline_cached">Im Cache</string>
     <string name="offline_kept">Offline gespeichert</string>
     <string name="offline_synced">Synchronisierung aktiv</string>
+    <string name="remove_downloads_message">Lokale Kopien werden entfernt, auch offline gespeicherte Musik. Die Bibliothek auf dem Server bleibt unverändert.</string>
 </resources>

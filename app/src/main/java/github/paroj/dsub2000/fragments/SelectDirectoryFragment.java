@@ -917,19 +917,8 @@ public class SelectDirectoryFragment extends SubsonicFragment implements Section
 
 	@Override
 	protected void delete() {
-		List<Entry> songs = getSelectedEntries();
-		if(songs.isEmpty()) {
-			for(Entry entry: entries) {
-				if(entry.isDirectory()) {
-					deleteRecursively(entry);
-				} else {
-					songs.add(entry);
-				}
-			}
-		}
-		if (!songs.isEmpty()) {
-			deleteSongs(songs);
-		}
+		List<Entry> selected = getSelectedEntries();
+		confirmRemoval(selected.isEmpty() ? new ArrayList<>(entries) : selected);
 	}
 
 	public void removeFromPlaylist(final String id, final String name, final List<Integer> indexes) {

@@ -412,7 +412,8 @@ public class SubsonicFragment extends Fragment implements SwipeRefreshLayout.OnR
 				downloadRecursively(artist.getId(), true, true, false, false, true);
 				break;
 			case R.id.artist_menu_delete:
-				deleteRecursively(artist);
+				confirmRemoval(artist.getName(), () ->
+						deleteRecursively(artist, FileUtil.getArtistDirectory(context, artist)));
 				break;
 			case R.id.artist_menu_star:
 				UpdateHelper.toggleStarred(context, artist);
@@ -445,7 +446,7 @@ public class SubsonicFragment extends Fragment implements SwipeRefreshLayout.OnR
 				UpdateHelper.toggleStarred(context, entry);
 				break;
 			case R.id.album_menu_delete:
-				deleteRecursively(entry);
+				confirmRemoval(songs);
 				break;
 			case R.id.album_menu_info:
 				displaySongInfo(entry);
@@ -472,7 +473,7 @@ public class SubsonicFragment extends Fragment implements SwipeRefreshLayout.OnR
 				getDownloadService().downloadBackground(songs, true);
 				break;
 			case R.id.song_menu_delete:
-				deleteSongs(songs);
+				confirmRemoval(songs);
 				break;
 			case R.id.song_menu_add_playlist:
 				addToPlaylist(songs);
@@ -1412,15 +1413,16 @@ public class SubsonicFragment extends Fragment implements SwipeRefreshLayout.OnR
 		return check.isCompleteFileAvailable();
 	}
 
-	public void deleteRecursively(Artist artist) {
-		deleteRecursively(artist, FileUtil.getArtistDirectory(context, artist));
+	private void confirmRemoval(String name, Runnable remove) {
+		new MaterialAlertDialogBuilder(context)
+				.setTitle(name)
+				.setMessage(R.string.remove_downloads_message)
+				.setNegativeButton(R.string.common_cancel, null)
+				.setPositiveButton(R.string.menu_delete_cache, (dialog, which) -> remove.run())
+				.show();
 	}
 
-	public void deleteRecursively(Entry album) {
-		deleteRecursively(album, FileUtil.getAlbumDirectory(context, album));
-	}
-
-	public void deleteRecursively(final Object remove, final File dir) {
+	private void deleteRecursively(final Object remove, final File dir) {
 		if(dir == null) {
 			return;
 		}
@@ -1448,7 +1450,7 @@ public class SubsonicFragment extends Fragment implements SwipeRefreshLayout.OnR
 			}
 		}.execute();
 	}
-	public void deleteSongs(final List<Entry> songs) {
+	private void deleteSongs(final List<Entry> songs) {
 		new LoadingTask<Void>(context) {
 			@Override
 			protected Void doInBackground() throws Throwable {
@@ -1931,13 +1933,20 @@ public class SubsonicFragment extends Fragment implements SwipeRefreshLayout.OnR
 	}
 
 	protected void delete() {
-		List<Entry> songs = getSelectedEntries();
-		if(!songs.isEmpty()) {
-			DownloadService downloadService = getDownloadService();
-			if(downloadService != null) {
-				downloadService.delete(songs);
+		confirmRemoval(getSelectedEntries());
+	}
+
+	protected void confirmRemoval(List<Entry> items) {
+		if (items.isEmpty()) return;
+		String label = items.size() == 1 ? items.get(0).getTitle() : getString(R.string.select_album_n_selected, items.size());
+		confirmRemoval(label, () -> {
+			List<Entry> songs = new ArrayList<>();
+			for (Entry item : items) {
+				if (item.isDirectory()) deleteRecursively(item, FileUtil.getAlbumDirectory(context, item));
+				else songs.add(item);
 			}
-		}
+			if (!songs.isEmpty()) deleteSongs(songs);
+		});
 	}
 
 	protected void toggleSelectedStarred() {
