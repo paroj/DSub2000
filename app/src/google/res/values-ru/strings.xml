@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="donation_footer_message">Разовое пожертвование через Google Play</string>
+    <string name="donation_footer_button">Поддержать DSub</string>
+    <string name="donation_footer_button_with_price">Поддержать DSub на\u00a0%1$s</string>
+    <string name="donation_thank_you">Спасибо за поддержку DSub!</string>
+    <string name="donation_pending">Пожертвование ожидает обработки. Google Play скоро завершит операцию.</string>
+    <string name="donation_failed">Не удалось отправить пожертвование. Попробуйте ещё раз.</string>
+</resources>

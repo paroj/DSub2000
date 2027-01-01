@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="donation_footer_message">Engångsbidrag via Google Play</string>
+    <string name="donation_footer_button">Stöd DSub</string>
+    <string name="donation_footer_button_with_price">Stöd DSub med\u00a0%1$s</string>
+    <string name="donation_thank_you">Tack för att du stöder DSub!</string>
+    <string name="donation_pending">Ditt bidrag väntar på behandling. Google Play slutför det inom kort.</string>
+    <string name="donation_failed">Det gick inte att slutföra bidraget. Försök igen.</string>
+</resources>
