@@ -1,0 +1,18 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="160dp" android:height="90dp"
+    android:viewportWidth="320" android:viewportHeight="180">
+    <path android:fillColor="#0E3773" android:pathData="M0,0H320V180H0Z" />
+    <path android:strokeColor="#81D6FF" android:strokeWidth="8" android:strokeLineCap="round"
+        android:pathData="M115,55v8 M130,45v28 M145,36v46 M160,48v22 M175,31v56 M190,43v32 M205,53v12" />
+    <!-- DSub2000 -->
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="6"
+        android:strokeLineJoin="round" android:strokeLineCap="round"
+        android:pathData="M48,106v36h8c22,0 22,-36 0,-36Z
+            M101,109c-17,-10 -30,7 -12,14l6,2c17,7 1,24 -15,14
+            M112,117v16c0,13 19,11 19,-1v-15 M131,130v12
+            M142,105v37 M142,130a11,13 0,1 0,22 0a11,13 0,1 0,-22 0
+            M177,114c0,-12 20,-12 20,0c0,8 -20,18 -20,28h21
+            M207,116a9,10 0,0 1,18 0v16a9,10 0,0 1,-18 0Z
+            M234,116a9,10 0,0 1,18 0v16a9,10 0,0 1,-18 0Z
+            M261,116a9,10 0,0 1,18 0v16a9,10 0,0 1,-18 0Z" />
+</vector>

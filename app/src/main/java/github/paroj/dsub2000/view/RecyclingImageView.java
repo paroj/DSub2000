@@ -21,9 +21,9 @@ import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.TransitionDrawable;
 import android.util.AttributeSet;
-import android.widget.ImageView;
+import androidx.appcompat.widget.AppCompatImageView;
 
-public class RecyclingImageView extends ImageView {
+public class RecyclingImageView extends AppCompatImageView {
 	private boolean invalidated = false;
 	private OnInvalidated onInvalidated;
     private OnImageChangedListener listener;
@@ -41,10 +41,6 @@ public class RecyclingImageView extends ImageView {
 
 	public RecyclingImageView(Context context, AttributeSet attrs, int defStyleAttr) {
 		super(context, attrs, defStyleAttr);
-	}
-
-	public RecyclingImageView(Context context, AttributeSet attrs, int defStyleAttr, int defStyleRes) {
-		super(context, attrs, defStyleAttr, defStyleRes);
 	}
 
 	@Override
