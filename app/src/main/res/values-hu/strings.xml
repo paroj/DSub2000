@@ -52,11 +52,11 @@
 	<string name="main.faq_title">GYIK</string>
 	<string name="main.faq_text">
 	<![CDATA[
-		<font color="red">Gyorsítótárazás vs Tárolás</font>:
+		<b>Gyorsítótárazás vs Tárolás</b>
 		<br/>Míg a normál módon gyorsítótárazott dalok törlődhetnek amikor újak kerülnek letöltésre, addig a \"Letöltés tárolásra (megőrzés)\" menüpont segítségével letöltött dalok soha nem törlődnek automatikusan.
-		<p/><font color="red">Ha a ChromeCast sikertelen</font>:
-		<br/>Próbálja meg bejelölni: Beállítások -> Lejátszás -> Eszköz használata proxyként. Ez egy kerülő megoldás arra, ha a ChromeCast elutasítja a saját aláírású tanúsítványt.
-		<p/><font color="red">A Médiatár első szintje ugyanolyan, mint az előadók listája</font>:
+		<p/><b>Ha a Chromecast sikertelen</b>
+		<br/>Próbálja meg bejelölni: Beállítások → Casting (tartalmak átküldése) → Eszköz használata proxyként. Ez egy kerülő megoldás arra, ha a Chromecast elutasítja a saját aláírású tanúsítványt.
+		<p/><b>A Médiatár első szintje ugyanolyan, mint az előadók listája</b>
 		<br/>Ha a Beállítások menüben kikapcsolja a "Részletes megjelenítés" opciót, akkor a mappák teljes első szintje ugyanúgy lesz megjelenítve, mint az előadók listája.
 	]]>
 	</string>

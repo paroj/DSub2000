@@ -59,9 +59,9 @@
 	<string name="main.albums_year">Décadas</string>
 	<string name="main.faq_text">
 	<![CDATA[
-		<font color="red">Cache vs Cache permanente</font>:
+		<b>Cache vs Cache permanente</b>
 		<br/>Cuando DSub2000 descarga las canciones, pueden ser eliminadas para dejar espacio a nuevas descargas.  La música en Caché Permanente, nunca será eliminada automáticamente.
-		<p/><font color="red">ChromeCast falla</font>:
+		<p/><b>Chromecast falla</b>
 		<br/>Asegúrate que no estás utilizando un certificado auto-firmado, porque Chromecast automáticamente lo rechazará.
 	]]>
    </string>

@@ -221,11 +221,11 @@
     <string name="main.back_confirm">再次按退出键退出</string>
     <string name="main.faq_text">
     <![CDATA[
-        <font color="red">缓存与永久缓存</font>:
+        <b>缓存与永久缓存</b>
         <br/>当DSub2000下载歌曲时，可以将其自动删除，为新的下载腾出空间。另一方面，永久缓存的音乐永远不会被自动删除。
-        <p/><font color="red">ChromeCast失败</font>:
-        <br/>尝试设置选项设置->播放->使用设备代理。这是Chromecast不接受自签名证书的一个解决方案。
-        <p/><font color="red">资源库中的第一级是艺术家组</font>:
+        <p/><b>Chromecast失败</b>
+        <br/>尝试设置选项设置 → 串流 → 使用设备代理。这是Chromecast不接受自签名证书的一个解决方案。
+        <p/><b>资源库中的第一级是艺术家组</b>
         <br/>在选项菜单中，取消选择“第一级是艺术家”。这将使第一级目录显示为艺术家组，而不是艺术家。
     ]]>
     </string>

@@ -52,12 +52,12 @@
 	<string name="main.faq_title">FAQ</string>
 	<string name="main.faq_text">
 	<![CDATA[
-		<font color="red">Cache vs Keep offline</font>:
-		<br/>When songs are downloaded by DSub2000, they can be deleted to make room for new downloads.  Choose Keep offline to prevent automatic removal.
-		<p/><font color="red">ChromeCast fails</font>:
-		<br/>Try setting the option Settings -> Playback -> Use device proxy.  It is a work around for Chromecast not accepting self-signed certificates.
-		<p/><font color="red">First level in Library are actually groups of artists</font>:
-		<br/>In the option menu, deselect "First level artists".  This will make it so that the entire first level of directories shown will be treated like groups of artists instead of the artists themselves.
+		<b>How do I keep songs offline?</b>
+		<br/>DSub2000 can remove cached songs to make room for new downloads. Choose Keep offline to prevent automatic removal.
+		<p/><b>Why won’t Chromecast connect?</b>
+		<br/>If your server uses a self-signed certificate, try Settings → Casting → Use device proxy.
+		<p/><b>Why do folders appear as artists?</b>
+		<br/>In the Library menu, turn off First level artists to browse the top level as folders.
 	]]>
 	</string>
 	<string name="main.shuffle">Shuffle play</string>

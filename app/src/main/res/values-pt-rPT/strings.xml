@@ -49,11 +49,11 @@
 	<string name="main.faq_title">FAQ</string>
 	<string name="main.faq_text">
 	<![CDATA[
-		<font color="red">Cache vs Cache permanente</font>:
+		<b>Cache vs Cache permanente</b>
 		<br/>Quando o DSub2000 transfere as músicas, as mesmas poderão vir a ser eliminadas para dar espaço a novas transferências.  Por outro lado, as músicas que ficam permanentemente na cache nunca serão eliminadas automaticamente.
-		<p/><font color="red">Falhas com o Chromecast</font>:
-		<br/>Experimente a opção Definições -> Transmissão -> Usar dispositivo como proxy.  É uma solução alternativa devido ao Chromecast não aceitar certificados auto-assinados.
-		<p/><font color="red">Primeiro nível na biblioteca são grupos de artistas</font>:
+		<p/><b>Falhas com o Chromecast</b>
+		<br/>Experimente a opção Definições → Transmissão → Usar dispositivo como proxy.  É uma solução alternativa devido ao Chromecast não aceitar certificados auto-assinados.
+		<p/><b>Primeiro nível na biblioteca são grupos de artistas</b>
 		<br/>No menu de opções, desmarque a opção "Artistas no primeiro nível".  Isto fará com que o primeiro nível de diretórios apresentado seja tratado como grupos de artistas em vez de artistas propriamente ditos.
 	]]>
 	</string>

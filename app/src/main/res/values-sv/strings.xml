@@ -49,11 +49,11 @@
 	<string name="main.faq_title">FAQ</string>
 	<string name="main.faq_text">
 	<![CDATA[
-		<font color="red">Cache vs Permanent Cache</font>:
+		<b>Cache vs Permanent Cache</b>
 		<br/>När filer laddas ner av DSub2000 kan de senare raderas för att lämna rum åt nya filer.  Permanent cache kan aldrig raderas utan ett aktivt val av dig.
-		<p/><font color="red">ChromeCast misslyckande</font>:
-		<br/>Prova att använda alternativet Inställningar -> Uppspelning -> Använd enhets proxy.  Det är ett "hack" för att Chromecast inte godtar självsignerade certifikat.
-		<p/><font color="red">Första steget i biblioteket är grupper med artister</font>:
+		<p/><b>Chromecast misslyckande</b>
+		<br/>Prova att använda alternativet Inställningar → Casting → Använd enhets proxy.  Det är ett "hack" för att Chromecast inte godtar självsignerade certifikat.
+		<p/><b>Första steget i biblioteket är grupper med artister</b>
 		<br/>Avmarkera "Första steget artister" i inställningsmenyn.  Det kommer göra så att hela första steget kommer att hanteras som grupper istället för som enstaka artister.
 	]]>
 	</string>

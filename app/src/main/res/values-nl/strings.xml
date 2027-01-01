@@ -47,11 +47,11 @@
 	<string name="main.faq_title">FAQ</string>
 	<string name="main.faq_text">
 	<![CDATA[
-		<font color="red">Cache versus Permanente Cache</font>:
+		<b>Cache versus Permanente Cache</b>
 		<br/>Wanneer nummers zijn gedownload door DSub2000 (cache), kunnen ze verwijderd worden om ruimte te maken voor nieuwe downloads. Permanente cache, daarentegen, wordt nooit automatisch verwijderd. 
-		<p/><font color="red">ChromeCast faalt</font>:
-		<br/>Probeer de optie Instellingen -> Afspelen -> Gebruik apparaat proxy. Hiermee wordt het probleem van niet geaccepteerde \'self signed\' certificaten omzeild.
-		<p/><font color="red">Het eerste niveau in de bibliotheek zijn eigenlijk groepen artiesten.</font>:
+		<p/><b>Chromecast faalt</b>
+		<br/>Probeer de optie Instellingen → Casten → Gebruik apparaat proxy. Hiermee wordt het probleem van niet geaccepteerde \'self signed\' certificaten omzeild.
+		<p/><b>Het eerste niveau in de bibliotheek zijn eigenlijk groepen artiesten.</b>
 		<br/>In het optiemenu deselecteer "Eerste niveau artiesten". Dit zorgt ervoor dat het gehele eerste niveau directories wordt behandeld als een groep artisten ipv individuele artiesten.
 	]]>
 	</string>
