@@ -22,7 +22,6 @@ package github.paroj.dsub2000.service.sync;
 import android.content.Context;
 import android.util.Log;
 
-import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -68,9 +67,7 @@ public class PlaylistSyncAdapter extends SubsonicSyncAdapter {
 		ArrayList<SyncSet> playlistList = SyncUtil.getSyncedPlaylists(context, instance);
 		List<String> updated = new ArrayList<String>();
 		String updatedId = null;
-		boolean removed = false;
-		for(int i = 0; i < playlistList.size(); i++) {
-			SyncSet cachedPlaylist = playlistList.get(i);
+		for (SyncSet cachedPlaylist : playlistList) {
 			String id = cachedPlaylist.id;
 			
 			// Remove playlist from remainder list
@@ -81,17 +78,10 @@ public class PlaylistSyncAdapter extends SubsonicSyncAdapter {
 			try {
 				MusicDirectory playlist = musicService.getPlaylist(true, id, serverName, context, null);
 
-				// Get list of original paths
-				List<String> origPathList = new ArrayList<String>();
-				if(cachedPlaylist.synced != null) {
-					origPathList.addAll(cachedPlaylist.synced);
-				} else {
-					cachedPlaylist.synced = new ArrayList<String>();
-				}
-
-				for(MusicDirectory.Entry entry: playlist.getChildren()) {
-					DownloadFile file = new DownloadFile(context, entry, true);
-					String path = file.getCompleteFile().getPath();
+				List<DownloadFile> files = new ArrayList<>();
+				for (MusicDirectory.Entry entry : playlist.getChildren()) files.add(new DownloadFile(context, entry, true));
+				if (!SyncUtil.claimPlaylistPins(context, instance, id, files)) continue;
+				for (DownloadFile file : files) {
 					while(!file.isSaved() && !file.isFailedMax()) {
 						throwIfNetworkInvalid();
 						file.downloadNow(musicService);
@@ -102,24 +92,6 @@ public class PlaylistSyncAdapter extends SubsonicSyncAdapter {
 							}
 						}
 					}
-
-					// Add to cached path set if saved
-					if(file.isSaved() && !cachedPlaylist.synced.contains(path)) {
-						cachedPlaylist.synced.add(path);
-					}
-
-					origPathList.remove(path);
-				}
-
-				// Check to unpin all paths which are no longer in playlist
-				if(origPathList.size() > 0) {
-					for(String path: origPathList) {
-						File saveFile = new File(path);
-						FileUtil.unpinSong(context, saveFile);
-						cachedPlaylist.synced.remove(path);
-					}
-
-					removed = true;
 				}
 			} catch(SubsonicRESTException e) {
 				if(e.getCode() == 70) {
@@ -128,10 +100,6 @@ public class PlaylistSyncAdapter extends SubsonicSyncAdapter {
 				}
 			} catch(Exception e) {
 				Log.e(TAG, "Failed to get playlist " + id + " for " + serverName, e);
-			}
-
-			if(updated.size() > 0 || removed) {
-				SyncUtil.setSyncedPlaylists(context, instance, playlistList);
 			}
 		}
 		
