@@ -49,6 +49,16 @@ public class SessionPlayerTest {
     }
 
     @Test
+    public void systemPlayerUsesDisplayArtistWhenProvided() {
+        Entry track = entry("collaboration");
+        track.setArtist("Primary");
+        track.setDisplayArtist("Primary & Guest");
+        assertEquals("Primary & Guest", SessionPlayer.mediaItem(track).mediaMetadata.artist);
+        track.setDisplayArtist(null);
+        assertEquals("Primary", SessionPlayer.mediaItem(track).mediaMetadata.artist);
+    }
+
+    @Test
     public void emptyQueueHasIdleStateAndNoSeekCommands() {
         onMain(() -> {
             assertEquals(0, player.getMediaItemCount());

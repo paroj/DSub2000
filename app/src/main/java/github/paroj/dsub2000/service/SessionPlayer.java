@@ -70,7 +70,7 @@ public final class SessionPlayer extends SimpleBasePlayer implements DownloadSer
 
     public static MediaItem mediaItem(MusicDirectory.Entry entry) {
         MediaMetadata metadata = new MediaMetadata.Builder()
-                .setTitle(entry.getTitle()).setArtist(entry.getArtist())
+                .setTitle(entry.getTitle()).setArtist(entry.getDisplayArtist())
                 .setAlbumTitle(entry.getAlbum()).setAlbumArtist(entry.getArtist())
                 .setGenre(entry.getGenre()).setTrackNumber(entry.getTrack())
                 .setIsBrowsable(false).setIsPlayable(true)
