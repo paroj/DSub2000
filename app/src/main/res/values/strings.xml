@@ -746,11 +746,11 @@
     <string name="player_show_queue">Show queue</string>
     <string name="player_show_art">Show album art</string>
     <string name="player_position">Playback position</string>
-    <string name="resume_title">Resume playback?</string>
+    <string name="resume_title">Restore queue from another device?</string>
     <string name="resume_message">Replace this queue with the one from your other device (%1$s)?</string>
     <string name="resume_playback">Resume</string>
     <string name="resume_keep">Keep current</string>
-    <string name="resume_never">Don’t ask again</string>
+    <string name="resume_never">Always keep current</string>
     <string name="player_rate_bad">Rate one star</string>
     <string name="player_rate_good">Rate five stars</string>
     <string name="player_speed">Playback speed</string>
@@ -777,4 +777,13 @@
     <string name="welcome_description">Connect to a Subsonic or Navidrome server to listen to your music, or try the shared demo library.</string>
     <string name="welcome_connect">Connect to my server</string>
     <string name="welcome_demo">Explore demo</string>
+    <string name="settings_summary_servers">Connections, accounts and sign-in</string>
+    <string name="settings_summary_appearance">Theme, colors and song details</string>
+    <string name="settings_summary_drawer">Choose what appears in the navigation drawer</string>
+    <string name="settings_summary_cache">Offline storage, preloading and streaming quality</string>
+    <string name="settings_summary_sync">Automatic downloads and sync frequency</string>
+    <string name="settings_summary_playback">Queue, audio and headset controls</string>
+    <string name="settings_summary_cast">Chromecast and remote playback</string>
+    <string name="keep_local_queue">Always keep this device’s queue</string>
+    <string name="keep_local_queue_summary">Skip the prompt to restore a queue from another device.</string>
 </resources>

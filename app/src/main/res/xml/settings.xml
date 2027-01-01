@@ -4,36 +4,50 @@
 
 	<PreferenceScreen
 		android:title="@string/settings.servers_title"
+		android:icon="@drawable/ic_settings_servers"
+		android:summary="@string/settings_summary_servers"
 		android:key="servers">
 	</PreferenceScreen>
 
 	<PreferenceScreen
 		android:title="@string/settings.appearance_title"
+		android:icon="@drawable/ic_settings_appearance"
+		android:summary="@string/settings_summary_appearance"
 		android:key="appearance">
 	</PreferenceScreen>
 
 	<PreferenceScreen
 		android:title="@string/settings.drawer_items_title"
+		android:icon="@drawable/ic_settings_drawer"
+		android:summary="@string/settings_summary_drawer"
 		android:key="drawer">
 	</PreferenceScreen>
 
 	<PreferenceScreen
 		android:title="@string/settings.cache_screen_title"
+		android:icon="@drawable/ic_menu_download"
+		android:summary="@string/settings_summary_cache"
 		android:key="cache">
 	</PreferenceScreen>
 
 	<PreferenceScreen
 		android:title="@string/settings.sync_title"
+		android:icon="@drawable/ic_settings_sync"
+		android:summary="@string/settings_summary_sync"
 		android:key="sync">
 	</PreferenceScreen>
 
 	<PreferenceScreen
 		android:title="@string/settings.playback_title"
+		android:icon="@drawable/ic_action_volume"
+		android:summary="@string/settings_summary_playback"
 		android:key="playback">
 	</PreferenceScreen>
 
 	<PreferenceScreen
 		android:title="@string/settings.casting"
+		android:icon="@drawable/ic_settings_cast"
+		android:summary="@string/settings_summary_cast"
 		android:key="cast">
 	</PreferenceScreen>
 </PreferenceScreen>
