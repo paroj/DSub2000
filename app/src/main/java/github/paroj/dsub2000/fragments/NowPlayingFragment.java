@@ -111,7 +111,7 @@ public class NowPlayingFragment extends SubsonicFragment implements OnGestureLis
     private int lastAlbumArtColor;
     private GradientDrawable glowDrawable;
 	private ViewFlipper playlistFlipper;
-	private TextView emptyTextView;
+	private View playbackContent;
 	private TextView songTitleTextView;
 	private RecyclingImageView albumArtImageView;
 	private RecyclerView playlistView;
@@ -174,7 +174,8 @@ public class NowPlayingFragment extends SubsonicFragment implements OnGestureLis
 
 	@Override
 	public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle bundle) {
-		rootView = inflater.inflate(R.layout.download, container, false);
+		rootView = inflater.inflate(R.layout.now_playing, container, false);
+		playbackContent = rootView.findViewById(R.id.playback_content);
 		setTitle(R.string.button_bar_now_playing);
 
 		WindowManager w = context.getWindowManager();
@@ -237,7 +238,6 @@ public class NowPlayingFragment extends SubsonicFragment implements OnGestureLis
         }
 
 		playlistFlipper = (ViewFlipper)rootView.findViewById(R.id.download_playlist_flipper);
-		emptyTextView = (TextView)rootView.findViewById(R.id.download_empty);
 		songTitleTextView = (TextView)rootView.findViewById(R.id.download_song_title);
 		positionTextView = (TextView)rootView.findViewById(R.id.download_position);
 		durationTextView = (TextView)rootView.findViewById(R.id.download_duration);
@@ -279,7 +279,13 @@ public class NowPlayingFragment extends SubsonicFragment implements OnGestureLis
 		}
 
         addToPlaylist = (ImageButton)rootView.findViewById(R.id.download_add_to_playlist);
-        addToPlaylist.setOnClickListener(new OnClickListener() {
+        addToPlaylist.setContentDescription(getString(R.string.menu_add_playlist));
+		bookmarkButton.setContentDescription(getString(R.string.download_save_bookmark_title));
+		rateBadButton.setContentDescription(getString(R.string.player_rate_bad));
+		rateGoodButton.setContentDescription(getString(R.string.player_rate_good));
+		rateCombinedButton.setContentDescription(getString(R.string.menu_rate));
+		playbackSpeedButton.setContentDescription(getString(R.string.player_speed));
+		addToPlaylist.setOnClickListener(new OnClickListener() {
             @Override
             public void onClick(View v) {
                 Entry song = currentPlaying.getSong();
@@ -301,7 +307,6 @@ public class NowPlayingFragment extends SubsonicFragment implements OnGestureLis
 		rateGoodButton.setOnTouchListener(touchListener);
 		rateCombinedButton.setOnTouchListener(touchListener);
 		playbackSpeedButton.setOnTouchListener(touchListener);
-		emptyTextView.setOnTouchListener(touchListener);
 
 		previousButton.setOnClickListener(view -> {
 			warnIfStorageUnavailable();
@@ -512,8 +517,15 @@ public class NowPlayingFragment extends SubsonicFragment implements OnGestureLis
 			}
 		}
 
-		if(Util.getPreferences(context).getBoolean(Constants.PREFERENCES_KEY_BATCH_MODE, false)) {
-			menu.findItem(R.id.menu_batch_mode).setChecked(true);
+		if (downloadService == null || downloadService.getSongs().isEmpty()) {
+			menu.removeItem(R.id.menu_remove_all);
+			menu.removeItem(R.id.menu_save_playlist);
+			menu.removeItem(R.id.menu_batch_mode);
+			menu.removeItem(R.id.menu_shuffle);
+			menu.removeItem(R.id.menu_remove_played);
+		} else if (menu.findItem(R.id.menu_batch_mode) != null) {
+			menu.findItem(R.id.menu_batch_mode).setChecked(
+					Util.getPreferences(context).getBoolean(Constants.PREFERENCES_KEY_BATCH_MODE, false));
 		}
 	}
 
@@ -737,7 +749,7 @@ public class NowPlayingFragment extends SubsonicFragment implements OnGestureLis
 
 		final DownloadService downloadService = getDownloadService();
 		if (downloadService == null || downloadService.getCurrentPlaying() == null || startFlipped) {
-			playlistFlipper.setDisplayedChild(1);
+			showQueueView(1);
 			startFlipped = false;
 		}
 		if (downloadService != null && downloadService.getKeepScreenOn()) {
@@ -782,7 +794,7 @@ public class NowPlayingFragment extends SubsonicFragment implements OnGestureLis
 			}
 			executorService.shutdownNow();
 			executorService = null;
-			playlistFlipper.setDisplayedChild(0);
+			showQueueView(0);
 		}
 	}
 
@@ -973,16 +985,21 @@ public class NowPlayingFragment extends SubsonicFragment implements OnGestureLis
 		}
 	}
 
+	private void showQueueView(int child) {
+		playlistFlipper.setDisplayedChild(child);
+		toggleListButton.setContentDescription(getString(child == 1 ? R.string.player_show_art : R.string.player_show_queue));
+	}
+
 	private void toggleFullscreenAlbumArt() {
 		if (playlistFlipper.getDisplayedChild() == 1) {
 			playlistFlipper.setInAnimation(AnimationUtils.loadAnimation(context, R.anim.push_down_in));
 			playlistFlipper.setOutAnimation(AnimationUtils.loadAnimation(context, R.anim.push_down_out));
-			playlistFlipper.setDisplayedChild(0);
+			showQueueView(0);
 		} else {
 			scrollToCurrent();
 			playlistFlipper.setInAnimation(AnimationUtils.loadAnimation(context, R.anim.push_up_in));
 			playlistFlipper.setOutAnimation(AnimationUtils.loadAnimation(context, R.anim.push_up_out));
-			playlistFlipper.setDisplayedChild(1);
+			showQueueView(1);
 
 			UpdateView.triggerUpdate();
 		}
@@ -1225,15 +1242,21 @@ public class NowPlayingFragment extends SubsonicFragment implements OnGestureLis
 
 	@Override
 	public void onSongsChanged(List<DownloadFile> songs, DownloadFile currentPlaying, int currentPlayingIndex, boolean shouldFastForward) {
+		boolean wasEmpty = currentPlayingSize == 0;
 		currentPlayingSize = songs.size();
-
 		DownloadService downloadService = getDownloadService();
-		if(downloadService.isShufflePlayEnabled()) {
-			emptyTextView.setText(R.string.download_shuffle_loading);
+		boolean empty = songs.isEmpty() && currentPlaying == null;
+		playbackContent.setVisibility(empty ? View.GONE : View.VISIBLE);
+		if (empty && downloadService.isShufflePlayEnabled()) {
+			setProgressVisible(true);
+			updateProgress(getString(R.string.download_shuffle_loading));
+		} else if (empty) {
+			showEmpty(R.drawable.ic_action_song, R.string.queue_empty_title, R.string.browse_library,
+					v -> context.browseLibrary());
+		} else {
+			setEmpty(false);
 		}
-		else {
-			emptyTextView.setText(R.string.download_empty);
-		}
+		if (wasEmpty != songs.isEmpty()) context.invalidateOptionsMenu();
 
 		if(songListAdapter == null) {
 			songList = new ArrayList<>();
@@ -1245,7 +1268,6 @@ public class NowPlayingFragment extends SubsonicFragment implements OnGestureLis
 			songListAdapter.notifyDataSetChanged();
 		}
 
-		emptyTextView.setVisibility(songs.isEmpty() ? View.VISIBLE : View.GONE);
 
 		if(scrollWhenLoaded) {
 			scrollToCurrent();
@@ -1361,8 +1383,10 @@ public class NowPlayingFragment extends SubsonicFragment implements OnGestureLis
 	@Override
 	public void onMetadataUpdate(Entry song, int fieldChange) {
 		if(song != null && song.isStarred()) {
+			starButton.setContentDescription(getString(R.string.common_unstar));
 			starButton.setImageDrawable(DrawableTint.getTintedDrawable(context, R.drawable.ic_toggle_star));
 		} else {
+			starButton.setContentDescription(getString(R.string.common_star));
 			starButton.setImageResource(DrawableTint.getDrawableRes(context, R.attr.star));
 		}
 
@@ -1409,12 +1433,15 @@ public class NowPlayingFragment extends SubsonicFragment implements OnGestureLis
 		DownloadService downloadService = getDownloadService();
 		switch (downloadService.getRepeatMode()) {
 			case OFF:
+				repeatButton.setContentDescription(getString(R.string.download_repeat_off));
 				repeatButton.setImageResource(DrawableTint.getDrawableRes(context, R.attr.media_button_repeat_off));
 				break;
 			case ALL:
+				repeatButton.setContentDescription(getString(R.string.download_repeat_all));
 				repeatButton.setImageResource(DrawableTint.getDrawableRes(context, R.attr.media_button_repeat_all));
 				break;
 			case SINGLE:
+				repeatButton.setContentDescription(getString(R.string.download_repeat_single));
 				repeatButton.setImageResource(DrawableTint.getDrawableRes(context, R.attr.media_button_repeat_single));
 				break;
 			default:

@@ -718,7 +718,12 @@ public class SelectDirectoryFragment extends SubsonicFragment implements Section
     private void finishLoading(boolean refresh) {
 		boolean validData = !entries.isEmpty() || !albums.isEmpty();
 		if(!validData) {
-			setEmpty(true);
+			if (playlistId != null) {
+				showEmpty(R.drawable.ic_menu_playlist, R.string.empty_playlist,
+						R.string.browse_library, v -> context.browseLibrary());
+			} else {
+				setEmpty(true);
+			}
 		}
 
 		if(validData) {

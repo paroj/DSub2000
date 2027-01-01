@@ -632,7 +632,7 @@ public class SubsonicFragmentActivity extends SubsonicActivity implements Downlo
 	@Override
 	public View getSnackbarAnchor() {
 		// Keep the collapsed now playing bar visible, an expanded one fills the screen anyway
-		if(slideUpPanel != null && slideUpPanel.getPanelState() == SlidingUpPanelLayout.PanelState.COLLAPSED
+		if(slideUpPanel != null && slideUpPanel.getPanelHeight() > 0 && slideUpPanel.getPanelState() == SlidingUpPanelLayout.PanelState.COLLAPSED
 				&& slideUpSwipeTarget != null && slideUpSwipeTarget.getVisibility() == View.VISIBLE) {
 			return slideUpSwipeTarget;
 		}
@@ -834,11 +834,9 @@ public class SubsonicFragmentActivity extends SubsonicActivity implements Downlo
 	}
 	private void promptRestoreFromRemoteQueue(final PlayerQueue remoteState) {
 		AlertDialog.Builder builder = new MaterialAlertDialogBuilder(this);
-		String message = getResources().getString(R.string.common_confirm_message, getResources().getString(R.string.download_restore_play_queue).toLowerCase(), Util.formatDate(remoteState.changed));
-		builder.setIcon(android.R.drawable.ic_dialog_alert)
-				.setTitle(R.string.common_confirm)
-				.setMessage(message)
-				.setPositiveButton(R.string.common_ok, new DialogInterface.OnClickListener() {
+		builder.setTitle(R.string.resume_title)
+				.setMessage(getString(R.string.resume_message, Util.formatDate(remoteState.changed)))
+				.setPositiveButton(R.string.resume_playback, new DialogInterface.OnClickListener() {
 					@Override
 					public void onClick(DialogInterface dialogInterface, int i) {
 						new SilentBackgroundTask<Void>(SubsonicFragmentActivity.this) {
@@ -852,7 +850,7 @@ public class SubsonicFragmentActivity extends SubsonicActivity implements Downlo
 						}.execute();
 					}
 				})
-				.setNeutralButton(R.string.common_cancel, new DialogInterface.OnClickListener() {
+				.setNeutralButton(R.string.resume_keep, new DialogInterface.OnClickListener() {
 					@Override
 					public void onClick(DialogInterface dialogInterface, int i) {
 						new SilentBackgroundTask<Void>(SubsonicFragmentActivity.this) {
@@ -865,7 +863,7 @@ public class SubsonicFragmentActivity extends SubsonicActivity implements Downlo
 						}.execute();
 					}
 				})
-				.setNegativeButton(R.string.common_never, new DialogInterface.OnClickListener() {
+				.setNegativeButton(R.string.resume_never, new DialogInterface.OnClickListener() {
 					@Override
 					public void onClick(DialogInterface dialogInterface, int i) {
 						new SilentBackgroundTask<Void>(SubsonicFragmentActivity.this) {
@@ -952,8 +950,8 @@ public class SubsonicFragmentActivity extends SubsonicActivity implements Downlo
 				artistView.setVisibility(View.GONE);
 			}
 		} else {
-			trackView.setText(R.string.main_title);
-			artistView.setText(R.string.main_artist);
+			trackView.setText(R.string.button_bar_now_playing);
+			artistView.setVisibility(View.GONE);
 		}
 
 		if (coverArtView != null) {
@@ -996,6 +994,7 @@ public class SubsonicFragmentActivity extends SubsonicActivity implements Downlo
 
 	@Override
 	public void onSongsChanged(List<DownloadFile> songs, DownloadFile currentPlaying, int currentPlayingIndex, boolean shouldFastForward) {
+		setQueueVisible(!songs.isEmpty() || currentPlaying != null);
 		if(this.currentPlaying != currentPlaying || this.currentPlaying == null) {
 			onSongChanged(currentPlaying, currentPlayingIndex, shouldFastForward);
 		} else {
@@ -1011,7 +1010,9 @@ public class SubsonicFragmentActivity extends SubsonicActivity implements Downlo
 	@Override
 	public void onStateUpdate(DownloadFile downloadFile, PlayerState playerState) {
 		DownloadService service = getDownloadService();
-		int[] attrs = new int[]{service != null && service.shouldShowPause() ? R.attr.actionbar_pause : R.attr.actionbar_start};
+		boolean pause = service != null && service.shouldShowPause();
+		startButton.setContentDescription(getString(pause ? R.string.player_pause : R.string.menu_play));
+		int[] attrs = new int[]{pause ? R.attr.actionbar_pause : R.attr.actionbar_start};
 		TypedArray typedArray = this.obtainStyledAttributes(attrs);
 		startButton.setImageResource(typedArray.getResourceId(0, 0));
 		typedArray.recycle();

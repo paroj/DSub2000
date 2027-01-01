@@ -595,32 +595,43 @@ public class SubsonicFragment extends Fragment implements SwipeRefreshLayout.OnR
 			view.setVisibility(visible ? View.VISIBLE : View.GONE);
 
 			if(visible) {
-				View progress = rootView.findViewById(R.id.tab_progress_spinner);
+				view.findViewById(R.id.empty_icon).setVisibility(View.GONE);
+				view.findViewById(R.id.empty_action).setVisibility(View.GONE);
+				updateProgress(getString(R.string.progress_wait));
+				View progress = view.findViewById(R.id.tab_progress_spinner);
 				progress.setVisibility(View.VISIBLE);
 			}
 		}
 	}
 
 	public void updateProgress(String message) {
-		TextView view = (TextView) rootView.findViewById(R.id.tab_progress_message);
+		View progress = rootView.findViewById(R.id.tab_progress);
+		TextView view = progress == null ? null : progress.findViewById(R.id.tab_progress_message);
 		if (view != null) {
 			view.setText(message);
 		}
 	}
 
 	public void setEmpty(boolean empty) {
-		View view = rootView.findViewById(R.id.tab_progress);
-		if(empty) {
-			view.setVisibility(View.VISIBLE);
-
-			View progress = view.findViewById(R.id.tab_progress_spinner);
-			progress.setVisibility(View.GONE);
-
-			TextView text = (TextView) view.findViewById(R.id.tab_progress_message);
-			text.setText(R.string.common_empty);
+		if (empty) {
+			showEmpty(R.drawable.ic_action_song, R.string.common_empty, 0, null);
 		} else {
-			view.setVisibility(View.GONE);
+			setProgressVisible(false);
 		}
+	}
+
+	protected void showEmpty(int icon, int message, int action, View.OnClickListener listener) {
+		View view = rootView.findViewById(R.id.tab_progress);
+		view.setVisibility(View.VISIBLE);
+		view.findViewById(R.id.tab_progress_spinner).setVisibility(View.GONE);
+		android.widget.ImageView image = view.findViewById(R.id.empty_icon);
+		image.setImageResource(icon);
+		image.setVisibility(View.VISIBLE);
+		updateProgress(getString(message));
+		TextView button = view.findViewById(R.id.empty_action);
+		button.setVisibility(action == 0 ? View.GONE : View.VISIBLE);
+		if (action != 0) button.setText(action);
+		button.setOnClickListener(listener);
 	}
 
 	protected synchronized ImageLoader getImageLoader() {

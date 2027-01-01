@@ -75,7 +75,7 @@
 						android:layout_height="wrap_content"
 						android:layout_width="wrap_content"
 						android:singleLine="true"
-						android:text="@string/main.title"
+						android:text="@string/button_bar.now_playing"
 						android:ellipsize="marquee"
 						android:marqueeRepeatLimit="marquee_forever"
 						android:scrollHorizontally="true"
@@ -93,7 +93,7 @@
 						android:layout_height="wrap_content"
 						android:layout_width="wrap_content"
 						android:singleLine="true"
-						android:text="@string/main.artist"
+						android:visibility="gone"
 						style="?attr/actionbarSubtitleStyle"/>
 				</LinearLayout>
 
@@ -106,6 +106,7 @@
 					<ImageButton
 						style="@style/PlaybackControl.BottomBar"
 						android:id="@+id/download_rewind"
+						android:contentDescription="@string/player_rewind"
 						android:src="?attr/actionbar_rewind"
 						android:padding="2dp"
 						android:visibility="gone"/>
@@ -113,23 +114,27 @@
 					<ImageButton
 						style="@style/PlaybackControl.BottomBar"
 						android:id="@+id/download_previous"
+						android:contentDescription="@string/player_previous"
 						android:src="?attr/actionbar_backward"
 						android:padding="2dp"/>
 
 					<ImageButton
 						style="@style/PlaybackControl.BottomBar"
 						android:id="@+id/download_start"
+						android:contentDescription="@string/menu.play"
 						android:src="?attr/actionbar_start"/>
 
 					<ImageButton
 						style="@style/PlaybackControl.BottomBar"
 						android:id="@+id/download_next"
+						android:contentDescription="@string/player_next"
 						android:src="?attr/actionbar_forward"
 						android:padding="2dp"/>
 
 					<ImageButton
 						style="@style/PlaybackControl.BottomBar"
 						android:id="@+id/download_fastforward"
+						android:contentDescription="@string/player_fastforward"
 						android:src="?attr/actionbar_fastforward"
 						android:padding="2dp"
 						android:visibility="gone"/>

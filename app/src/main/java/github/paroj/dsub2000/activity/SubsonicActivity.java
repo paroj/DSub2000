@@ -135,6 +135,14 @@ public class SubsonicActivity extends AppCompatActivity implements OnItemSelecte
 	private float nowPlayingExpansion;
 	/** Applies the system bar insets to the now playing swipe target for the current expansion. */
 	private Runnable swipeTargetInsetUpdater;
+	private boolean hasQueue;
+
+	protected void setQueueVisible(boolean visible) {
+		if (hasQueue != visible) {
+			hasQueue = visible;
+			ViewCompat.requestApplyInsets(getWindow().getDecorView());
+		}
+	}
 	DrawerLayout drawer;
 	ActionBarDrawerToggle drawerToggle;
 	NavigationView drawerList;
@@ -606,7 +614,8 @@ public class SubsonicActivity extends AppCompatActivity implements OnItemSelecte
 				nowPlayingToolbar.setLayoutParams(params);
 			}
 			if(contentContainer != null) {
-				contentContainer.setPadding(contentPadding.left + bars.left, contentPadding.top, contentPadding.right + bars.right, contentPadding.bottom);
+				contentContainer.setPadding(contentPadding.left + bars.left, contentPadding.top, contentPadding.right + bars.right,
+						contentPadding.bottom + (panel != null && !hasQueue ? bars.bottom : 0));
 				if(contentMarginTop > 0) {
 					contentParams.topMargin = contentMarginTop + bars.top;
 					contentContainer.setLayoutParams(contentParams);
@@ -627,7 +636,9 @@ public class SubsonicActivity extends AppCompatActivity implements OnItemSelecte
 				};
 				swipeTargetInsetUpdater.run();
 				if(panel instanceof SlidingUpPanelLayout) {
-					((SlidingUpPanelLayout) panel).setPanelHeight(panelHeight + bars.bottom);
+					SlidingUpPanelLayout player = (SlidingUpPanelLayout) panel;
+					int height = hasQueue ? panelHeight + bars.bottom : 0;
+					if (player.getPanelHeight() != height) player.setPanelHeight(height);
 				}
 			} else if(rootView != null) {
 				// Screens without a now playing bar keep all of their content clear of the navigation bar.
@@ -932,6 +943,11 @@ public class SubsonicActivity extends AppCompatActivity implements OnItemSelecte
 			currentFragment.stopActionMode();
 		}
 		startFragmentActivity(fragmentType);
+	}
+
+	public void browseLibrary() {
+		lastSelectedPosition = R.id.drawer_library;
+		drawerItemSelected("Artist");
 	}
 
 	public void startFragmentActivity(String fragmentType) {

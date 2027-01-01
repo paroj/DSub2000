@@ -22,13 +22,35 @@
 			android:indeterminate="true"
 			app:indicatorSize="48dp"/>
 
+		<ImageView
+			android:id="@+id/empty_icon"
+			android:layout_width="56dp"
+			android:layout_height="56dp"
+			android:layout_gravity="center_horizontal"
+			android:layout_marginBottom="16dp"
+			android:importantForAccessibility="no"
+			android:visibility="gone"
+			app:tint="?attr/colorPrimary"/>
+
 		<TextView
 			android:id="@+id/tab_progress_message"
 			android:text="@string/progress.wait"
 			android:layout_width="wrap_content"
 			android:layout_height="wrap_content"
 			android:layout_gravity="center_horizontal"
-			android:textAppearance="?android:attr/textAppearanceMedium"
+			android:gravity="center"
+			android:paddingStart="24dp"
+			android:paddingEnd="24dp"
+			android:textAppearance="?attr/textAppearanceTitleMedium"
 			android:textColor="?android:textColorPrimary"/>
+
+		<Button
+			android:id="@+id/empty_action"
+			style="@style/Widget.Material3.Button.TonalButton"
+			android:layout_width="wrap_content"
+			android:layout_height="wrap_content"
+			android:layout_marginTop="16dp"
+			android:layout_gravity="center_horizontal"
+			android:visibility="gone" />
 	</LinearLayout>
 </FrameLayout>
