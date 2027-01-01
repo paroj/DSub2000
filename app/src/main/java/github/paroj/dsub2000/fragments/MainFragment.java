@@ -2,13 +2,10 @@ package github.paroj.dsub2000.fragments;
 
 import android.content.Intent;
 import android.content.pm.PackageInfo;
-import android.content.res.Resources;
 import android.net.Uri;
 import android.os.Build;
-import android.os.Environment;
 import android.content.SharedPreferences;
 import android.os.Bundle;
-import android.os.StatFs;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.Menu;
@@ -23,16 +20,13 @@ import github.paroj.dsub2000.adapter.SectionAdapter;
 import github.paroj.dsub2000.domain.MusicFolder;
 import github.paroj.dsub2000.domain.ServerInfo;
 import github.paroj.dsub2000.util.Constants;
-import github.paroj.dsub2000.util.FileUtil;
 import github.paroj.dsub2000.util.LoadingTask;
 import github.paroj.dsub2000.util.ProgressListener;
 import github.paroj.dsub2000.util.SilentBackgroundTask;
 import github.paroj.dsub2000.util.UserUtil;
 import github.paroj.dsub2000.util.Util;
-import github.paroj.dsub2000.service.DownloadService;
 import github.paroj.dsub2000.service.MusicService;
 import github.paroj.dsub2000.service.MusicServiceFactory;
-import github.paroj.dsub2000.view.ChangeLog;
 import github.paroj.dsub2000.view.UpdateView;
 
 import java.io.File;
@@ -197,18 +191,8 @@ public class MainFragment extends SelectRecyclerFragment<Integer> implements Mai
 		}
 
 		switch (item.getItemId()) {
-			case R.id.menu_log:
-				getLogs();
-				return true;
 			case R.id.menu_about:
-				showAboutDialog();
-				return true;
-			case R.id.menu_changelog:
-				ChangeLog changeLog = new ChangeLog(context, Util.getPreferences(context));
-				changeLog.getFullLogDialog().show();
-				return true;
-			case R.id.menu_faq:
-				showFAQDialog();
+				new AboutDialog().show(getChildFragmentManager(), "about");
 				return true;
 			case R.id.menu_rescan:
 				rescanServer();
@@ -317,69 +301,6 @@ public class MainFragment extends SelectRecyclerFragment<Integer> implements Mai
 		replaceFragment(fragment);
 	}
 
-	private void showAboutDialog() {
-		new LoadingTask<Void>(context) {
-			Long[] used;
-			long bytesTotalFs;
-			long bytesAvailableFs;
-
-			@Override
-			protected Void doInBackground() throws Throwable {
-				File rootFolder = FileUtil.getMusicDirectory(context);
-				StatFs stat = new StatFs(rootFolder.getPath());
-				bytesTotalFs = (long) stat.getBlockCount() * (long) stat.getBlockSize();
-				bytesAvailableFs = (long) stat.getAvailableBlocks() * (long) stat.getBlockSize();
-
-				used = FileUtil.getUsedSize(context, rootFolder);
-				return null;
-			}
-
-			@Override
-			protected void done(Void result) {
-				List<Integer> headers = new ArrayList<>();
-				List<String> details = new ArrayList<>();
-
-				headers.add(R.string.details_author);
-				details.add("Pavel Rojtberg / Contributors");
-
-				headers.add(R.string.details_email);
-				details.add("play.dsub2000@gmail.com");
-
-				try {
-					headers.add(R.string.details_version);
-					details.add(context.getPackageManager().getPackageInfo(context.getPackageName(), 0).versionName);
-				} catch(Exception e) {
-					details.add("");
-				}
-
-				Resources res = context.getResources();
-				DownloadService downloadService = DownloadService.getInstance();
-				headers.add(R.string.details_usb_audio);
-				details.add(downloadService == null
-						? getString(R.string.details_usb_audio_idle)
-						: downloadService.getUsbAudioStatus());
-
-				headers.add(R.string.details_files_cached);
-				details.add(Long.toString(used[0]));
-
-				headers.add(R.string.details_files_permanent);
-				details.add(Long.toString(used[1]));
-
-				headers.add(R.string.details_used_space);
-				details.add(res.getString(R.string.details_of, Util.formatLocalizedBytes(used[2], context), Util.formatLocalizedBytes(Util.getCacheSizeMB(context) * 1024L * 1024L, context)));
-
-				headers.add(R.string.details_available_space);
-				details.add(res.getString(R.string.details_of, Util.formatLocalizedBytes(bytesAvailableFs, context), Util.formatLocalizedBytes(bytesTotalFs, context)));
-
-				Util.showDetailsDialog(context, R.string.main_about_title, headers, details);
-			}
-		}.execute();
-	}
-
-	private void showFAQDialog() {
-		Util.showHTMLDialog(context, R.string.main_faq_title, R.string.main_faq_text);
-	}
-
 	private void rescanServer() {
 		new LoadingTask<Void>(context, false) {
 			@Override
@@ -396,13 +317,13 @@ public class MainFragment extends SelectRecyclerFragment<Integer> implements Mai
 		}.execute();
 	}
 
-	private void getLogs() {
+	void getLogs() {
 		try {
 			final PackageInfo packageInfo = context.getPackageManager().getPackageInfo(context.getPackageName(), 0);
 			new LoadingTask<ArrayList<Uri>>(context) {
 				@Override
 				protected ArrayList<Uri> doInBackground() throws Throwable {
-					updateProgress("Gathering Logs");
+					updateProgress(R.string.about_gathering);
 					File logcat = new File(context.getExternalFilesDir(null), "dsub-logcat.txt");
 					Util.delete(logcat);
 					Process logcatProc = null;
@@ -442,7 +363,7 @@ public class MainFragment extends SelectRecyclerFragment<Integer> implements Mai
 				@Override
 				protected void error(Throwable error) {
 					Log.e(TAG, "Failed to gather logs", error);
-					Util.toast(context, "Failed to gather logs");
+					Util.toast(context, R.string.about_log_error);
 				}
 
 				@Override
@@ -453,21 +374,20 @@ public class MainFragment extends SelectRecyclerFragment<Integer> implements Mai
 					footer += "\nROM: " + Build.DISPLAY;
 					footer += "\nBuild Number: " + packageInfo.versionCode;
 
-					Intent selectorIntent = new Intent(Intent.ACTION_SENDTO);
-					selectorIntent.setData(Uri.parse("mailto:"));
-
 					final Intent emailIntent = new Intent(Intent.ACTION_SEND_MULTIPLE);
-					emailIntent.putExtra(Intent.EXTRA_EMAIL, new String[]{"play.dsub2000@gmail.com"});
+					emailIntent.putExtra(Intent.EXTRA_EMAIL, new String[]{AboutDialog.EMAIL});
 					emailIntent.putExtra(Intent.EXTRA_SUBJECT, "DSub " + packageInfo.versionName + " Error Logs");
 					emailIntent.putExtra(Intent.EXTRA_TEXT, "Describe the problem here\n\n\n" + footer);
 					emailIntent.putParcelableArrayListExtra(Intent.EXTRA_STREAM, attachments);
 					emailIntent.setType("text/plain");
 					emailIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
 
-					startActivity(Intent.createChooser(emailIntent, "Send log..."));
+					startActivity(Intent.createChooser(emailIntent, getString(R.string.menu_log)));
 				}
 			}.execute();
-		} catch(Exception e) {}
+		} catch (Exception e) {
+			Util.toast(context, R.string.about_log_error);
+		}
 	}
 
 	@Override

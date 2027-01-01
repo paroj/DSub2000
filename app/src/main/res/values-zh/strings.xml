@@ -101,7 +101,6 @@
     <string name="common.warning">警告</string>
     <string name="details.album">专辑</string>
     <string name="details.artist">艺术家</string>
-    <string name="details.author">作者</string>
     <string name="details.available_space">可用空间</string>
     <string name="details.bookmark_position">书签位置</string>
     <string name="details.cached_bitrate">缓存比特率</string>
@@ -144,7 +143,6 @@
     <string name="details.updated">更新</string>
     <string name="details.url">URL</string>
     <string name="details.used_space">已用空间</string>
-    <string name="details.version">版本</string>
     <string name="details.year">年份</string>
     <string name="download.batch_mode">批量模式</string>
     <string name="download.downloading_summary">当前：%1$s</string>
@@ -205,7 +203,6 @@
     <string name="equalizer.voice_booster">扩音器</string>
     <string name="error.label">错误</string>
     <string name="lyrics.nomatch">找不到歌词</string>
-    <string name="main.about_title">关于DSub2000</string>
     <string name="main.albums_alphabetical">全部</string>
     <string name="main.albums_frequent">最多播放</string>
     <string name="main.albums_genres">流派</string>
@@ -242,7 +239,7 @@
     <string name="main.videos">视频</string>
     <string name="main.welcome_text">欢迎使用DSub2000！当前连接演示服务器。您可建立个人服务器 ( <b>subsonic.org</b> )，并在设置中配置连接。</string>
     <string name="main.welcome_title">欢迎使用！</string>
-    <string name="menu.about">关于</string>
+    <string name="menu.about">关于与帮助</string>
     <string name="menu.add_playlist">添加到播放列表</string>
     <string name="menu.add_podcast">添加频道</string>
     <string name="menu.add_user">添加用户</string>
@@ -742,4 +739,14 @@
     <string name="settings.max_video_bitrate_2000">2000 Kbps</string>
     <string name="settings.max_video_bitrate_3000">3000 Kbps</string>
     <string name="settings.max_video_bitrate_5000">5000 Kbps</string>
+    <string name="about_credits">Pavel Rojtberg 和其他贡献者</string>
+    <string name="about_support">支持</string>
+    <string name="about_storage">存储空间</string>
+    <string name="about_limit">缓存上限</string>
+    <string name="about_diagnostics">诊断</string>
+    <string name="about_storage_error">无法加载存储详情</string>
+    <string name="about_copied">已复制邮箱地址</string>
+    <string name="about_gathering">正在收集日志…</string>
+    <string name="about_log_error">无法收集日志</string>
+    <string name="about_contact_label">联系支持团队</string>
 </resources>

@@ -45,7 +45,6 @@
     <string name="main.welcome_title">Välkommen!</string>
     <string name="main.welcome_text">Välkommen till DSub2000! Appen är för tillfället konfigurerad till att använda Subsonics demo server.
         När du har satt upp din egen server (hämtas på <b>subsonic.org</b>), kan du gå till inställningar och ändra konfigurationen till att ansluta till den.</string>
-	<string name="main.about_title">Om DSub2000</string>
 	<string name="main.faq_title">FAQ</string>
 	<string name="main.faq_text">
 	<![CDATA[
@@ -89,7 +88,7 @@
     <string name="menu.exit">Avsluta</string>
     <string name="menu.settings">Inställningar</string>
     <string name="menu.help">Hjälp</string>
-	<string name="menu.about">Om</string>
+	<string name="menu.about">Om och hjälp</string>
 	<string name="menu.add_playlist">Lägg till i spellista</string>
 	<string name="menu.remove_playlist">Ta bort från spellista</string>
 	<string name="menu.deleted_playlist">Tog bort spellistan  %s</string>
@@ -595,9 +594,7 @@
 	<string name="details.title">Titel</string>
 	<string name="details.url">URL</string>
 	<string name="details.error">Felmeddelande</string>
-	<string name="details.author">Utvecklare</string>
 	<string name="details.email">Email</string>
-	<string name="details.version">Version</string>
 	<string name="details.files_cached">Filer cachade</string>
 	<string name="details.files_permanent">Permanent cachade</string>
 	<string name="details.used_space">Använt utrymme</string>
@@ -800,4 +797,14 @@
     <string name="podcast_invalid">Ange en HTTP- eller HTTPS-adress till flödet.</string>
     <string name="playlist_edit">Redigera spellista</string>
     <string name="playlist_public">Dela med andra användare</string>
+    <string name="about_credits">Pavel Rojtberg och medverkande</string>
+    <string name="about_support">Support</string>
+    <string name="about_storage">Lagring</string>
+    <string name="about_limit">Cachegräns</string>
+    <string name="about_diagnostics">Diagnostik</string>
+    <string name="about_storage_error">Kunde inte läsa in lagringsinformation</string>
+    <string name="about_copied">E-postadressen har kopierats</string>
+    <string name="about_gathering">Samlar in loggar…</string>
+    <string name="about_log_error">Kunde inte samla in loggar</string>
+    <string name="about_contact_label">Mejla supporten</string>
 </resources>

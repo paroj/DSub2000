@@ -45,7 +45,6 @@
 
     <string name="main.welcome_title">Bem-vindo!</string>
     <string name="main.welcome_text">Bem-vindo ao DSub2000! Atualmente a aplicação está configurada para usar o servidor de demonstração do Subsonic. Depois de configurar o seu servidor pessoal (disponível em <b>subsonic.org</b>), consulte as <b>Definições</b> e altere as configurações para que possa conectar-se.</string>
-	<string name="main.about_title">Sobre o DSub2000</string>
 	<string name="main.faq_title">FAQ</string>
 	<string name="main.faq_text">
 	<![CDATA[
@@ -93,7 +92,7 @@
     <string name="menu.exit">Sair</string>
     <string name="menu.settings">Definições</string>
     <string name="menu.help">Ajuda</string>
-	<string name="menu.about">Sobre</string>
+	<string name="menu.about">Acerca de e ajuda</string>
 	<string name="menu.add_playlist">Adicionar à lista de reprodução</string>
 	<string name="menu.remove_playlist">Remover da lista de reprodução</string>
 	<string name="menu.deleted_playlist">A lista de reprodução %s foi eliminada</string>
@@ -639,9 +638,7 @@
 	<string name="details.title">Título</string>
 	<string name="details.url">URL</string>
 	<string name="details.error">Mensagem de erro</string>
-	<string name="details.author">Autor</string>
 	<string name="details.email">Email</string>
-	<string name="details.version">Versão</string>
 	<string name="details.files_cached">Ficheiros em cache</string>
 	<string name="details.files_permanent">Ficheiros em cache permanente</string>
 	<string name="details.used_space">Espaço usado</string>
@@ -801,4 +798,14 @@
     <string name="podcast_invalid">Introduza um endereço HTTP ou HTTPS do feed.</string>
     <string name="playlist_edit">Editar lista</string>
     <string name="playlist_public">Partilhar com outros utilizadores</string>
+    <string name="about_credits">Pavel Rojtberg e colaboradores</string>
+    <string name="about_support">Apoio</string>
+    <string name="about_storage">Armazenamento</string>
+    <string name="about_limit">Limite da cache</string>
+    <string name="about_diagnostics">Diagnóstico</string>
+    <string name="about_storage_error">Não foi possível carregar os dados de armazenamento</string>
+    <string name="about_copied">Endereço de e-mail copiado</string>
+    <string name="about_gathering">A recolher registos…</string>
+    <string name="about_log_error">Não foi possível recolher os registos</string>
+    <string name="about_contact_label">Contactar por e-mail</string>
 </resources>

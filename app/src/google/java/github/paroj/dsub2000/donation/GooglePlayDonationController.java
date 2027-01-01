@@ -16,7 +16,7 @@ import java.lang.ref.WeakReference;
 import github.paroj.dsub2000.R;
 
 /**
- * Binds the Google Play donation footer to one changelog dialog.
+ * Binds the Google Play donation footer to a single dialog.
  */
 final class GooglePlayDonationController implements DonationController,
         GooglePlayDonationRepository.Listener {

@@ -43,7 +43,6 @@
 
     <string name="main.welcome_title">Welkom!</string>
     <string name="main.welcome_text">Welkom bij DSub2000! De app is momenteel alleen geconfigureerd om de demo server te gebruiken. Nadat je eigen server geïnstalleerd hebt  (beschikbaar bij <b>subsonic.org</b>), ga dan naar <b>Instellingen</b> en verander de configuratie zodat je ermee kunt verbinden.</string>
-	<string name="main.about_title">Over DSub2000</string>
 	<string name="main.faq_title">FAQ</string>
 	<string name="main.faq_text">
 	<![CDATA[
@@ -87,7 +86,7 @@
     <string name="menu.exit">Beëindigen</string>
     <string name="menu.settings">Instellingen</string>
     <string name="menu.help">Help</string>
-	<string name="menu.about">Over</string>
+	<string name="menu.about">Info en hulp</string>
 	<string name="menu.add_playlist">Voeg toe aan playlist</string>
 	<string name="menu.remove_playlist">Verwijder van playlist</string>
 	<string name="menu.deleted_playlist">Verwijderde playlist %s</string>
@@ -598,9 +597,7 @@
 	<string name="details.title">Titel</string>
 	<string name="details.url">URL</string>
 	<string name="details.error">Foutmelding</string>
-	<string name="details.author">Auteur</string>
 	<string name="details.email">E-mail</string>
-	<string name="details.version">Versie</string>
 	<string name="details.files_cached">Bestanden gecached</string>
 	<string name="details.files_permanent">Permanent gecached</string>
 	<string name="details.used_space">Gebruikte ruimte</string>
@@ -799,5 +796,15 @@
     <string name="podcast_invalid">Voer een HTTP- of HTTPS-adres van de feed in.</string>
     <string name="playlist_edit">Afspeellijst bewerken</string>
     <string name="playlist_public">Delen met andere gebruikers</string>
+    <string name="about_credits">Pavel Rojtberg en andere bijdragers</string>
+    <string name="about_support">Ondersteuning</string>
+    <string name="about_storage">Opslag</string>
+    <string name="about_limit">Cachelimiet</string>
+    <string name="about_diagnostics">Diagnose</string>
+    <string name="about_storage_error">Opslaggegevens laden mislukt</string>
+    <string name="about_copied">E-mailadres gekopieerd</string>
+    <string name="about_gathering">Logboeken verzamelen…</string>
+    <string name="about_log_error">Logboeken verzamelen mislukt</string>
+    <string name="about_contact_label">Ondersteuning mailen</string>
 </resources>
 

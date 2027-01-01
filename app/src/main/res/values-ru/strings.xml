@@ -30,7 +30,6 @@
     <string name="main.welcome_title">Здравствуйте!</string>
     <string name="main.welcome_text">Добро пожаловать в DSub2000! Это приложение настроено на работу с демо сервером Subsonic. После настройки Вашего персонального сервера (доступен на <b>subsonic.org</b>), пожалуйста, перейдите в <b>Настройки</b> и измените параметры для подключения.</string>
 	
-	<string name="main.about_title">О программе DSub2000</string>
     <string name="main.shuffle">Случайное воспроизведение</string>
     <string name="main.offline">Отключиться</string>
 	<string name="main.online">Подключиться</string>
@@ -54,7 +53,7 @@
     <string name="menu.exit">Выход</string>
     <string name="menu.settings">Настройки</string>
     <string name="menu.help">Помощь</string>
-	<string name="menu.about">О программе</string>
+	<string name="menu.about">О приложении и помощь</string>
 	<string name="menu.add_playlist">Добавить в список</string>
 	<string name="menu.remove_playlist">Удалить из списка</string>
 	<string name="menu.deleted_playlist">Список воспроизведения %s удален</string>
@@ -438,9 +437,7 @@
     <string name="details.title">Название</string>
     <string name="details.url">URL</string>
     <string name="details.error">Сообщение об ошибке</string>
-    <string name="details.author">Автор</string>
     <string name="details.email">Электронная почта</string>
-    <string name="details.version">Версия</string>
     <string name="details.files_cached">Файлов в кеше</string>
     <string name="details.files_permanent">Сохранено офлайн</string>
     <string name="details.used_space">Занято</string>
@@ -783,4 +780,14 @@
     <string name="tasker.start_playing_shuffled">Начать в случайном порядке</string>
     <string name="tasker.start_playing_title">Tasker → Запустить DSub2000</string>
     <string name="tasker.edit_shuffle_mode">Начинать в случайном порядке</string>
+    <string name="about_credits">Pavel Rojtberg и другие участники</string>
+    <string name="about_support">Поддержка</string>
+    <string name="about_storage">Хранилище</string>
+    <string name="about_limit">Лимит кеша</string>
+    <string name="about_diagnostics">Диагностика</string>
+    <string name="about_storage_error">Не удалось загрузить данные о хранилище</string>
+    <string name="about_copied">Адрес электронной почты скопирован</string>
+    <string name="about_gathering">Сбор журналов…</string>
+    <string name="about_log_error">Не удалось собрать журналы</string>
+    <string name="about_contact_label">Написать в поддержку</string>
 </resources>
