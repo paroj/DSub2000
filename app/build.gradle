@@ -82,6 +82,7 @@ dependencies {
 	implementation 'com.google.android.material:material:1.14.0'
 	googleImplementation 'com.google.android.gms:play-services-cast-framework:22.1.0'
 	googleImplementation "androidx.media3:media3-cast:$media3Version"
+	googleImplementation 'com.android.billingclient:billing:9.2.1'
 	implementation 'com.sothree.slidinguppanel:library:3.4.0'
 	implementation 'de.hdodenhof:circleimageview:3.1.0'
 	implementation 'com.shehabic.droppy:Droppy:0.6.0@aar'
