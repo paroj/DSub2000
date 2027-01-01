@@ -193,7 +193,11 @@ public class SongView extends UpdateView2<MusicDirectory.Entry, Boolean> {
 			suffixTextView.setText(song.getSuffix());
 		}
 
-		this.setBackgroundColor(0x00000000);
+		if (isActivated()) {
+			setActivated(false);
+			androidx.core.view.ViewCompat.setStateDescription(this, null);
+		}
+		setBackgroundColor(android.graphics.Color.TRANSPARENT);
 		ratingBar.setVisibility(View.GONE);
 		rating = 0;
 
@@ -306,6 +310,13 @@ public class SongView extends UpdateView2<MusicDirectory.Entry, Boolean> {
 		}
 
 		boolean playing = Util.equals(downloadService.getCurrentPlaying(), downloadFile);
+		if (dontChangeDownloadFile && playing != isActivated()) {
+			setActivated(playing);
+			setBackgroundColor(playing ? DrawableTint.getColorRes(context, R.attr.colorSecondaryContainer)
+					: android.graphics.Color.TRANSPARENT);
+			androidx.core.view.ViewCompat.setStateDescription(this,
+					playing ? context.getString(R.string.button_bar_now_playing) : null);
+		}
 		if (playing) {
 			if(!this.playing) {
 				this.playing = playing;

@@ -1,0 +1,5 @@
+<resources>
+	<style name="PlayerTitle" parent="TextAppearance.Material3.HeadlineSmall">
+		<item name="android:maxLines">2</item>
+	</style>
+</resources>

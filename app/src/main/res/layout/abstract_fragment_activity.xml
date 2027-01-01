@@ -40,6 +40,8 @@
 
 			<com.google.android.material.appbar.MaterialToolbar
 				android:id="@+id/now_playing_toolbar"
+				app:titleTextAppearance="?attr/textAppearanceTitleMedium"
+				app:subtitleTextAppearance="?attr/textAppearanceBodySmall"
 				android:layout_height="?attr/actionBarSize"
 				android:layout_width="match_parent"
 				android:elevation="4dp"

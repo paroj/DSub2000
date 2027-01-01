@@ -593,7 +593,10 @@ public class SubsonicActivity extends AppCompatActivity implements OnItemSelecte
 
 		final int panelHeight = panel instanceof SlidingUpPanelLayout ? ((SlidingUpPanelLayout) panel).getPanelHeight() : 0;
 		final int mainToolbarHeight = mainToolbar == null ? 0 : mainToolbar.getLayoutParams().height;
-		final int nowPlayingToolbarHeight = nowPlayingToolbar == null ? 0 : nowPlayingToolbar.getLayoutParams().height;
+		// Reserve both lines when the user scales up the toolbar text.
+		final int nowPlayingToolbarHeight = nowPlayingToolbar == null ? 0 : Math.max(
+				nowPlayingToolbar.getLayoutParams().height,
+				getResources().getDimensionPixelSize(R.dimen.player_toolbar_text_height));
 		final int headerHeight = header == null ? 0 : header.getLayoutParams().height;
 		// The content is placed below the toolbar with a margin, which has to follow the toolbar height.
 		final ViewGroup.MarginLayoutParams contentParams = contentContainer == null ? null : (ViewGroup.MarginLayoutParams) contentContainer.getLayoutParams();

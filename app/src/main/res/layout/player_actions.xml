@@ -1,0 +1,49 @@
+<HorizontalScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/player_actions"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/player_overlay"
+    android:fillViewport="true"
+    android:scrollbars="none">
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:orientation="horizontal">
+        <ImageButton
+            android:id="@+id/download_rating_bad"
+            android:contentDescription="@string/player_rate_bad"
+            style="@style/ArtworkAction"
+            android:src="@drawable/ic_action_rating_bad" />
+        <ImageButton
+            android:id="@+id/download_star"
+            android:contentDescription="@string/common.star"
+            style="@style/ArtworkAction"
+            android:src="@drawable/ic_toggle_star" />
+        <ImageButton
+            android:id="@+id/download_add_to_playlist"
+            android:contentDescription="@string/menu.add_playlist"
+            style="@style/ArtworkAction"
+            android:src="@drawable/ic_action_add" />
+        <ImageButton
+            android:id="@+id/download_playback_speed"
+            android:contentDescription="@string/player_speed"
+            style="@style/ArtworkAction"
+            android:src="@drawable/ic_action_playback_speed" />
+        <ImageButton
+            android:id="@+id/download_bookmark"
+            android:contentDescription="@string/download.save_bookmark_title"
+            style="@style/ArtworkAction"
+            android:src="@drawable/ic_action_bookmark" />
+        <ImageButton
+            android:id="@+id/download_rating_good"
+            android:contentDescription="@string/player_rate_good"
+            style="@style/ArtworkAction"
+            android:src="@drawable/ic_action_rating_good" />
+        <ImageButton
+            android:id="@+id/download_rating_combined"
+            android:contentDescription="@string/menu.rate"
+            style="@style/ArtworkAction"
+            android:src="@drawable/ic_action_rating_combined" />
+    </LinearLayout>
+</HorizontalScrollView>

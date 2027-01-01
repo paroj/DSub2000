@@ -1,0 +1,5 @@
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <solid android:color="#99000000" />
+    <corners android:bottomLeftRadius="@dimen/shape_corner_medium"
+        android:bottomRightRadius="@dimen/shape_corner_medium" />
+</shape>

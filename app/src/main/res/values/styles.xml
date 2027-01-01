@@ -94,18 +94,6 @@
         <item name="android:contentDescription">@null</item>
     </style>
 	
-	<style name="PlaybackControl.Small" parent="@style/PlaybackControl">
-        <item name="android:layout_width">@dimen/Button.Small</item>
-        <item name="android:layout_height">@dimen/Button.Small</item>
-    </style>
-
-	<style name="PlaybackControl.Large" parent="@style/PlaybackControl">
-		<item name="android:layout_width">@dimen/Button.Large</item>
-		<item name="android:layout_height">@dimen/Button.Large</item>
-		<item name="android:paddingLeft">3dp</item>
-		<item name="android:paddingRight">3dp</item>
-	</style>
-
 	<style name="PlaybackControl.Match" parent="@style/PlaybackControl">
 		<item name="android:layout_height">match_parent</item>
 		<item name="android:layout_width">wrap_content</item>
@@ -128,14 +116,29 @@
 		<item name="android:paddingLeft">4dip</item>
 	</style>
 
-	<style name="DownloadActionImageButton" parent="@style/BasicButton">
-		<item name="android:layout_width">wrap_content</item>
-		<item name="android:layout_height">wrap_content</item>
-		<item name="android:paddingTop">8dip</item>
-		<item name="android:paddingBottom">8dip</item>
-		<item name="android:paddingRight">14dip</item>
-		<item name="android:paddingLeft">14dip</item>
+	<style name="DownloadActionImageButton" parent="BasicButton">
+		<item name="android:layout_width">48dp</item>
+		<item name="android:layout_height">48dp</item>
+		<item name="android:padding">8dp</item>
+		<item name="android:scaleType">fitCenter</item>
+		<item name="android:tint">@color/player_action</item>
 	</style>
+
+	<style name="ArtworkAction" parent="DownloadActionImageButton">
+		<item name="android:padding">12dp</item>
+		<item name="android:tint">@color/player_overlay_icon</item>
+	</style>
+
+	<style name="TransportButton" parent="DownloadActionImageButton">
+		<item name="android:padding">3dp</item>
+		<item name="android:tint">?attr/colorOnSurface</item>
+	</style>
+
+	<style name="TransportButton.Primary">
+		<item name="android:layout_width">60dp</item>
+		<item name="android:layout_height">60dp</item>
+	</style>
+
 	<style name="SpeedPreset" parent="Widget.DSub2000.Button.Compact">
 		<item name="android:layout_width">wrap_content</item>
 		<item name="android:layout_height">wrap_content</item>

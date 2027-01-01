@@ -1,6 +1,7 @@
 package github.paroj.dsub2000.fragments;
 
 import android.view.View;
+import android.widget.ViewFlipper;
 
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
@@ -96,18 +97,56 @@ public class NowPlayingFragmentTest {
         assertTrue("Resume the saved position", position() >= 11900);
     }
 
+    @Test
+    public void tappingArtworkRestoresActionsOverTheCover() {
+        onMain(() -> { activity.getActivity().openNowPlaying(); return null; });
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+        onMain(() -> {
+            View root = playerView();
+            View cover = root.findViewById(R.id.download_album_art_image);
+            View actions = root.findViewById(R.id.player_actions);
+            assertTrue(cover.getHeight() > 0);
+            assertEquals(cover.getParent(), actions.getParent());
+            assertEquals(cover.getBottom(), actions.getBottom());
+            assertEquals(cover.getWidth(), actions.getWidth());
+            actions.setVisibility(View.INVISIBLE);
+            assertTrue(cover.performClick());
+            assertEquals(View.VISIBLE, actions.getVisibility());
+            assertEquals(1f, actions.getAlpha(), 0f);
+            return null;
+        });
+    }
+
+    @Test
+    public void queueToggleAnnouncesTheNextAction() {
+        onMain(() -> {
+            View root = playerView();
+            ViewFlipper pages = root.findViewById(R.id.download_playlist_flipper);
+            View toggle = root.findViewById(R.id.download_toggle_list);
+            pages.setDisplayedChild(0);
+            assertTrue(toggle.performClick());
+            assertEquals(1, pages.getDisplayedChild());
+            assertEquals(root.getResources().getString(R.string.player_show_art), toggle.getContentDescription());
+            assertTrue(toggle.performClick());
+            assertEquals(0, pages.getDisplayedChild());
+            assertEquals(root.getResources().getString(R.string.player_show_queue), toggle.getContentDescription());
+            return null;
+        });
+    }
+
     private View startButton() {
+        return playerView().findViewById(R.id.download_start);
+    }
+
+    private View playerView() {
         FragmentManager manager = activity.getActivity().getSupportFragmentManager();
         manager.executePendingTransactions();
         for (Fragment fragment : manager.getFragments()) {
             if (fragment instanceof NowPlayingFragment && fragment.getView() != null) {
-                View button = fragment.getView().findViewById(R.id.download_start);
-                if (button != null) {
-                    return button;
-                }
+                return fragment.getView();
             }
         }
-        throw new AssertionError("Now Playing start button not found");
+        throw new AssertionError("Now Playing view not found");
     }
 
     private int position() {
