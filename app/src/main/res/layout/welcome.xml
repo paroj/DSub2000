@@ -1,4 +1,5 @@
-<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.core.widget.NestedScrollView xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content">
     <LinearLayout
@@ -10,7 +11,7 @@
         <ImageView
             android:layout_width="48dp"
             android:layout_height="48dp"
-            android:tint="?attr/colorPrimary"
+            app:tint="?attr/colorPrimary"
             android:src="@drawable/ic_action_song" />
         <TextView
             android:layout_width="match_parent"

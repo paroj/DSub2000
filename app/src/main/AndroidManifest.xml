@@ -46,6 +46,7 @@
     <application android:label="@string/common.appname"
     	android:backupAgent="github.paroj.dsub2000.util.SettingsBackupAgent"
     	android:icon="@drawable/launch"
+        android:banner="@drawable/tv_banner"
     	android:theme="@style/Theme.DSub2000.Light"
 		android:largeHeap="true"
 		android:usesCleartextTraffic="true">
@@ -84,7 +85,6 @@
 			<intent-filter>
 				<action android:name="com.google.android.gms.actions.SEARCH_ACTION"/>
 				<category android:name="android.intent.category.DEFAULT" />
-				<category android:name="android.intent.category.BROWSABLE" />
 			</intent-filter>
         </activity>
 
