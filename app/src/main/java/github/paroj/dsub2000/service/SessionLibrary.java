@@ -289,7 +289,7 @@ public final class SessionLibrary {
         extras.putString(podcast ? Constants.INTENT_EXTRA_NAME_PODCAST_ID
                 : Constants.INTENT_EXTRA_NAME_CHILD_ID, entry.getId());
         return new MediaItem.Builder().setMediaId(id).setMediaMetadata(new MediaMetadata.Builder()
-                .setTitle(entry.getTitle()).setSubtitle(subtitle).setArtist(entry.getArtist())
+                .setTitle(entry.getTitle()).setSubtitle(subtitle).setArtist(entry.getDisplayArtist())
                 .setAlbumTitle(entry.getAlbum()).setIsBrowsable(false).setIsPlayable(true)
                 .setExtras(extras).build()).build();
     }

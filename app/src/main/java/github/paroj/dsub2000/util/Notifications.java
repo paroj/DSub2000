@@ -70,14 +70,18 @@ public final class Notifications {
 		}
 
 		String title = song.getTitle();
+		if (android.text.TextUtils.isEmpty(title)) title = context.getString(R.string.button_bar_now_playing);
 		String artist = song.getDisplayArtist();
 		String album = song.getAlbum();
+		String subtitle = android.text.TextUtils.isEmpty(artist) ? album
+				: android.text.TextUtils.isEmpty(album) || artist.equals(album) ? artist
+				: context.getString(R.string.notification_artist_album, artist, album);
 
 		NotificationCompat.Builder notificationBuilder = new NotificationCompat.Builder(context, "now-playing-channel")
 			.setSmallIcon(R.drawable.stat_notify_playing)
 			.setContentTitle(title)
-			.setContentText(artist + " - " + album)
-			.setVisibility(Notification.VISIBILITY_PUBLIC)
+			.setContentText(subtitle)
+			.setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
 			.setStyle(mediaStyle);
 
 		// Set the album art.
@@ -106,15 +110,15 @@ public final class Notifications {
 		PendingIntent forwardIntent = getMediaPendingIntent("KEYCODE_MEDIA_FAST_FORWARD", context);
 
 		if (!isSingle) {
-			notificationBuilder.addAction(R.drawable.ic_baseline_skip_previous_32, "Previous", prevIntent);
+			notificationBuilder.addAction(R.drawable.ic_baseline_skip_previous_32, context.getString(R.string.player_previous), prevIntent);
 		}
 
-		notificationBuilder.addAction(R.drawable.ic_baseline_fast_rewind_32, "Rewind", rewindIntent);
-		notificationBuilder.addAction(playing ? R.drawable.ic_baseline_pause_48 : R.drawable.ic_baseline_play_arrow_48, playing ? "Pause" : "Play", playIntent);
-		notificationBuilder.addAction(R.drawable.ic_baseline_fast_forward_32, "Forward", forwardIntent);
+		notificationBuilder.addAction(R.drawable.ic_baseline_fast_rewind_32, context.getString(R.string.player_rewind), rewindIntent);
+		notificationBuilder.addAction(playing ? R.drawable.ic_baseline_pause_48 : R.drawable.ic_baseline_play_arrow_48, context.getString(playing ? R.string.player_pause : R.string.menu_play), playIntent);
+		notificationBuilder.addAction(R.drawable.ic_baseline_fast_forward_32, context.getString(R.string.player_fastforward), forwardIntent);
 
 		if (!isSingle) {
-			notificationBuilder.addAction(R.drawable.ic_baseline_skip_next_32, "Next", nextIntent);
+			notificationBuilder.addAction(R.drawable.ic_baseline_skip_next_32, context.getString(R.string.player_next), nextIntent);
 		}
 
 		Notification notification = notificationBuilder.build();
