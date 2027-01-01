@@ -1,0 +1,189 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/about_scroll"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:scrollbars="vertical">
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+
+        <LinearLayout
+            android:id="@+id/about_columns"
+            style="@style/DSub2000.DialogContent"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingTop="8dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:id="@+id/about_identity"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingStart="0dp"
+                    android:paddingEnd="40dp"
+                    android:layout_marginTop="16dp"
+                    android:gravity="center_vertical">
+
+                    <ImageView
+                        android:layout_width="56dp"
+                        android:layout_height="56dp"
+                        android:layout_marginEnd="14dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/launch"/>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/common.appname"
+                            android:textAppearance="?attr/textAppearanceHeadlineSmall"/>
+
+                        <TextView
+                            android:id="@+id/about_version"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:textAppearance="?attr/textAppearanceBodyMedium"
+                            android:textColor="?attr/colorOnSurfaceVariant"
+                            android:textIsSelectable="true"/>
+                    </LinearLayout>
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="@string/about_credits"
+                    android:textAppearance="?attr/textAppearanceBodyMedium"
+                    android:textColor="?attr/colorOnSurfaceVariant"/>
+
+                <TextView style="@style/AboutHeading" android:text="@string/about_support"/>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/about_contact"
+                    style="@style/AboutAction"
+                    android:textAppearance="?attr/textAppearanceBodyMedium"
+                    app:icon="@drawable/ic_about_contact"/>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/about_faq"
+                    style="@style/AboutAction"
+                    android:text="@string/menu.faq"
+                    app:icon="@drawable/ic_about_faq"/>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/about_changelog"
+                    style="@style/AboutAction"
+                    android:text="@string/changelog_full_title"
+                    app:icon="@drawable/ic_about_changelog"/>
+
+                <FrameLayout
+                    android:id="@+id/about_donation"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:visibility="gone"/>
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    style="@style/AboutHeading"
+                    android:paddingStart="0dp"
+                    android:paddingEnd="40dp"
+                    android:text="@string/about_storage"/>
+
+                <com.google.android.material.progressindicator.LinearProgressIndicator
+                    android:id="@+id/about_progress"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:layout_marginBottom="8dp"
+                    android:indeterminate="true"
+                    android:contentDescription="@string/progress.wait"/>
+
+                <LinearLayout
+                    android:id="@+id/about_storage_error"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/about_storage_error"/>
+
+                    <Button
+                        android:id="@+id/about_retry"
+                        style="@style/Widget.Material3.Button.TextButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/retry_loading"/>
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/about_storage_rows"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <include android:id="@+id/about_used" layout="@layout/about_metric"/>
+                    <include android:id="@+id/about_limit" layout="@layout/about_metric"/>
+                    <include android:id="@+id/about_files" layout="@layout/about_metric"/>
+                    <include android:id="@+id/about_kept" layout="@layout/about_metric"/>
+                    <include android:id="@+id/about_free" layout="@layout/about_metric"/>
+                </LinearLayout>
+
+                <TextView style="@style/AboutHeading" android:text="@string/about_diagnostics"/>
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/details.usb_audio"
+                    android:textAppearance="?attr/textAppearanceTitleSmall"/>
+
+                <TextView
+                    android:id="@+id/about_usb"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textAppearance="?attr/textAppearanceBodyMedium"
+                    android:textColor="?attr/colorOnSurfaceVariant"
+                    android:textIsSelectable="true"/>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/about_log"
+                    style="@style/AboutAction"
+                    android:text="@string/menu.log"
+                    app:icon="@drawable/ic_menu_share"/>
+            </LinearLayout>
+        </LinearLayout>
+
+        <ImageButton
+            android:id="@+id/about_close"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_gravity="top|end"
+            android:layout_marginTop="10dp"
+            android:layout_marginEnd="10dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/common.close"
+            android:src="@drawable/notification_close"
+            app:tint="?attr/colorOnSurfaceVariant"/>
+    </FrameLayout>
+</androidx.core.widget.NestedScrollView>

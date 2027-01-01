@@ -40,7 +40,6 @@
     <string name="main.welcome_title">Willkommen!</string>
     <string name="main.welcome_text">Willkommen zu DSub2000! Die App ist aktuell für den Subsonic-Demo-Server konfiguriert. Nachdem Sie Ihren eigenen Server
         aufgesetzt haben (verfügbar unter <b>subsonic.org</b>) könne Sie diesen unter <b>Einstellungen</b> konfigurieren.</string>
-	<string name="main.about_title">Über DSub2000</string>
 	<string name="main.faq_title">FAQ</string>
         <string name="main.faq_text">
         <![CDATA[
@@ -84,7 +83,7 @@
     <string name="menu.exit">Beenden</string>
     <string name="menu.settings">Einstellungen</string>
     <string name="menu.help">Hilfe</string>
-	<string name="menu.about">Über</string>
+	<string name="menu.about">Info &amp; Hilfe</string>
 	<string name="menu.add_playlist">Zur Wiedergabeliste hinzufügen</string>
 	<string name="menu.remove_playlist">Von Wiedergabeliste entfernen</string>
 	<string name="menu.deleted_playlist">Wiedergabeliste %s gelöscht</string>
@@ -536,7 +535,6 @@
     </plurals>
 	<string name="details.album">Album</string>
 	<string name="details.artist">Künstler</string>
-	<string name="details.author">Autor</string>
 	<string name="details.available_space">Verfügbarer Platz</string>
 	<string name="details.bookmark_position">Lesezeichenposition</string>
 	<string name="details.comments">Kommentar</string>
@@ -601,7 +599,6 @@
     <string name="details.disc">Medium</string>
 	<string name="details.track">Titelnummer</string>
 	<string name="details.year">Jahr</string>
-	<string name="details.version">Version</string>
 	<string name="playlist.mine">Meine Wiedergabelisten</string>
 	<string name="settings.keep_played_count_none">Alle abgespielten Lieder entfernen</string>
 	<string name="settings.keep_played_count_one">Das letzte abgespielte Lied behalten</string>
@@ -797,4 +794,14 @@
     <string name="podcast_invalid">Geben Sie eine HTTP- oder HTTPS-Adresse für den Feed ein.</string>
     <string name="playlist_edit">Playlist bearbeiten</string>
     <string name="playlist_public">Mit anderen teilen</string>
+    <string name="about_credits">Pavel Rojtberg und Mitwirkende</string>
+    <string name="about_support">Support</string>
+    <string name="about_storage">Speicher</string>
+    <string name="about_limit">Cache-Limit</string>
+    <string name="about_diagnostics">Diagnose</string>
+    <string name="about_storage_error">Speicherinformationen konnten nicht geladen werden</string>
+    <string name="about_copied">E-Mail-Adresse kopiert</string>
+    <string name="about_gathering">Protokolle werden gesammelt…</string>
+    <string name="about_log_error">Protokolle konnten nicht gesammelt werden</string>
+    <string name="about_contact_label">Support kontaktieren</string>
 </resources>

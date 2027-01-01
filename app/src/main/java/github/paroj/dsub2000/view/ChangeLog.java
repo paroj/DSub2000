@@ -304,6 +304,15 @@ public class ChangeLog {
      * @return A dialog containing the (partial) change log.
      */
     protected AlertDialog getDialog(boolean full) {
+        return getDialog(full, true);
+    }
+
+    /** About already hosts support actions and owns the nested dialog lifecycle. */
+    public AlertDialog getNotesDialog() {
+        return getDialog(true, false);
+    }
+
+    private AlertDialog getDialog(boolean full, boolean includeDonation) {
         String log = getLog(full);
         if (log == null) {
             return null;
@@ -373,7 +382,9 @@ public class ChangeLog {
                     });
         }
 
-        final AlertDialog mDialog =  builder.create();
+        final AlertDialog mDialog = builder.create();
+        if (!includeDonation) return mDialog;
+
         final DonationController donationController = DonationProvider.create(mContext);
         mDialog.setOnShowListener(dialog -> {
             Activity activity = findActivity(mContext);

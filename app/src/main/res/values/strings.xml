@@ -48,7 +48,6 @@
     <string name="main.welcome_title">Welcome!</string>
     <string name="main.welcome_text">Welcome to DSub2000! The app is currently configured to use the Subsonic demo server. After you\'ve
         set up your personal server (available from <b>subsonic.org</b>), please go to <b>Settings</b> and change the configuration to connect to it.</string>
-	<string name="main.about_title">About DSub2000</string>
 	<string name="main.faq_title">FAQ</string>
 	<string name="main.faq_text">
 	<![CDATA[
@@ -100,7 +99,7 @@
     <string name="menu.exit">Exit</string>
     <string name="menu.settings">Settings</string>
     <string name="menu.help">Help</string>
-	<string name="menu.about">About</string>
+	<string name="menu.about">About &amp; Help</string>
 	<string name="menu.add_playlist">Add To Playlist</string>
 	<string name="menu.remove_playlist">Remove From Playlist</string>
 	<string name="menu.deleted_playlist">Deleted playlist %s</string>
@@ -683,13 +682,11 @@
 	<string name="details.title">Title</string>
 	<string name="details.url">URL</string>
 	<string name="details.error">Error Message</string>
-	<string name="details.author">Author</string>
 	<string name="details.email">Email</string>
-	<string name="details.version">Version</string>
-	<string name="details.files_cached">Files Cached</string>
-	<string name="details.files_permanent">Permanent Cached</string>
-	<string name="details.used_space">Used Space</string>
-	<string name="details.available_space">Available Space</string>
+	<string name="details.files_cached">Cached files</string>
+	<string name="details.files_permanent">Kept offline</string>
+	<string name="details.used_space">Space used</string>
+	<string name="details.available_space">Available space</string>
 	<string name="details.of">%1$s of %2$s</string>
 	<string name="details.song">Song</string>
 	<string name="details.position">Position</string>
@@ -811,4 +808,14 @@
     <string name="podcast_invalid">Enter an HTTP or HTTPS feed URL.</string>
     <string name="playlist_edit">Edit playlist</string>
     <string name="playlist_public">Share with other users</string>
+    <string name="about_credits">Pavel Rojtberg and contributors</string>
+    <string name="about_support">Support</string>
+    <string name="about_storage">Storage</string>
+    <string name="about_limit">Cache limit</string>
+    <string name="about_diagnostics">Diagnostics</string>
+    <string name="about_storage_error">Couldn’t load storage details</string>
+    <string name="about_copied">Email address copied</string>
+    <string name="about_gathering">Collecting logs…</string>
+    <string name="about_log_error">Couldn’t collect logs</string>
+    <string name="about_contact_label">Email support</string>
 </resources>

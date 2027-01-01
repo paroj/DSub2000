@@ -48,7 +48,6 @@
 	<string name="main.welcome_title">Üdvözlet!</string>
 	<string name="main.welcome_text">Üdvözli a DSub2000! Az alkalmazás jelenleg egy Subsonic demo kiszolgálóhoz van beállítva. Miután konfigurálta saját kiszolgálóját 
 	(elérhető: <b>subsonic.org</b>), húzza balról jobbra az oldalsávot, lépjen be a <b>Beállítások</b> menüpontba és adja meg a kapcsolódási adatokat!</string>
-	<string name="main.about_title">DSub2000 információk</string>
 	<string name="main.faq_title">GYIK</string>
 	<string name="main.faq_text">
 	<![CDATA[
@@ -97,7 +96,7 @@
 	<string name="menu.exit">Kilépés</string>
 	<string name="menu.settings">Beállítások</string>
 	<string name="menu.help">Súgó</string>
-	<string name="menu.about">Névjegy</string>
+	<string name="menu.about">Névjegy és súgó</string>
 	<string name="menu.add_playlist">Hozzáadás lejátszási listához</string>
 	<string name="menu.remove_playlist">Eltávolítás a lejátszási listából</string>
 	<string name="menu.deleted_playlist">\"%s\" lejátszási lista törölve</string>
@@ -666,9 +665,7 @@
 	<string name="details.title">Cím</string>
 	<string name="details.url">URL</string>
 	<string name="details.error">Hibaüzenet</string>
-	<string name="details.author">Szerző</string>
 	<string name="details.email">Email</string>
-	<string name="details.version">Verzió</string>
 	<string name="details.files_cached">Gyorsítótárazott fájlok</string>
 	<string name="details.files_permanent">Megőrzött fájlok</string>
 	<string name="details.used_space">Felhasznált tárhely</string>
@@ -803,4 +800,14 @@
     <string name="podcast_invalid">Adj meg HTTP vagy HTTPS csatornacímet.</string>
     <string name="playlist_edit">Lista szerkesztése</string>
     <string name="playlist_public">Megosztás más felhasználókkal</string>
+    <string name="about_credits">Pavel Rojtberg és a közreműködők</string>
+    <string name="about_support">Támogatás</string>
+    <string name="about_storage">Tárhely</string>
+    <string name="about_limit">Gyorsítótár korlátja</string>
+    <string name="about_diagnostics">Diagnosztika</string>
+    <string name="about_storage_error">Nem sikerült betölteni a tárhelyadatokat</string>
+    <string name="about_copied">E-mail-cím másolva</string>
+    <string name="about_gathering">Naplók gyűjtése…</string>
+    <string name="about_log_error">Nem sikerült összegyűjteni a naplókat</string>
+    <string name="about_contact_label">E-mail az ügyfélszolgálatnak</string>
 </resources>

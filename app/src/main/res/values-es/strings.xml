@@ -39,7 +39,6 @@
 
     <string name="main.welcome_title">Bienvenido!</string>
     <string name="main.welcome_text">Bienvenido a DSub2000! Ahora la aplicación está configurada para usar el servidor de demostración de Subsonic. Cuando configures tu servidor personal (disponible en <b>subsonic.org</b>), accede a <b>Preferencias</b> y cambia la configuración para conectarte.</string>
-	<string name="main.about_title">Acerca de DSub2000</string>
 	<string name="main.shuffle">Reproducción aleatoria</string>
     <string name="main.offline">Modo Offline</string>
 	<string name="main.online">Modo Online</string>
@@ -75,7 +74,7 @@
     <string name="menu.exit">Salir</string>
     <string name="menu.settings">Preferencias</string>
     <string name="menu.help">Ayuda</string>
-	<string name="menu.about">Acerca de</string>
+	<string name="menu.about">Acerca de y ayuda</string>
 	<string name="menu.add_playlist">Añadir a lista de reproducción</string>
 	<string name="menu.remove_playlist">Borrar de lista de reproducción</string>
 	<string name="menu.deleted_playlist">Lista de reproducción %s eliminada</string>
@@ -664,9 +663,7 @@
     <string name="details.title">Título</string>
     <string name="details.url">URL</string>
     <string name="details.error">Mensaje de error</string>
-    <string name="details.author">Autor</string>
     <string name="details.email">Correo electrónico</string>
-    <string name="details.version">Versión</string>
     <string name="details.files_cached">Archivos en caché</string>
     <string name="details.files_permanent">Guardados sin conexión</string>
     <string name="details.used_space">Espacio usado</string>
@@ -797,4 +794,14 @@
     <string name="podcast_invalid">Introduce una URL de canal HTTP o HTTPS.</string>
     <string name="playlist_edit">Editar lista</string>
     <string name="playlist_public">Compartir con otros usuarios</string>
+    <string name="about_credits">Pavel Rojtberg y colaboradores</string>
+    <string name="about_support">Ayuda</string>
+    <string name="about_storage">Almacenamiento</string>
+    <string name="about_limit">Límite de caché</string>
+    <string name="about_diagnostics">Diagnóstico</string>
+    <string name="about_storage_error">No se pudo consultar el almacenamiento</string>
+    <string name="about_copied">Dirección de correo copiada</string>
+    <string name="about_gathering">Recopilando registros…</string>
+    <string name="about_log_error">No se pudieron recopilar los registros</string>
+    <string name="about_contact_label">Contactar por correo</string>
 </resources>

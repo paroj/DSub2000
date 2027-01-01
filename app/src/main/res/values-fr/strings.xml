@@ -39,7 +39,6 @@
 
     <string name="main.welcome_title">Bienvenue !</string>
     <string name="main.welcome_text">Bienvenue dans DSub2000 ! L\'application est actuellement configurée pour se connecter au serveur de démo Subsonic (<b>demo.subsonic.org</b>). Vous pouvez configurer votre propre serveur dans les paramètres. Choisir <b>Paramètres</b> et mettre à jour la configuration pour vous y connecter.</string>
-    	<string name="main.about_title">À propos de DSub2000</string>
 	<string name="main.faq_title">FAQ</string>
 	<string name="main.faq_text">
 	<![CDATA[
@@ -78,7 +77,7 @@
     
     <string name="menu.settings">Paramètres</string>
     <string name="menu.help">Aide</string>
-	<string name="menu.about">À propos</string>
+	<string name="menu.about">À propos et aide</string>
 	<string name="menu.add_playlist">Ajouter à la playlist</string>
 	<string name="menu.remove_playlist">Supprimer de la playlist</string>
 	<string name="menu.deleted_playlist">Playlist %s supprimée</string>
@@ -664,9 +663,7 @@
     <string name="details.title">Titre</string>
     <string name="details.url">URL</string>
     <string name="details.error">Message d’erreur</string>
-    <string name="details.author">Auteur</string>
     <string name="details.email">E-mail</string>
-    <string name="details.version">Version</string>
     <string name="details.files_cached">Fichiers en cache</string>
     <string name="details.files_permanent">Conservés hors ligne</string>
     <string name="details.used_space">Espace utilisé</string>
@@ -797,4 +794,14 @@
     <string name="podcast_invalid">Saisissez une adresse HTTP ou HTTPS pour le flux.</string>
     <string name="playlist_edit">Modifier la liste</string>
     <string name="playlist_public">Partager avec les autres utilisateurs</string>
+    <string name="about_credits">Pavel Rojtberg et les contributeurs</string>
+    <string name="about_support">Assistance</string>
+    <string name="about_storage">Stockage</string>
+    <string name="about_limit">Limite du cache</string>
+    <string name="about_diagnostics">Diagnostic</string>
+    <string name="about_storage_error">Impossible de charger les données de stockage</string>
+    <string name="about_copied">Adresse e-mail copiée</string>
+    <string name="about_gathering">Collecte des journaux…</string>
+    <string name="about_log_error">Impossible de collecter les journaux</string>
+    <string name="about_contact_label">Contacter par e-mail</string>
 </resources>
