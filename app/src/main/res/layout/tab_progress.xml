@@ -35,6 +35,7 @@
 		<TextView
 			android:id="@+id/tab_progress_message"
 			android:text="@string/progress.wait"
+			android:accessibilityLiveRegion="polite"
 			android:layout_width="wrap_content"
 			android:layout_height="wrap_content"
 			android:layout_gravity="center_horizontal"
@@ -42,7 +43,7 @@
 			android:paddingStart="24dp"
 			android:paddingEnd="24dp"
 			android:textAppearance="?attr/textAppearanceTitleMedium"
-			android:textColor="?android:textColorPrimary"/>
+			android:textColor="?attr/colorOnSurface"/>
 
 		<Button
 			android:id="@+id/empty_action"

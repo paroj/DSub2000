@@ -10,14 +10,16 @@
 	<com.google.android.material.progressindicator.CircularProgressIndicator
 		android:layout_width="wrap_content"
 		android:layout_height="wrap_content"
-		android:indeterminate="true"/>
+		android:indeterminate="true"
+		app:indicatorSize="48dp"/>
 
 	<TextView
 		android:id="@+id/loading_message"
 		android:layout_width="0dp"
 		android:layout_height="wrap_content"
 		android:layout_weight="1"
-		android:layout_marginLeft="16dp"
+		android:layout_marginStart="16dp"
+		android:accessibilityLiveRegion="polite"
 		android:text="@string/progress.wait"
 		android:textAppearance="?attr/textAppearanceBodyMedium"
 		android:textColor="?attr/colorOnSurfaceVariant"/>
