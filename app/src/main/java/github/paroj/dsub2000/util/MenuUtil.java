@@ -18,6 +18,7 @@ package github.paroj.dsub2000.util;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.view.Menu;
+import android.view.MenuItem;
 
 import github.paroj.dsub2000.R;
 import github.paroj.dsub2000.domain.ServerInfo;
@@ -28,6 +29,20 @@ import github.paroj.dsub2000.view.SongView;
 import github.paroj.dsub2000.view.UpdateView;
 
 public final class MenuUtil {
+
+	public static boolean updateDownloadActions(Menu menu, SongView song) {
+		boolean changed = setVisible(menu, R.id.menu_download, song == null || !song.isWorkDone());
+		changed |= setVisible(menu, R.id.menu_cache, song == null || !song.isSaved());
+		changed |= setVisible(menu, R.id.menu_delete, song == null || song.isWorkDone());
+		return changed;
+	}
+
+	private static boolean setVisible(Menu menu, int id, boolean visible) {
+		MenuItem item = menu.findItem(id);
+		if (item == null || item.isVisible() == visible) return false;
+		item.setVisible(visible);
+		return true;
+	}
 
 	public static void hideMenuItems(Context context, Menu menu, UpdateView updateView) {
 		if(!ServerInfo.checkServerVersion(context, "1.8")) {
@@ -54,13 +69,13 @@ public final class MenuUtil {
 		if(!prefs.getBoolean(Constants.PREFERENCES_KEY_MENU_PLAY_LAST, true)) {
 			menu.setGroupVisible(R.id.hide_play_last, false);
 		}
-		if(!prefs.getBoolean(Constants.PREFERENCES_KEY_MENU_DOWNLOAD, false)) {
+		if(!prefs.getBoolean(Constants.PREFERENCES_KEY_MENU_DOWNLOAD, true)) {
 			menu.setGroupVisible(R.id.hide_download, false);
 		}
-		if(!prefs.getBoolean(Constants.PREFERENCES_KEY_MENU_PIN, false)) {
+		if(!prefs.getBoolean(Constants.PREFERENCES_KEY_MENU_PIN, true)) {
 			menu.setGroupVisible(R.id.hide_pin, false);
 		}
-		if(!prefs.getBoolean(Constants.PREFERENCES_KEY_MENU_DELETE, false)) {
+		if(!prefs.getBoolean(Constants.PREFERENCES_KEY_MENU_DELETE, true)) {
 			menu.setGroupVisible(R.id.hide_delete, false);
 		}
 		if(!prefs.getBoolean(Constants.PREFERENCES_KEY_MENU_STAR, true)) {
@@ -76,21 +91,10 @@ public final class MenuUtil {
 		if(!Util.isOffline(context)) {
 			// If we are looking at a standard song view, use the state cached by the background refresh
 			// instead of stat-ing the files here on the UI thread
-			if(updateView instanceof SongView) {
-				SongView songView = (SongView) updateView;
-
-				if(songView.isWorkDone()) {
-					// Remove permanent cache menu if already perma cached
-					if(songView.isSaved()) {
-						menu.setGroupVisible(R.id.hide_pin, false);
-					}
-
-					// Remove cache option no matter what if already downloaded
-					menu.setGroupVisible(R.id.hide_download, false);
-				} else {
-					// Remove delete option if nothing to delete
-					menu.setGroupVisible(R.id.hide_delete, false);
-				}
+			if (updateView instanceof SongView song) {
+				if (song.isWorkDone()) menu.setGroupVisible(R.id.hide_download, false);
+				else menu.setGroupVisible(R.id.hide_delete, false);
+				if (song.isSaved()) menu.setGroupVisible(R.id.hide_pin, false);
 			}
 			// Apply similar logic to album views, using the directory state
 			// cached by the background refresh instead of stat-ing here

@@ -416,7 +416,7 @@
 	<string name="settings.menu_options.play_shuffled_summary">Visa slumpat i menyer</string>
 	<string name="settings.menu_options.play_next_summary">Visa spela nästa i menyer</string>
 	<string name="settings.menu_options.play_last_summary">Visa ”Lägg till i kön” i menyer</string>
-	<string name="settings.menu_options.download_summary">Visa ladda ner i menyer</string>
+	<string name="settings.menu_options.download_summary">Visa ”Cache” i menyer</string>
 	<string name="settings.menu_options.pin_summary">Visa ”Spara offline” i menyer</string>
 	<string name="settings.menu_options.delete_summary">Visa ”Ta bort från enheten” i menyer</string>
 	<string name="settings.menu_options.star_summary">Visa favorit i menyer</string>

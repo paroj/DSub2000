@@ -439,7 +439,7 @@
 	<string name="settings.menu_options.play_shuffled_summary">Mostrar \"Reproduzir aleatoriamente\" nos menus</string>
 	<string name="settings.menu_options.play_next_summary">Mostrar \"Reproduzir a seguir\" nos menus</string>
 	<string name="settings.menu_options.play_last_summary">Mostrar «Adicionar à fila» nos menus</string>
-	<string name="settings.menu_options.download_summary">Mostrar \"Cache\" nos menus</string>
+	<string name="settings.menu_options.download_summary">Mostrar «Cache» nos menus</string>
 	<string name="settings.menu_options.pin_summary">Mostrar «Guardar offline» nos menus</string>
 	<string name="settings.menu_options.delete_summary">Mostrar «Remover do dispositivo» nos menus</string>
 	<string name="settings.menu_options.star_summary">Mostrar \"Marcar/Remover estrela\" nos menus</string>

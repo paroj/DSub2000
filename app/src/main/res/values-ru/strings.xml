@@ -9,7 +9,7 @@
 	<string name="common.play_shuffled">Случайное воспроизведение</string>
     <string name="common.play_next">Воспроизвести следующим</string>
     <string name="common.play_last">Добавить в очередь</string>
-	<string name="common.download">Скачать</string>
+	<string name="common.download">Скачать в кеш</string>
     <string name="common.pin">Сохранить офлайн</string>
     <string name="common.delete">Удалить</string>
 	<string name="common.star">Добавить в избранное</string>
@@ -393,7 +393,7 @@
     <string name="settings.keep_played_count_three">Оставлять 3 последних трека</string>
     <string name="settings.menu_options.play_now_summary">Показывать «Воспроизвести сейчас» в меню</string>
     <string name="settings.menu_options.play_shuffled_summary">Показывать «Перемешать» в меню</string>
-    <string name="settings.menu_options.download_summary">Показывать «Скачать» в меню</string>
+    <string name="settings.menu_options.download_summary">Показывать пункт «Скачать в кеш»</string>
     <string name="settings.menu_options.delete_summary">Показывать пункт «Удалить с устройства»</string>
     <string name="settings.disable_exit_prompt">Не спрашивать при выходе</string>
     <string name="settings.disable_exit_prompt_summary">Сразу выходить из приложения при нажатии «Назад» на главном экране</string>

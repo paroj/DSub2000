@@ -619,7 +619,7 @@
     <string name="settings.keep_played_count_three">Garder les 3 derniers titres écoutés</string>
     <string name="settings.menu_options.play_now_summary">Afficher « Lire maintenant » dans les menus</string>
     <string name="settings.menu_options.play_shuffled_summary">Afficher « Lecture aléatoire » dans les menus</string>
-    <string name="settings.menu_options.download_summary">Afficher « Télécharger » dans les menus</string>
+    <string name="settings.menu_options.download_summary">Afficher « Mettre en cache » dans les menus</string>
     <string name="settings.menu_options.delete_summary">Afficher « Retirer de l’appareil » dans les menus</string>
     <string name="settings.disable_exit_prompt">Quitter sans confirmation</string>
     <string name="settings.disable_exit_prompt_summary">Quitter immédiatement avec le bouton Retour sur l’écran d’accueil</string>

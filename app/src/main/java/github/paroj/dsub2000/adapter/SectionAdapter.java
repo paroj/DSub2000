@@ -43,6 +43,7 @@ import github.paroj.dsub2000.util.MenuUtil;
 import github.paroj.dsub2000.util.TouchDelegateUtil;
 import github.paroj.dsub2000.util.Util;
 import github.paroj.dsub2000.view.BasicHeaderView;
+import github.paroj.dsub2000.view.SongView;
 import github.paroj.dsub2000.view.UpdateView;
 import github.paroj.dsub2000.view.UpdateView.UpdateViewHolder;
 
@@ -122,7 +123,7 @@ public abstract class SectionAdapter<T> extends RecyclerView.Adapter<UpdateViewH
 								if (selected.isEmpty()) {
 									currentActionMode.finish();
 								} else {
-									currentActionMode.setTitle(context.getResources().getString(R.string.select_album_n_selected, selected.size()));
+									currentActionMode.invalidate();
 								}
 							}
 						} else if (onItemClickedListener != null) {
@@ -425,7 +426,6 @@ public abstract class SectionAdapter<T> extends RecyclerView.Adapter<UpdateViewH
 					onCreateActionModeMenu(menu, mode.getMenuInflater());
 					MenuUtil.hideMenuItems(context, menu, updateView);
 
-					mode.setTitle(context.getResources().getString(R.string.select_album_n_selected, selected.size()));
 					if (Util.getPreferences(context).getBoolean(Constants.PREFERENCES_KEY_COLOR_ACTION_BAR, true)) {
 						TypedValue typedValue = new TypedValue();
 						Resources.Theme theme = context.getTheme();
@@ -444,7 +444,17 @@ public abstract class SectionAdapter<T> extends RecyclerView.Adapter<UpdateViewH
 
 				@Override
 				public boolean onPrepareActionMode(ActionMode mode, Menu menu) {
-					return false;
+					mode.setTitle(context.getString(R.string.select_album_n_selected, selected.size()));
+					if (Util.isOffline(context)) return false;
+
+					// A mixed selection can need all three actions. Only narrow the menu
+					// when the sole selected row still represents the selected track.
+					SongView song = null;
+					if (selected.size() == 1 && selectedViews.size() == 1 && selectedViews.get(0) instanceof SongView row) {
+						if (row.getDownloadFile() != null && (selected.contains(row.getDownloadFile())
+								|| selected.contains(row.getDownloadFile().getSong()))) song = row;
+					}
+					return MenuUtil.updateDownloadActions(menu, song);
 				}
 
 				@Override

@@ -462,7 +462,7 @@
 	<string name="settings.menu_options.play_shuffled_summary">Show Shuffled in menus</string>
 	<string name="settings.menu_options.play_next_summary">Show Play Next in menus</string>
 	<string name="settings.menu_options.play_last_summary">Show Add to queue in menus</string>
-	<string name="settings.menu_options.download_summary">Show Download in menus</string>
+	<string name="settings.menu_options.download_summary">Show Cache in menus</string>
 	<string name="settings.menu_options.pin_summary">Show Keep offline in menus</string>
 	<string name="settings.menu_options.delete_summary">Show Remove from device in menus</string>
 	<string name="settings.menu_options.star_summary">Show Star in menus</string>
