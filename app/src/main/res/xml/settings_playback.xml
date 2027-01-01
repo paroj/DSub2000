@@ -4,7 +4,7 @@
 	android:title="@string/settings.playback_title">
 
 	<PreferenceCategory
-		android:title="@string/settings.playback_title">
+		android:title="@string/player_queue">
 
 		<github.paroj.dsub2000.view.MaterialSwitchPreference
 			android:title="@string/keep_local_queue"
@@ -28,6 +28,16 @@
 			android:entries="@array/keepPlayedCountNames"/>
 
 		<ListPreference
+			android:title="@string/settings.song_press_action"
+			android:key="songPressAction"
+			android:defaultValue="all"
+			android:entryValues="@array/songPressActionValues"
+			android:entries="@array/songPressActionNames"/>
+
+	</PreferenceCategory>
+
+	<PreferenceCategory android:title="@string/settings_interruptions">
+		<ListPreference
 			android:title="@string/settings.temp_loss_title"
 			android:summary="@string/settings.temp_loss_summary"
 			android:key="tempLoss"
@@ -48,18 +58,15 @@
 			android:key="persistentNotification"
 			android:defaultValue="true"/>
 
-		<ListPreference
-			android:title="@string/settings.song_press_action"
-			android:key="songPressAction"
-			android:defaultValue="all"
-			android:entryValues="@array/songPressActionValues"
-			android:entries="@array/songPressActionNames"/>
+	</PreferenceCategory>
 
+	<PreferenceCategory android:title="@string/button_bar.now_playing">
         <github.paroj.dsub2000.view.SeekBarPreference
             android:title="@string/settings.rewind_interval"
             android:key="rewindInterval"
             android:defaultValue="10"
             android:dialogLayout="@layout/seekbar_preference"
+            myns:display="@string/interval_seconds"
             myns:max="60"/>
 
         <github.paroj.dsub2000.view.SeekBarPreference
@@ -67,6 +74,7 @@
             android:key="fastforwardInterval"
             android:defaultValue="30"
             android:dialogLayout="@layout/seekbar_preference"
+            myns:display="@string/interval_seconds"
             myns:max="60"/>
 
         <github.paroj.dsub2000.view.MaterialSwitchPreference

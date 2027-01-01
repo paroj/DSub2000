@@ -15,9 +15,8 @@
 
 package github.paroj.dsub2000.fragments;
 
-import android.content.DialogInterface;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import android.os.Bundle;
-import android.os.Handler;
 import androidx.recyclerview.widget.ItemTouchHelper;
 import android.view.LayoutInflater;
 import android.view.Menu;
@@ -28,9 +27,6 @@ import android.view.ViewGroup;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.TimeUnit;
 
 import github.paroj.dsub2000.R;
 import github.paroj.dsub2000.adapter.SectionAdapter;
@@ -47,7 +43,13 @@ import github.paroj.dsub2000.view.UpdateView;
 
 public class DownloadFragment extends SelectRecyclerFragment<DownloadFile> implements SectionAdapter.OnItemClickedListener<DownloadFile> {
 	private long currentRevision;
-	private ScheduledExecutorService executorService;
+	private final Runnable updateDownloads = new Runnable() {
+		@Override
+		public void run() {
+			update();
+			rootView.postDelayed(this, 1000);
+		}
+	};
 
 	public DownloadFragment() {
 		serialize = false;
@@ -68,27 +70,37 @@ public class DownloadFragment extends SelectRecyclerFragment<DownloadFile> imple
 	public void onStart() {
 		super.onStart();
 
-		final Handler handler = new Handler();
-		Runnable runnable = new Runnable() {
-			@Override
-			public void run() {
-				handler.post(new Runnable() {
-					@Override
-					public void run() {
-						update();
-					}
-				});
-			}
-		};
-
-		executorService = Executors.newSingleThreadScheduledExecutor();
-		executorService.scheduleWithFixedDelay(runnable, 0L, 1000L, TimeUnit.MILLISECONDS);
+		rootView.post(updateDownloads);
 	}
 
 	@Override
 	public void onStop() {
+		rootView.removeCallbacks(updateDownloads);
 		super.onStop();
-		executorService.shutdown();
+	}
+
+	@Override
+	public void setEmpty(boolean empty) {
+		if (empty) {
+			showEmpty(R.drawable.ic_menu_download, R.string.downloads_empty,
+					R.string.browse_library, v -> context.browseLibrary());
+		} else {
+			super.setEmpty(false);
+		}
+		context.supportInvalidateOptionsMenu();
+	}
+
+	@Override
+	public void onCreateOptionsMenu(Menu menu, MenuInflater inflater) {
+		super.onCreateOptionsMenu(menu, inflater);
+		MenuItem clear = menu.findItem(R.id.menu_remove_all);
+		if (clear != null) clear.setVisible(objects != null && !objects.isEmpty());
+	}
+
+	@Override
+	public void onFinishRefresh() {
+		super.onFinishRefresh();
+		context.supportInvalidateOptionsMenu();
 	}
 
 	@Override
@@ -147,42 +159,50 @@ public class DownloadFragment extends SelectRecyclerFragment<DownloadFile> imple
 			return true;
 		}
 
-		switch (menuItem.getItemId()) {
-			case R.id.menu_remove_all:
-				Util.confirmDialog(context, R.string.download_menu_remove_all, "", new DialogInterface.OnClickListener() {
-					@Override
-					public void onClick(DialogInterface dialog, int which) {
-						new SilentBackgroundTask<Void>(context) {
-							@Override
-							protected Void doInBackground() throws Throwable {
-								getDownloadService().clearBackground();
-								return null;
-							}
+		if (menuItem.getItemId() != R.id.menu_remove_all) return false;
+		new MaterialAlertDialogBuilder(context)
+				.setTitle(R.string.downloads_cancel)
+				.setNegativeButton(R.string.common_cancel, null)
+				.setPositiveButton(R.string.download_menu_remove_all, (dialog, which) -> cancelDownloads())
+				.show();
+		return true;
+	}
 
-							@Override
-							protected void done(Void result) {
-								update();
-							}
-						}.execute();
-					}
-				});
-				return true;
-		}
+	private void cancelDownloads() {
+		DownloadService service = getDownloadService();
+		if (service == null) return;
+		new SilentBackgroundTask<Void>(context) {
+			@Override
+			protected Void doInBackground() throws Throwable {
+				service.clearBackground();
+				return null;
+			}
 
-		return false;
+			@Override
+			protected void done(Void result) {
+				if (isAdded() && getView() != null) update();
+			}
+		}.execute();
 	}
 
 	private void update() {
 		DownloadService downloadService = getDownloadService();
-		if (downloadService == null || objects == null || adapter == null) {
+		if (downloadService == null || objects == null) {
 			return;
 		}
 
 		if (currentRevision != downloadService.getDownloadListUpdateRevision()) {
+			// A list that was initially empty has no adapter yet.
+			if (objects.isEmpty()) {
+				currentRevision = downloadService.getDownloadListUpdateRevision();
+				if (!downloadService.getBackgroundDownloads().isEmpty()) refresh(false);
+				return;
+			}
 			List<DownloadFile> downloadFileList = downloadService.getBackgroundDownloads();
 			objects.clear();
 			objects.addAll(downloadFileList);
 			adapter.notifyDataSetChanged();
+			if (objects.isEmpty()) setEmpty(true);
 
 			currentRevision = downloadService.getDownloadListUpdateRevision();
 		}

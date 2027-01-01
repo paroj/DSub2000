@@ -196,7 +196,8 @@ public class SettingsFragment extends PreferenceCompatFragment implements Shared
 
 		update();
 
-		if (Constants.PREFERENCES_KEY_HIDE_MEDIA.equals(key)) {
+		if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R && Constants.PREFERENCES_KEY_HIDE_MEDIA.equals(key)
+				&& findPreference(key) != null) {
 			setHideMedia(sharedPreferences.getBoolean(key, false));
 		}
 		else if (Constants.PREFERENCES_KEY_CACHE_LOCATION.equals(key)) {
