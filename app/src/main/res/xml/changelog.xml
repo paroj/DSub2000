@@ -1,5 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <changelog>
+	<release version="5.9.0" versioncode="225" releasedate="01/01/2027">
+		<change>Home, the library and Now Playing adapt to different screen sizes and orientations</change>
+		<change>Play or shuffle an album from its details and tap the cover in Now Playing for track actions</change>
+		<change>Edit your search and filter results by artist, album or song</change>
+		<change>Connect to your server or explore the demo on first launch. Test your connection before saving a server</change>
+		<change>Permanent Cache is now Keep offline. New icons distinguish cached songs, songs kept offline and synced playlists</change>
+		<change>See what Remove from device will delete before confirming. Your server library stays unchanged</change>
+		<change>Adjust playback speed with a slider or presets</change>
+		<change>Choose Always keep this device’s queue in Playback settings to skip the restore prompt</change>
+		<change>Find storage usage, support and diagnostics together in About &amp; Help</change>
+		<change>Support DSub with an optional one-time donation in the Google Play version</change>
+		<change>Improve translations, screen reader labels and artist credits in Android playback controls</change>
+		<change>Fix songs losing their Keep offline status when cached again or when playlist sync is turned off</change>
+		<change>Preserve playlist edits, podcast feed drafts and Song Details when rotating the screen</change>
+		<change>Fix the sleep timer slider showing the wrong duration when reopened</change>
+	</release>
 	<release version="5.8.3" versioncode="224" releasedate="24/12/2026">
 		<change>Match the USB output sample rate to the source stream when supported, and show the active output rate in About</change>
 		<change>Keep downloads independent of playback and resume interrupted downloads after service restarts</change>
