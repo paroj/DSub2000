@@ -795,4 +795,11 @@
     <string name="song_bookmarked">Bookmarked</string>
     <string name="song_played">Played</string>
     <string name="notification_artist_album" translatable="false">%1$s · %2$s</string>
+    <string name="downloads_empty">No downloads in progress</string>
+    <string name="downloads_cancel">Cancel all pending downloads?</string>
+    <string name="cache_clear_scope">Removes downloaded music and cached artwork from this device.</string>
+    <string name="settings_interruptions">Audio and interruptions</string>
+    <string name="interval_seconds" translatable="false">%.0f s</string>
+    <string name="equalizer_master">Master gain</string>
+    <string name="equalizer_level_db" translatable="false">%+.1f dB</string>
 </resources>
