@@ -374,27 +374,17 @@ public class SettingsFragment extends PreferenceCompatFragment implements Shared
 		}
 
 		if(serversCategory != null) {
-			addServerPreference.setOnPreferenceClickListener(new Preference.OnPreferenceClickListener() {
-				@Override
-				public boolean onPreferenceClick(Preference preference) {
-					serverCount++;
-					int instance = serverCount;
-					serversCategory.addPreference(addServer(serverCount));
-
-					SharedPreferences.Editor editor = settings.edit();
-					editor.putInt(Constants.PREFERENCES_KEY_SERVER_COUNT, serverCount);
-					// Reset set folder ID
-					editor.putString(Constants.PREFERENCES_KEY_MUSIC_FOLDER_ID + instance, null);
-					editor.putString(Constants.PREFERENCES_KEY_SERVER_URL + instance, "http://yourhost");
-					editor.putString(Constants.PREFERENCES_KEY_SERVER_NAME + instance, getResources().getString(R.string.settings_server_unused));
-					editor.commit();
-
-					ServerSettings ss = new ServerSettings(instance);
-					serverSettings.put(String.valueOf(instance), ss);
-					ss.update();
-
-					return true;
-				}
+			getChildFragmentManager().setFragmentResultListener(AddServerDialog.RESULT, this, (key, result) -> {
+				serverCount = result.getInt(Constants.PREFERENCES_KEY_SERVER_INSTANCE);
+				serversCategory.addPreference(addServer(serverCount));
+				ServerSettings server = new ServerSettings(serverCount);
+				serverSettings.put(String.valueOf(serverCount), server);
+				server.update();
+				scheduleBackup();
+			});
+			addServerPreference.setOnPreferenceClickListener(preference -> {
+				new AddServerDialog().show(getChildFragmentManager(), AddServerDialog.RESULT);
+				return true;
 			});
 
 			serversCategory.setOrderingAsAdded(false);
