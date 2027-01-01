@@ -259,7 +259,7 @@ public class SubsonicActivity extends AppCompatActivity implements OnItemSelecte
 				if(drawerToggle != null && isDrawerToggleActive() && drawerToggle.onOptionsItemSelected(item)) {
 					return true;
 				} else if(item.getItemId() == android.R.id.home) {
-					onBackPressed();
+					getOnBackPressedDispatcher().onBackPressed();
 					return true;
 				}
 

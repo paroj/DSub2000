@@ -18,22 +18,24 @@
  */
 package github.paroj.dsub2000.activity;
 
-import android.os.Build;
 import android.os.Bundle;
-import android.window.OnBackInvokedCallback;
-import android.window.OnBackInvokedDispatcher;
 
+import androidx.activity.OnBackPressedCallback;
 
+import github.paroj.dsub2000.fragments.SubsonicFragment;
 import github.paroj.dsub2000.R;
 import github.paroj.dsub2000.fragments.PreferenceCompatFragment;
 import github.paroj.dsub2000.fragments.SettingsFragment;
 import github.paroj.dsub2000.util.Constants;
-import github.paroj.dsub2000.util.Util;
 
 public class SettingsActivity extends SubsonicActivity {
-	private static final String TAG = SettingsActivity.class.getSimpleName();
-	private PreferenceCompatFragment fragment;
-    private OnBackInvokedCallback backCallback;
+	// Leave system back-to-home and cross-activity gestures to Android at the root.
+	private final OnBackPressedCallback settingsBack = new OnBackPressedCallback(false) {
+		@Override
+		public void handleOnBackPressed() {
+			removeCurrent();
+		}
+	};
 
 	@Override
 	public void onCreate(Bundle savedInstanceState) {
@@ -42,7 +44,7 @@ public class SettingsActivity extends SubsonicActivity {
 		setContentView(R.layout.settings_activity);
 
 		if (savedInstanceState == null) {
-			fragment = new SettingsFragment();
+			PreferenceCompatFragment fragment = new SettingsFragment();
 			Bundle args = new Bundle();
 			args.putInt(Constants.INTENT_EXTRA_FRAGMENT_TYPE, R.xml.settings);
 
@@ -56,34 +58,24 @@ public class SettingsActivity extends SubsonicActivity {
 
 		setUpMainToolbar();
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            backCallback = new OnBackInvokedCallback() {
-                @Override
-                public void onBackInvoked() {
-                    onBackPressed();
-                }
-            };
-            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
-                    OnBackInvokedDispatcher.PRIORITY_DEFAULT,
-                    backCallback
-            );
-        }
+		getOnBackPressedDispatcher().addCallback(this, settingsBack);
 	}
 
-    @Override
-    public void onBackPressed() {
-        if (!backStack.isEmpty()) {
-            removeCurrent();
-            return;
-        }
-        super.onBackPressed();
-    }
+	@Override
+	public void onRestoreInstanceState(Bundle state) {
+		super.onRestoreInstanceState(state);
+		settingsBack.setEnabled(!backStack.isEmpty());
+	}
 
-    @Override
-    protected void onDestroy() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && backCallback != null) {
-            getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(backCallback);
-        }
-        super.onDestroy();
-    }
+	@Override
+	public void replaceFragment(SubsonicFragment fragment, int tag, boolean replaceCurrent) {
+		super.replaceFragment(fragment, tag, replaceCurrent);
+		settingsBack.setEnabled(!backStack.isEmpty());
+	}
+
+	@Override
+	public void removeCurrent() {
+		super.removeCurrent();
+		settingsBack.setEnabled(!backStack.isEmpty());
+	}
 }
