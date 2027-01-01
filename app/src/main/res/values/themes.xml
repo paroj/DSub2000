@@ -53,7 +53,7 @@
 		<item name="star">@drawable/ic_toggle_star</item>
 		<item name="download">@drawable/actionbar_download</item>
 		<item name="playback_speed">@drawable/ic_action_playback_speed</item>
-		<item name="drawerHome">@drawable/main_offline</item>
+		<item name="drawerHome">@drawable/ic_home</item>
 		<item name="drawerLibrary">@drawable/ic_menu_library</item>
 		<item name="drawerPlaylists">@drawable/ic_menu_playlist</item>
 		<item name="drawerPodcasts">@drawable/ic_menu_podcast</item>
@@ -154,7 +154,7 @@
 		<item name="star">@drawable/ic_toggle_star</item>
 		<item name="download">@drawable/actionbar_download</item>
 		<item name="playback_speed">@drawable/ic_action_playback_speed</item>
-		<item name="drawerHome">@drawable/main_offline</item>
+		<item name="drawerHome">@drawable/ic_home</item>
 		<item name="drawerLibrary">@drawable/ic_menu_library</item>
 		<item name="drawerPlaylists">@drawable/ic_menu_playlist</item>
 		<item name="drawerPodcasts">@drawable/ic_menu_podcast</item>

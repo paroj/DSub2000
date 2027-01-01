@@ -100,6 +100,8 @@ import github.paroj.dsub2000.util.Util;
 import github.paroj.dsub2000.view.UpdateView;
 import github.paroj.dsub2000.util.UserUtil;
 
+import github.paroj.dsub2000.fragments.AddServerDialog;
+
 import static android.Manifest.*;
 
 public class SubsonicActivity extends AppCompatActivity implements OnItemSelectedListener {
@@ -219,11 +221,8 @@ public class SubsonicActivity extends AppCompatActivity implements OnItemSelecte
 			ActivityCompat.requestPermissions(this, new String[]{ permission.WRITE_EXTERNAL_STORAGE }, PERMISSIONS_REQUEST_WRITE_EXTERNAL_STORAGE);
 		}
 
-		// On Android 13+ we need the POST_NOTIFICATIONS permission to show notifications.
-		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-				ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-			ActivityCompat.requestPermissions(this, new String[]{ Manifest.permission.POST_NOTIFICATIONS }, PERMISSIONS_REQUEST_POST_NOTIFICATIONS);
-		}
+		getSupportFragmentManager().setFragmentResultListener(AddServerDialog.RESULT, this, (key, result) ->
+				setActiveServer(result.getInt(Constants.PREFERENCES_KEY_SERVER_INSTANCE)));
 
 		SharedPreferences prefs = Util.getPreferences(this);
 		int instance = prefs.getInt(Constants.PREFERENCES_KEY_SERVER_INSTANCE, 1);
@@ -315,6 +314,16 @@ public class SubsonicActivity extends AppCompatActivity implements OnItemSelecte
 	/** Whether the home button of the current action bar belongs to the drawer toggle. */
 	protected boolean isDrawerToggleActive() {
 		return true;
+	}
+
+	protected void requestPlaybackNotifications() {
+		if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || !hasWindowFocus()) return;
+		SharedPreferences prefs = Util.getPreferences(this);
+		if (!prefs.getBoolean("askedPlaybackNotifications", false)
+				&& ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+			prefs.edit().putBoolean("askedPlaybackNotifications", true).apply();
+			ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.POST_NOTIFICATIONS}, PERMISSIONS_REQUEST_POST_NOTIFICATIONS);
+		}
 	}
 
 	protected void createCustomActionBarView() {
@@ -468,8 +477,12 @@ public class SubsonicActivity extends AppCompatActivity implements OnItemSelecte
 							return true;
 					}
 				} else {
-					int activeServer = menuItem.getItemId() - MENU_ITEM_SERVER_BASE;
-					SubsonicActivity.this.setActiveServer(activeServer);
+					if (menuItem.getItemId() == MENU_ITEM_SERVER_BASE) {
+						if (drawer != null) drawer.closeDrawers();
+						new AddServerDialog().show(getSupportFragmentManager(), AddServerDialog.RESULT);
+					} else {
+						SubsonicActivity.this.setActiveServer(menuItem.getItemId() - MENU_ITEM_SERVER_BASE);
+					}
 					populateTabs();
 					return true;
 				}
@@ -892,6 +905,8 @@ public class SubsonicActivity extends AppCompatActivity implements OnItemSelecte
 			}
 		}
 		drawerList.getMenu().setGroupCheckable(MENU_GROUP_SERVER, true, true);
+		drawerList.getMenu().add(Menu.NONE, MENU_ITEM_SERVER_BASE, MENU_ITEM_SERVER_BASE + serverCount + 1,
+				R.string.settings_servers_add).setIcon(R.drawable.ic_action_add);
 		drawerHeaderToggle.setImageResource(R.drawable.main_select_tabs);
 	}
 
@@ -1346,12 +1361,13 @@ public class SubsonicActivity extends AppCompatActivity implements OnItemSelecte
 	public void updateDrawerHeader() {
 		if(Util.isOffline(this)) {
 			drawerServerName.setText(R.string.select_album_offline);
-			drawerUserName.setText("");
+			drawerUserName.setVisibility(View.GONE);
 			drawerUserAvatar.setVisibility(View.GONE);
 			drawerHeader.setClickable(false);
 			drawerHeaderToggle.setVisibility(View.GONE);
 		} else {
 			drawerServerName.setText(Util.getServerName(this));
+			drawerUserName.setVisibility(View.VISIBLE);
 			drawerUserName.setText(UserUtil.getCurrentUsername(this));
 			drawerUserAvatar.setVisibility(View.VISIBLE);
 			getImageLoader().loadAvatar(this, drawerUserAvatar, UserUtil.getCurrentUsername(this));

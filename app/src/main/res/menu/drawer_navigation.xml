@@ -53,10 +53,12 @@
 		android:checkableBehavior="single">
 
 		<item android:id="@+id/drawer_offline"
+			android:icon="@drawable/main_offline"
 			  android:title="@string/button_bar.offline"/>
 
 		<item
 			android:id="@+id/drawer_settings"
+			android:icon="@drawable/ic_menu_settings"
 			android:title="@string/menu.settings"/>
 	</group>
 </menu>
