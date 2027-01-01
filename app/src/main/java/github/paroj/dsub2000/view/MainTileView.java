@@ -1,34 +1,34 @@
 package github.paroj.dsub2000.view;
 
 import android.content.Context;
+import android.graphics.drawable.Drawable;
+import android.view.Gravity;
 import android.view.LayoutInflater;
-import android.widget.ImageView;
+import android.view.View;
 import android.widget.TextView;
+
+import com.google.android.material.color.MaterialColors;
 
 import github.paroj.dsub2000.R;
 
-/**
- * A tile on the overview page: an icon followed by the name of the list it opens.
- * The object is the string resource of that name.
- */
 public class MainTileView extends UpdateView<Integer> {
-	private final ImageView iconView;
-	private final TextView titleView;
-
 	public MainTileView(Context context) {
 		super(context, false);
 		LayoutInflater.from(context).inflate(R.layout.main_tile_item, this, true);
-
-		iconView = findViewById(R.id.item_icon);
-		titleView = findViewById(R.id.basic_count_name);
 	}
 
-	public static void bind(ImageView iconView, TextView titleView, int item) {
-		titleView.setText(item);
-		iconView.setImageResource(getIcon(item));
+	static void bind(View tile, int item) {
+		TextView title = tile.findViewById(R.id.basic_count_name);
+		title.setText(item);
+
+		Drawable icon = tile.getContext().getDrawable(getIcon(item)).mutate();
+		icon.setTint(MaterialColors.getColor(tile, R.attr.colorPrimary));
+		boolean compact = tile.getResources().getConfiguration().screenHeightDp < 540;
+		title.setGravity(compact ? Gravity.CENTER_VERTICAL : Gravity.CENTER);
+		title.setCompoundDrawablesRelativeWithIntrinsicBounds(compact ? icon : null, compact ? null : icon, null, null);
 	}
 
-	public static int getIcon(int item) {
+	private static int getIcon(int item) {
 		if(item == R.string.main_albums_newest || item == R.string.main_songs_newest) {
 			return R.drawable.ic_main_recently_added;
 		} else if(item == R.string.main_albums_recent || item == R.string.main_songs_recent) {
@@ -55,6 +55,6 @@ public class MainTileView extends UpdateView<Integer> {
 
 	@Override
 	protected void setObjectImpl(Integer item) {
-		bind(iconView, titleView, item);
+		bind(this, item);
 	}
 }
