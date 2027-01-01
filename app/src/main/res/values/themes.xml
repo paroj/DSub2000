@@ -96,7 +96,8 @@
 		<item name="drawerTitleStyle">@style/TextAppearance.DSub2000.BarTitle.Inverse</item>
 		<item name="drawerSubtitleStyle">@style/TextAppearance.DSub2000.BarSubtitle.Inverse</item>
 		<item name="windowActionModeOverlay">true</item>
-		<item name="actionModeBackground">?attr/actionbarBackgroundColor</item>
+		<item name="actionModeBackground">?attr/colorPrimaryDark</item>
+		<item name="actionModeStyle">@style/DSub2000.ActionMode</item>
 		<item name="drawerHeaderBackground">@drawable/drawer_header_light</item>
 		<!-- The platform preference framework builds framework AlertDialogs, which use this attr. -->
 		<item name="android:alertDialogTheme">@style/ThemeOverlay.DSub2000.Dialog.Framework.Light</item>
@@ -197,7 +198,8 @@
 		<item name="drawerTitleStyle">@style/TextAppearance.DSub2000.BarTitle</item>
 		<item name="drawerSubtitleStyle">@style/TextAppearance.DSub2000.BarSubtitle</item>
 		<item name="windowActionModeOverlay">true</item>
-		<item name="actionModeBackground">?attr/actionbarBackgroundColor</item>
+		<item name="actionModeBackground">?attr/colorPrimaryDark</item>
+		<item name="actionModeStyle">@style/DSub2000.ActionMode</item>
 		<item name="drawerHeaderBackground">@drawable/drawer_header_dark</item>
 		<item name="android:alertDialogTheme">@style/ThemeOverlay.DSub2000.Dialog.Framework</item>
 		<item name="android:preferenceCategoryStyle">@style/Preference.DSub2000.Category</item>
@@ -274,7 +276,6 @@
 		<item name="radio">@drawable/actionbar_radio</item>
 		<item name="download">@drawable/actionbar_download</item>
 		<item name="actionModeBackground">@color/background_material_light</item>
-		<item name="actionModeStyle">@style/LightActionMode</item>
 		<item name="actionModeCloseButtonStyle">@style/DarkCloseButton</item>
     </style>
 	<style name="Theme.DSub2000.Black.No_Color.Base" parent="Theme.DSub2000.Black.No_Actionbar">
@@ -315,9 +316,12 @@
 	<style name="DarkSpinnerItem" parent="Widget.AppCompat.TextView.SpinnerItem">
 		<item name="android:textColor">?android:attr/textColorPrimaryInverse</item>
 	</style>
-	<style name="LightActionMode" parent="@style/Widget.AppCompat.ActionMode">
-		<item name="titleTextStyle">@style/TextAppearance.DSub2000.BarTitle.Inverse</item>
-		<item name="subtitleTextStyle">@style/TextAppearance.DSub2000.BarSubtitle.Inverse</item>
+	<style name="DSub2000.ActionMode" parent="Widget.AppCompat.ActionMode">
+		<item name="background">?attr/actionModeBackground</item>
+		<item name="titleTextStyle">@style/TextAppearance.DSub2000.Selection</item>
+	</style>
+	<style name="TextAppearance.DSub2000.Selection" parent="TextAppearance.Material3.TitleMedium">
+		<item name="android:textColor">?attr/actionbar_element_color</item>
 	</style>
 	<style name="DarkCloseButton" parent="@style/Widget.AppCompat.ActionButton.CloseMode">
 		<item name="colorControlNormal">@android:color/black</item>
