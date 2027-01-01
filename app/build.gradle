@@ -85,7 +85,6 @@ dependencies {
 	googleImplementation 'com.android.billingclient:billing:9.2.1'
 	implementation 'com.sothree.slidinguppanel:library:3.4.0'
 	implementation 'de.hdodenhof:circleimageview:3.1.0'
-	implementation 'com.shehabic.droppy:Droppy:0.6.0@aar'
 	implementation 'org.eclipse.jetty:jetty-servlet:9.4.14.v20181114'
 	implementation 'org.eclipse.jetty:jetty-client:9.4.14.v20181114'
 	implementation 'javax.servlet:javax.servlet-api:4.0.1'

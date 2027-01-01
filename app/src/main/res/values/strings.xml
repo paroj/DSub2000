@@ -788,4 +788,5 @@
     <string name="keep_local_queue_summary">Skip the prompt to restore a queue from another device.</string>
     <string name="search_all">All</string>
     <string name="search_count">%1$s (%2$d)</string>
+    <string name="player_speed_value" translatable="false">%1$.1f×</string>
 </resources>
