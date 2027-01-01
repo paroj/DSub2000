@@ -1,18 +1,24 @@
-Connect to your Subsonic server and listen to your music wherever you go. Songs
-are cached for playback to save on your mobile bandwidth and to make them
-available when you have no connection at all.
+DSub2000 is an open-source music player for Navidrome, Subsonic and compatible servers. Stream your collection at home, keep your favorite playlists synced for the commute and listen offline when the signal drops.
 
-Subsonic is a cross-platform FOSS media server that's capable of indexing very
-large media collections. The server can transcode if necessary so that the app
-can play files that your device may not normally support.
-
-<h2>Features</h2>
-
+<h2>Listen anywhere</h2>
 <ul>
-<li>Drag and drop songs to rearrange your playlist on the Now Playing tab</li>
-<li>Pause playback when other apps request audio focus (navigation, etc)</li>
-<li>Lockscreen controls</li>
-<li>Gapless Playback</li>
-<li>Highly customizable UI</li>
-<li>User defined Cache Size, Network Timeout, and Buffer Length</li>
+<li>Save mobile data with automatic caching as you listen.</li>
+<li>Set the cache size and choose Keep offline to protect favorite songs and albums from automatic cleanup.</li>
+<li>Choose Keep Synced to download new playlist tracks automatically.</li>
+</ul>
+
+<h2>Get the most out of your music</h2>
+<ul>
+<li>Enjoy live albums and continuous mixes with gapless playback.</li>
+<li>Fine-tune the sound with the equalizer and bass boost.</li>
+<li>Set separate bitrate limits for Wi-Fi and mobile data on servers that support transcoding.</li>
+<li>Compare the format and bitrate of the original track and the cached copy in Song Details.</li>
+</ul>
+
+<h2>Make it yours</h2>
+<ul>
+<li>Drag and drop songs to rearrange the queue in Now Playing.</li>
+<li>Control playback from the lock screen, adjust the speed or set a sleep timer.</li>
+<li>Bookmark a spot in a long recording and pick up where you left off.</li>
+<li>Choose a light, dark or black theme, or follow your phone’s theme.</li>
 </ul>
