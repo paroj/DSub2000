@@ -295,6 +295,8 @@ public abstract class UpdateView<T> extends LinearLayout {
 			}
 
 			ratingBar.setRating(isRated);
+			ratingBar.setContentDescription(isRated == 0 ? null
+					: context.getString(R.string.rating_description, isRated));
 			rating = isRated;
 		}
 
