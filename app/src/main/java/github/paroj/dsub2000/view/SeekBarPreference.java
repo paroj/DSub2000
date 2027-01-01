@@ -42,6 +42,7 @@ public class SeekBarPreference extends DialogPreference implements Slider.OnChan
 	 * The current value.
 	 */
 	private String mValue;
+	private String pendingValue;
 	private int mMin;
 	private int mMax;
 	private float mStepSize;
@@ -67,6 +68,7 @@ public class SeekBarPreference extends DialogPreference implements Slider.OnChan
 		mMax = a.getInteger(R.styleable.SeekBarPreference_max, 100);
 		mStepSize = a.getFloat(R.styleable.SeekBarPreference_stepSize, 1f);
 		mDisplay = a.getString(R.styleable.SeekBarPreference_display);
+		a.recycle();
 		if(mDisplay == null) {
 			mDisplay = "%.0f";
 		}
@@ -111,9 +113,12 @@ public class SeekBarPreference extends DialogPreference implements Slider.OnChan
 		View view = super.onCreateDialogView();
 
 		mValueText = (TextView)view.findViewById(R.id.value);
+		pendingValue = mValue;
 		mValueText.setText(getSummary(mValue));
 
 		Slider seekBar = (Slider)view.findViewById(R.id.seek_bar);
+		seekBar.setContentDescription(getTitle());
+		seekBar.setLabelFormatter(value -> getSummary(String.valueOf(Math.round(value))));
 		Sliders.setMax(seekBar, mMax - mMin);
 		seekBar.setStepSize(1);
 		try {
@@ -129,7 +134,8 @@ public class SeekBarPreference extends DialogPreference implements Slider.OnChan
 	@Override
 	protected void onDialogClosed(boolean positiveResult)
 	{
-		if(positiveResult) {
+		if (positiveResult && callChangeListener(pendingValue)) {
+			mValue = pendingValue;
 			persistString(mValue);
 			notifyChanged();
 		}
@@ -139,8 +145,8 @@ public class SeekBarPreference extends DialogPreference implements Slider.OnChan
 	public void onValueChange(Slider slider, float value, boolean fromUser)
 	{
 		if (fromUser) {
-			mValue = String.valueOf(Math.round(value));
-			mValueText.setText(getSummary(mValue));
+			pendingValue = String.valueOf(Math.round(value));
+			mValueText.setText(getSummary(pendingValue));
 		}
 	}
 }

@@ -3,6 +3,40 @@
 	android:title="@string/settings.cache_screen_title">
 
 	<PreferenceCategory
+		android:title="@string/settings.cache_title">
+
+		<github.paroj.dsub2000.view.MaterialEditTextPreference
+			android:title="@string/settings.cache_size"
+			android:key="cacheSize"
+			android:defaultValue="2000"
+			android:digits="0123456789"/>
+
+		<github.paroj.dsub2000.view.CacheLocationPreference
+			android:title="@string/settings.cache_location"
+			android:key="cacheLocation"/>
+
+		<ListPreference
+			android:title="@string/settings.preload_wifi"
+			android:key="preloadCountWifi"
+			android:defaultValue="3"
+			android:entryValues="@array/preloadCountValues"
+			android:entries="@array/preloadCountNames"/>
+
+		<ListPreference
+			android:title="@string/settings.preload_mobile"
+			android:key="preloadCountMobile"
+			android:defaultValue="3"
+			android:entryValues="@array/preloadCountValues"
+			android:entries="@array/preloadCountNames"/>
+
+		<Preference
+			android:key="clearCache"
+			android:summary="@string/cache_clear_scope"
+			android:title="@string/settings.cache_clear"
+			android:persistent="false"/>
+	</PreferenceCategory>
+
+	<PreferenceCategory
 		android:title="@string/settings.network_title">
 
 		<ListPreference
@@ -51,39 +85,6 @@
 			android:defaultValue="15000"
 			android:entryValues="@array/networkTimeoutValues"
 			android:entries="@array/networkTimeoutNames"/>
-	</PreferenceCategory>
-
-	<PreferenceCategory
-		android:title="@string/settings.cache_title">
-
-		<github.paroj.dsub2000.view.MaterialEditTextPreference
-			android:title="@string/settings.cache_size"
-			android:key="cacheSize"
-			android:defaultValue="2000"
-			android:digits="0123456789"/>
-
-		<github.paroj.dsub2000.view.CacheLocationPreference
-			android:title="@string/settings.cache_location"
-			android:key="cacheLocation"/>
-
-		<ListPreference
-			android:title="@string/settings.preload_wifi"
-			android:key="preloadCountWifi"
-			android:defaultValue="3"
-			android:entryValues="@array/preloadCountValues"
-			android:entries="@array/preloadCountNames"/>
-
-		<ListPreference
-			android:title="@string/settings.preload_mobile"
-			android:key="preloadCountMobile"
-			android:defaultValue="3"
-			android:entryValues="@array/preloadCountValues"
-			android:entries="@array/preloadCountNames"/>
-
-		<Preference
-			android:key="clearCache"
-			android:title="@string/settings.cache_clear"
-			android:persistent="false"/>
 	</PreferenceCategory>
 
 	<PreferenceCategory
