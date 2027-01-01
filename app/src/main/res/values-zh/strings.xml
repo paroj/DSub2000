@@ -413,7 +413,7 @@
     <string name="settings.max_video_bitrate_mobile">最大视频比特率-移动网络</string>
     <string name="settings.max_video_bitrate_wifi">最大视频比特率-Wi-Fi</string>
     <string name="settings.menu_options.delete_summary">在菜单中显示“从设备移除”</string>
-    <string name="settings.menu_options.download_summary">缓存当前曲目</string>
+    <string name="settings.menu_options.download_summary">在菜单中显示“缓存”</string>
     <string name="settings.menu_options.pin_summary">在菜单中显示“离线保存”</string>
     <string name="settings.menu_options.play_last_summary">在菜单中显示“添加到播放队列”</string>
     <string name="settings.menu_options.play_next_summary">当前曲目播放完后播放</string>

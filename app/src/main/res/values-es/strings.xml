@@ -619,7 +619,7 @@
     <string name="settings.keep_played_count_three">Conservar las 3 últimas pistas</string>
     <string name="settings.menu_options.play_now_summary">Mostrar «Reproducir ahora» en los menús</string>
     <string name="settings.menu_options.play_shuffled_summary">Mostrar «Mezclar» en los menús</string>
-    <string name="settings.menu_options.download_summary">Mostrar «Descargar» en los menús</string>
+    <string name="settings.menu_options.download_summary">Mostrar «Caché» en los menús</string>
     <string name="settings.menu_options.delete_summary">Mostrar «Quitar del dispositivo» en los menús</string>
     <string name="settings.disable_exit_prompt">Salir sin confirmación</string>
     <string name="settings.disable_exit_prompt_summary">Salir de la aplicación al pulsar Atrás en la pantalla de inicio</string>

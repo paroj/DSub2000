@@ -459,7 +459,7 @@
 	<string name="settings.menu_options.play_shuffled_summary">Lejátszás kevert sorrendben opció megjelenítése a menüben.</string>
 	<string name="settings.menu_options.play_next_summary">Sorba állítás következőnek opció megjelenítése a menüben.</string>
 	<string name="settings.menu_options.play_last_summary">A „Hozzáadás a sorhoz” megjelenítése a menükben</string>
-	<string name="settings.menu_options.download_summary">Letöltés gyorsítótárba opció megjelenítése a menüben.</string>
+	<string name="settings.menu_options.download_summary">A „Letöltés gyorsítótárba” megjelenítése a menükben</string>
 	<string name="settings.menu_options.pin_summary">A „Mentés offline” megjelenítése a menükben</string>
 	<string name="settings.menu_options.delete_summary">Az „Eltávolítás az eszközről” megjelenítése a menükben</string>
 	<string name="settings.menu_options.star_summary">Csillagozás opció megjelenítése a menüben.</string>

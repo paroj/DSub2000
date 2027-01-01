@@ -120,19 +120,19 @@
 			android:title="@string/common.download"
 			android:summary="@string/settings.menu_options.download_summary"
 			android:key="showDownload"
-			android:defaultValue="false"/>
+			android:defaultValue="true"/>
 
 		<github.paroj.dsub2000.view.MaterialSwitchPreference
 			android:title="@string/common.pin"
 			android:summary="@string/settings.menu_options.pin_summary"
 			android:key="showPin"
-			android:defaultValue="false"/>
+			android:defaultValue="true"/>
 
 		<github.paroj.dsub2000.view.MaterialSwitchPreference
 			android:title="@string/menu.delete_cache"
 			android:summary="@string/settings.menu_options.delete_summary"
 			android:key="showDelete"
-			android:defaultValue="false"/>
+			android:defaultValue="true"/>
 
 		<github.paroj.dsub2000.view.MaterialSwitchPreference
 			android:title="@string/common.star"

@@ -611,7 +611,7 @@
 	<string name="details.song">Lied</string>
 	<string name="button_bar.offline">Offline</string>
 	<string name="settings.menu_options.delete_summary">„Vom Gerät entfernen“ in Menüs anzeigen</string>
-	<string name="settings.menu_options.download_summary">Zeige \"Downloads\" im Menü</string>
+	<string name="settings.menu_options.download_summary">„Cache“ in Menüs anzeigen</string>
 	<string name="settings.menu_options.pin_summary">„Offline speichern“ in Menüs anzeigen</string>
 	<string name="details.title.artist">Künstlerdetails</string>
 	<string name="common.true">Ja</string>

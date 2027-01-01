@@ -18,6 +18,18 @@
 		android:id="@+id/menu_lyrics"
 		android:title="@string/download.menu_lyrics"/>
 
+	<group android:id="@+id/hide_download">
+		<item
+			android:id="@+id/song_menu_download"
+			android:title="@string/common.download"/>
+	</group>
+
+	<group android:id="@+id/hide_pin">
+		<item
+			android:id="@+id/song_menu_pin"
+			android:title="@string/common.pin"/>
+	</group>
+
 	<group android:id="@+id/hide_delete">
 		<item
 			android:id="@+id/song_menu_delete"

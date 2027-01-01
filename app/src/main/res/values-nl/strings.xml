@@ -417,7 +417,7 @@
 	<string name="settings.menu_options.play_shuffled_summary">Toon Shuffled in menu\'s</string>
 	<string name="settings.menu_options.play_next_summary">Toon Speel Volgend in menu\'s</string>
 	<string name="settings.menu_options.play_last_summary">‘Toevoegen aan wachtrij’ tonen in menu’s</string>
-	<string name="settings.menu_options.download_summary">Toon Download in menu\'s</string>
+	<string name="settings.menu_options.download_summary">‘Cache’ in menu’s tonen</string>
 	<string name="settings.menu_options.pin_summary">‘Offline bewaren’ tonen in menu’s</string>
 	<string name="settings.menu_options.delete_summary">‘Van apparaat verwijderen’ in menu’s tonen</string>
 	<string name="settings.menu_options.star_summary">Toon Ster in menu\'s</string>
